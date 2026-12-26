@@ -1,8 +1,7 @@
 use async_trait::async_trait;
 use cingulate_store::ScopeIdentity;
 use ck_cingulate::{
-    AccessRuntime, Handler, NoticeResult, Notifier, Options, ResolvedAgent, Resolver, ScopeLife,
-    Stamp,
+    AccessRuntime, Handler, NoticeResult, Options, ResolvedAgent, Resolver, ScopeLife, Stamp,
 };
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -34,15 +33,6 @@ struct Runtime {
     silent: Mutex<bool>,
     notices: Mutex<Vec<Value>>,
     macos: bool,
-}
-#[derive(Default)]
-struct PhoneNotices(Mutex<Vec<Value>>);
-#[async_trait]
-impl Notifier for PhoneNotices {
-    async fn notify(&self, pointer: Value) -> Result<(), String> {
-        self.0.lock().unwrap().push(pointer);
-        Ok(())
-    }
 }
 #[async_trait]
 impl AccessRuntime for Runtime {
@@ -179,7 +169,6 @@ struct Fixture {
     runtime: Arc<Runtime>,
     clock: Arc<TestClock>,
     hook: Arc<WaitHook>,
-    phone_notices: Arc<PhoneNotices>,
 }
 
 #[tokio::test]
@@ -270,6 +259,12 @@ impl Fixture {
             .collect::<Result<_, _>>()
             .unwrap()
     }
+    fn notice_purposes(&self, id: &str) -> Vec<String> {
+        self.card_notices(id)
+            .into_iter()
+            .map(|(purpose, _, _)| purpose)
+            .collect()
+    }
     async fn new(macos: bool) -> Self {
         Self::with_options(macos, Options::default()).await
     }
@@ -287,21 +282,13 @@ impl Fixture {
             notices: Mutex::new(vec![]),
             macos,
         });
-        let phone_notices = Arc::new(PhoneNotices::default());
         let Scratch {
             handler,
             path,
             dir,
             clock,
             hook,
-        } = scratch::open(
-            runtime.clone(),
-            Options {
-                notifier: phone_notices.clone(),
-                ..options
-            },
-        )
-        .await;
+        } = scratch::open(runtime.clone(), Options { ..options }).await;
         // The store empties a finished notice, so the tests that look at its
         // exact text read a copy that is made when it is queued.
         rusqlite::Connection::open(&path)
@@ -320,7 +307,6 @@ impl Fixture {
             runtime,
             clock,
             hook,
-            phone_notices,
         }
     }
     async fn ask(&self, stamp: &Stamp, params: Value) -> String {
@@ -1707,10 +1693,6 @@ async fn escalated_head_deny_settles_wakes_worker_and_removes_phone_card() {
                 .await["state"],
             "withdrawn"
         );
-        assert_eq!(
-            f.phone_notices.0.lock().unwrap().last().unwrap()["kind"],
-            "retraction"
-        );
         f.deliver().await;
         let notices = f.runtime.notices.lock().unwrap();
         let settled: Vec<_> = notices
@@ -2301,18 +2283,12 @@ async fn assert_access_asker_gone(kind: ScopeKind, escalate: bool) {
     if kind == ScopeKind::Worker {
         assert_eq!(body["head"]["scope_ref"], "head-session");
     }
-    let retractions = f
-        .phone_notices
-        .0
-        .lock()
+    let pending = f.ok(&phone(), "consent.list_pending", json!({})).await;
+    assert!(pending["records"]
+        .as_array()
         .unwrap()
         .iter()
-        .filter(|notice| notice["elicitationId"] == id && notice["kind"] == "retraction")
-        .count();
-    assert_eq!(
-        retractions,
-        usize::from(kind != ScopeKind::Worker || escalate)
-    );
+        .all(|card| card["elicitationId"] != id));
     f.handler.timer_tick().await.unwrap();
     assert_eq!(f.audit(&id), settled);
     let count: i64 = db
@@ -2351,13 +2327,12 @@ async fn access_asker_gone_retracts_informational_macos_card() {
     *f.runtime.asker_life.lock().unwrap() = Ok(ScopeLife::Gone);
     f.handler.timer_tick().await.unwrap();
     assert_eq!(f.get(&id).await["outcome"], "access_asker_gone");
-    assert!(f
-        .phone_notices
-        .0
-        .lock()
+    let pending = f.ok(&phone(), "consent.list_pending", json!({})).await;
+    assert!(pending["records"]
+        .as_array()
         .unwrap()
         .iter()
-        .any(|notice| { notice["elicitationId"] == id && notice["kind"] == "retraction" }));
+        .all(|card| card["elicitationId"] != id));
     assert!(f.card_notices(&id).is_empty());
 }
 
@@ -2460,13 +2435,8 @@ async fn open_requests_ask_about_their_sessions_at_once_and_then_every_15_second
     assert_eq!(heads - filing, 5);
     assert_eq!(f.get(&id).await["state"], "pending:user");
     assert_eq!(f.get(&worker).await["state"], "pending:head");
-    assert!(!f
-        .phone_notices
-        .0
-        .lock()
-        .unwrap()
-        .iter()
-        .any(|notice| notice["kind"] == "retraction"));
+    assert_eq!(f.notice_purposes(&id), ["user_ask"]);
+    assert_eq!(f.notice_purposes(&worker), ["head_ask"]);
 }
 
 #[tokio::test]
@@ -3281,12 +3251,12 @@ async fn concurrent_answers_compare_and_set_one_settlement() {
 }
 
 #[tokio::test]
-async fn head_leg_stays_hidden_and_user_leg_retracts_without_hiding_record() {
+async fn head_leg_stays_hidden_and_settled_user_leg_remains_readable() {
     let f = Fixture::new(true).await;
     let id = f
         .ask(&stamp("aft", ScopeKind::Worker), request(Some("allow")))
         .await;
-    assert!(f.phone_notices.0.lock().unwrap().is_empty());
+    assert_eq!(f.notice_purposes(&id), ["head_ask"]);
     assert_eq!(
         f.call(&phone(), "consent.get", json!({"elicitationId":id}))
             .await
@@ -3294,7 +3264,7 @@ async fn head_leg_stays_hidden_and_user_leg_retracts_without_hiding_record() {
         "elicitation_not_found"
     );
     f.relay(&id, "deny").await;
-    assert!(f.phone_notices.0.lock().unwrap().is_empty());
+    assert_eq!(f.notice_purposes(&id), ["head_ask", "settled"]);
     assert_eq!(
         f.call(&phone(), "consent.get", json!({"elicitationId":id}))
             .await
@@ -3305,14 +3275,14 @@ async fn head_leg_stays_hidden_and_user_leg_retracts_without_hiding_record() {
     req["call_key"] = json!("escalated-call");
     let id = f.ask(&stamp("aft", ScopeKind::Worker), req).await;
     f.relay(&id, "escalate").await;
-    assert_eq!(f.phone_notices.0.lock().unwrap()[0]["kind"], "elicitation");
+    assert_eq!(f.notice_purposes(&id), ["head_ask", "escalated"]);
     f.ok(
         &phone(),
         "consent.answer",
         json!({"elicitationId":id,"choiceId":"deny"}),
     )
     .await;
-    assert_eq!(f.phone_notices.0.lock().unwrap()[1]["kind"], "retraction");
+    assert_eq!(f.notice_purposes(&id), ["head_ask", "escalated", "settled"]);
     assert_eq!(
         f.ok(&phone(), "consent.get", json!({"elicitationId":id}))
             .await["state"],

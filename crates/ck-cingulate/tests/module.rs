@@ -1,15 +1,12 @@
 use std::{
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
 use async_trait::async_trait;
 use cingulate_store::{ConsentStore, Isolation, StorageBackend, StorageDescriptor, RETENTION_MS};
 use ck_cingulate::WatchSink;
-use ck_cingulate::{AwaitHook, Clock, Handler, Notifier, Options, ResolvedAgent, Resolver, Stamp};
+use ck_cingulate::{AwaitHook, Clock, Handler, Options, ResolvedAgent, Resolver, Stamp};
 use rusqlite::{types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
 use subc_client_rs::{
@@ -23,7 +20,7 @@ use subc_protocol::{
 };
 use tempfile::TempDir;
 use tokio::sync::mpsc;
-use tokio::sync::{watch, Semaphore};
+use tokio::sync::watch;
 
 #[path = "module/app_features.rs"]
 mod app_features;
@@ -180,53 +177,6 @@ impl Resolver for TestResolver {
     }
 }
 
-struct Recorder {
-    path: String,
-    payloads: Mutex<Vec<Value>>,
-    fail: AtomicBool,
-    gate: Mutex<Option<Arc<Semaphore>>>,
-    entered: watch::Sender<usize>,
-}
-#[async_trait]
-impl Notifier for Recorder {
-    async fn notify(&self, pointer: Value) -> Result<(), String> {
-        // Inspect the actual committed tables through another connection, not
-        // the handler's projection, to prove notification follows the commit.
-        let db = Connection::open(&self.path).unwrap();
-        let id = pointer["elicitationId"].as_str().unwrap();
-        let count: i64 = db
-            .query_row(
-                "SELECT (SELECT count(*) FROM elicitation_records WHERE elicitation_id=?1) \
-                      + (SELECT count(*) FROM access_asks WHERE elicitation_id=?1)",
-                [id],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!(count, 1);
-        if pointer["kind"] == "retraction" {
-            let count: i64 = db
-                .query_row(
-                    "SELECT count(*) FROM elicitation_answers WHERE elicitation_id=?1",
-                    [id],
-                    |r| r.get(0),
-                )
-                .unwrap();
-            assert_eq!(count, 1);
-        }
-        self.payloads.lock().unwrap().push(pointer);
-        self.entered.send_modify(|n| *n += 1);
-        let gate = self.gate.lock().unwrap().clone();
-        if let Some(gate) = gate {
-            gate.acquire().await.unwrap().forget();
-        }
-        if self.fail.load(Ordering::Relaxed) {
-            Err("offline".into())
-        } else {
-            Ok(())
-        }
-    }
-}
-
 enum HookAction {
     Answer,
     Expire,
@@ -300,7 +250,7 @@ struct Fixture {
     _dir: TempDir,
     descriptor: StorageDescriptor,
     clock: Arc<TestClock>,
-    recorder: Arc<Recorder>,
+    path: String,
     resolver: Arc<TestResolver>,
     hook: Arc<Hook>,
     handler: Handler,
@@ -316,31 +266,18 @@ impl Fixture {
             backend: StorageBackend::Sqlite { path: path.clone() },
         };
         let clock = Arc::new(TestClock::new());
-        let recorder = Arc::new(Recorder {
-            path,
-            payloads: Mutex::new(vec![]),
-            fail: AtomicBool::new(false),
-            gate: Mutex::new(None),
-            entered: watch::channel(0).0,
-        });
         let resolver = Arc::new(TestResolver::default());
         let hook = Arc::new(Hook {
             clock: clock.clone(),
             action: Mutex::new(None),
             registered: watch::channel(0).0,
         });
-        let handler = Self::build(
-            &clock,
-            &recorder,
-            &resolver,
-            &hook,
-            dir.path().to_str().unwrap(),
-        );
+        let handler = Self::build(&clock, &resolver, &hook, dir.path().to_str().unwrap());
         Self {
             _dir: dir,
             descriptor,
             clock,
-            recorder,
+            path,
             resolver,
             hook,
             handler,
@@ -348,7 +285,6 @@ impl Fixture {
     }
     fn build(
         clock: &Arc<TestClock>,
-        recorder: &Arc<Recorder>,
         resolver: &Arc<TestResolver>,
         hook: &Arc<Hook>,
         data_home: &str,
@@ -357,7 +293,6 @@ impl Fixture {
             number_floor: Some(Arc::new(|| 0)),
             clock: clock.clone(),
             resolver: resolver.clone(),
-            notifier: recorder.clone(),
             await_hook: Some(hook.clone()),
             sweep_timer: false,
             data_home: data_home.into(),
@@ -402,7 +337,6 @@ impl Fixture {
     async fn reopen(&mut self, machine: Option<&str>) {
         let replacement = Self::build(
             &self.clock,
-            &self.recorder,
             &self.resolver,
             &self.hook,
             self._dir.path().to_str().unwrap(),
@@ -420,13 +354,22 @@ impl Fixture {
         assert_eq!(self.handler.health_report().status, HealthStatus::Ok);
     }
     fn db(&self) -> Connection {
-        Connection::open(&self.recorder.path).unwrap()
+        Connection::open(&self.path).unwrap()
     }
-    fn payloads(&self) -> Vec<Value> {
-        self.recorder.payloads.lock().unwrap().clone()
+    fn notice_keys(&self) -> Vec<(String, String, i64)> {
+        self.db()
+            .prepare("SELECT elicitation_id,purpose,round FROM access_notices ORDER BY rowid")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
     }
-    fn clear(&self) {
-        self.recorder.payloads.lock().unwrap().clear();
+    fn notice_purposes(&self, id: &str) -> Vec<String> {
+        self.notice_keys()
+            .into_iter()
+            .filter_map(|(card, purpose, _)| (card == id).then_some(purpose))
+            .collect()
     }
     fn rows(&self) -> Value {
         let db = self.db();
@@ -476,7 +419,7 @@ impl Fixture {
         code: &str,
     ) -> String {
         let before = self.rows();
-        let pointers = self.payloads();
+        let notices = self.notice_keys();
         let message = error(&self.handler, stamp, method, params, code).await;
         assert_eq!(
             self.rows(),
@@ -484,8 +427,8 @@ impl Fixture {
             "refusal must not change either table: {method}"
         );
         assert_eq!(
-            self.payloads(),
-            pointers,
+            self.notice_keys(),
+            notices,
             "refusal must not notify: {method}"
         );
         message
@@ -1037,14 +980,14 @@ async fn lease_retry_recovers_promptly_and_exhaustion_fails_closed() {
 #[tokio::test]
 async fn a_store_that_could_not_be_opened_opens_when_the_cause_is_gone() {
     let f = Fixture::unopened();
-    std::fs::create_dir(&f.recorder.path).unwrap();
+    std::fs::create_dir(&f.path).unwrap();
     f.handler.hello_ack(&f.ack(None)).await;
     let report = f.handler.health_report();
     assert_eq!(report.status, HealthStatus::Failing);
     assert!(report.summary.unwrap().contains("tries again by itself"));
     f.next_open_try(1).await;
     assert_eq!(f.handler.health_report().status, HealthStatus::Failing);
-    std::fs::remove_dir(&f.recorder.path).unwrap();
+    std::fs::remove_dir(&f.path).unwrap();
     f.next_open_try(2).await;
     let report = f.handler.health_report();
     assert_eq!(report.status, HealthStatus::Ok);
@@ -1065,7 +1008,7 @@ async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
         )
         .unwrap();
     let damaged = Fixture::unopened();
-    std::fs::write(&damaged.recorder.path, "not a database\n".repeat(1000)).unwrap();
+    std::fs::write(&damaged.path, "not a database\n".repeat(1000)).unwrap();
     for (f, code, help) in [
         (newer, "newer_than_program", "`ck upgrade`"),
         (damaged, "damaged", "Backup & Restore"),
@@ -1151,10 +1094,7 @@ async fn request_settle_ack_and_withdraw_wire_contract() {
     request["binding"] = json!({"k":1});
     let id = f.request(&direct(), request).await;
     assert!(id.starts_with("el_"));
-    assert_eq!(
-        f.payloads(),
-        [json!({"elicitationId":id,"kind":"elicitation","eventAtMs":1000})]
-    );
+    assert_eq!(f.notice_purposes(&id), ["escalated"]);
     let phone = ok(
         &f.handler,
         &operator(),
@@ -1225,7 +1165,7 @@ async fn request_settle_ack_and_withdraw_wire_contract() {
     assert_eq!(withdrawn["state"], "withdrawn");
     assert!(withdrawn.get("answered_choice_id").is_none());
     let rows = f.rows();
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     assert_eq!(
         ok(
             &f.handler,
@@ -1237,7 +1177,7 @@ async fn request_settle_ack_and_withdraw_wire_contract() {
         withdrawn
     );
     assert_eq!(f.rows(), rows);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
 }
 
 #[tokio::test]
@@ -1826,7 +1766,7 @@ async fn answer_order_repeats_conflicts_and_expiry() {
     assert_eq!(f.get(&id).await["state"], "pending");
     assert_eq!(f.answer(&id, "allow_once").await["alreadyAnswered"], false);
     let rows = f.rows();
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     assert_eq!(f.answer(&id, "allow_once").await["alreadyAnswered"], true);
     assert_eq!(f.answer(&id, "deny").await["code"], "conflict");
     assert_eq!(f.get(&id).await["answered_choice_id"], "allow_once");
@@ -1835,7 +1775,7 @@ async fn answer_order_repeats_conflicts_and_expiry() {
         json!({"ok":false,"code":"not_found"})
     );
     assert_eq!(f.rows(), rows);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
 
     for case in ["flow_decision", "non-option"] {
         let mut request = if case == "flow_decision" {
@@ -1850,7 +1790,6 @@ async fn answer_order_repeats_conflicts_and_expiry() {
             direct()
         };
         let id = f.request(&owner, request).await;
-        f.clear();
         f.clock.set(f.clock.now_ms() + 10);
         let answer = f
             .answer(
@@ -1867,24 +1806,19 @@ async fn answer_order_repeats_conflicts_and_expiry() {
         assert_eq!(answer["elicitation"]["state"], "expired");
         assert_eq!(answer["elicitation"]["answeredAtMs"], f.clock.now_ms());
         assert!(answer["elicitation"].get("answeredChoiceId").is_none());
-        assert_eq!(
-            f.payloads(),
-            [
-                json!({"elicitationId":id,"kind":"retraction","eventAtMs":f.clock.now_ms(),"machineId":"m1"})
-            ]
-        );
+        assert_eq!(f.notice_purposes(&id), ["escalated", "settled"]);
     }
     assert_eq!(f.counts(), (3, 3));
     f.clock.set(1000 + RETENTION_MS + 1);
     ok(&f.handler, &direct(), "consent.answers", json!({"since":0})).await;
     let rows = f.rows();
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     assert_eq!(
         f.answer(&id, "allow_once").await,
         json!({"ok":false,"code":"not_found"})
     );
     assert_eq!(f.rows(), rows);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
 }
 
 #[tokio::test]
@@ -1894,23 +1828,19 @@ async fn expiry_reads_restart_and_persistent_ids() {
     request["expires_in_ms"] = json!(10);
     let id = f.request(&direct(), request).await;
     f.clock.set(1010);
-    f.clear();
     f.reopen(None).await;
     assert_eq!(f.counts(), (1, 1));
-    assert_eq!(
-        f.payloads(),
-        [json!({"elicitationId":id,"kind":"retraction","eventAtMs":1010})]
-    );
+    assert_eq!(f.notice_purposes(&id), ["escalated", "settled"]);
     let record = f.get(&id).await;
     assert_eq!(record["state"], "expired");
     assert_eq!(record["answered_at_ms"], 1010);
     assert!(record.get("answered_choice_id").is_none());
     assert_empty_pending(&ok(&f.handler, &operator(), "consent.list_pending", Value::Null).await);
     let rows = f.rows();
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     f.reopen(None).await;
     assert_eq!(f.rows(), rows);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
     let next = f.request(&direct(), body()).await;
     assert_ne!(id, next);
     assert!(next.starts_with("el_"));
@@ -2001,7 +1931,6 @@ async fn await_hook_answer_expiry_projection_and_timeout() {
         let id = f.request(&direct(), request).await;
         let expires = matches!(action, HookAction::Expire);
         *f.hook.action.lock().unwrap() = Some(action);
-        f.clear();
         let record = ok(
             &f.handler,
             &direct(),
@@ -2015,8 +1944,7 @@ async fn await_hook_answer_expiry_projection_and_timeout() {
         );
         assert_eq!(record["answered_at_ms"], if expires { 61000 } else { 1000 });
         assert_eq!(f.counts(), (1, 1));
-        assert_eq!(f.payloads().len(), 1);
-        assert_eq!(f.payloads()[0]["eventAtMs"], record["answered_at_ms"]);
+        assert_eq!(f.notice_purposes(&id), ["escalated", "settled"]);
     }
     let f = Fixture::open(None).await;
     let mut request = body();
@@ -2150,7 +2078,7 @@ async fn await_uses_greatest_live_deadline_caps_timeout_and_returns_pending() {
     assert_eq!(record["state"], "pending");
     assert!(record.get("block_until_ms").is_none());
     assert_eq!(f.counts(), (1, 0));
-    assert_eq!(f.payloads().len(), 1);
+    assert_eq!(f.notice_purposes(&id), ["escalated"]);
 }
 
 #[tokio::test]
@@ -2246,7 +2174,6 @@ async fn dedup_refresh_restart_expiry_and_resolver_labels_body() {
     request["expires_in_ms"] = json!(60000);
     let id = f.request(&direct(), request.clone()).await;
     let created = f.get(&id).await["created_at_ms"].clone();
-    f.clear();
     assert_eq!(f.request(&direct(), request.clone()).await, id);
     f.reopen(None).await;
     assert_eq!(f.request(&direct(), request.clone()).await, id);
@@ -2276,18 +2203,13 @@ async fn dedup_refresh_restart_expiry_and_resolver_labels_body() {
         .await["expiresInMs"],
         120000
     );
-    assert!(f.payloads().is_empty());
+    assert_eq!(f.notice_purposes(&id), ["escalated"]);
     f.clock.set(122000);
     let next = f.request(&direct(), request).await;
     assert_ne!(next, id);
     assert_eq!(f.get(&id).await["state"], "expired");
-    assert_eq!(
-        f.payloads(),
-        [
-            json!({"elicitationId":id,"kind":"retraction","eventAtMs":122000}),
-            json!({"elicitationId":next,"kind":"elicitation","eventAtMs":122000})
-        ]
-    );
+    assert_eq!(f.notice_purposes(&id), ["escalated", "settled"]);
+    assert_eq!(f.notice_purposes(&next), ["escalated"]);
     assert_eq!(f.counts(), (2, 1));
     assert_ne!(
         f.request(&direct(), body()).await,
@@ -2298,7 +2220,6 @@ async fn dedup_refresh_restart_expiry_and_resolver_labels_body() {
     request["dedup_key"] = json!("carrier");
     *f.resolver.reply.lock().unwrap() = Some(Err("offline".into()));
     let id = f.request(&carrier(), request.clone()).await;
-    f.clear();
     *f.resolver.reply.lock().unwrap() = Some(Ok(Some(ResolvedAgent {
         name: Some("ALF".into()),
         retired: false,
@@ -2326,7 +2247,7 @@ async fn dedup_refresh_restart_expiry_and_resolver_labels_body() {
         .await["subject"]["label"],
         "ALF"
     );
-    assert!(f.payloads().is_empty());
+    assert_eq!(f.notice_purposes(&id), ["escalated"]);
     f.answer(&id, "allow_once").await;
     let previous = ok(
         &f.handler,
@@ -2373,7 +2294,6 @@ async fn dedup_content_replacements_retract_before_delivery() {
             request["dry_run_text"] = json!({"summary":"First summary","would":[],"problems":[]});
         }
         let id = f.request(&owner, request.clone()).await;
-        f.clear();
         request[key] = match key {
             "args_digest" => json!("changed-digest"),
             "source" => json!({"language":"Cedar","text":"changed source"}),
@@ -2383,10 +2303,11 @@ async fn dedup_content_replacements_retract_before_delivery() {
         let next = f.request(&owner, request).await;
         assert_ne!(id, next);
         assert_eq!(
-            f.payloads(),
+            f.notice_keys(),
             [
-                json!({"elicitationId":id,"kind":"retraction","eventAtMs":1000,"machineId":"m1"}),
-                json!({"elicitationId":next,"kind":"elicitation","eventAtMs":1000,"machineId":"m1"})
+                (id.clone(), "escalated".to_owned(), 0),
+                (id.clone(), "withdrawn".to_owned(), 0),
+                (next, "escalated".to_owned(), 0)
             ]
         );
         assert_eq!(f.answer(&id, "allow_once").await["code"], "conflict");
@@ -2465,7 +2386,7 @@ async fn execution_reports_and_outcomes_survive_ack_and_restart() {
     .await;
     f.answer(&answered, "allow_once").await;
     let counts = f.counts();
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     assert_eq!(
         ok(
             &f.handler,
@@ -2477,7 +2398,7 @@ async fn execution_reports_and_outcomes_survive_ack_and_restart() {
         "executed"
     );
     assert_eq!(f.counts(), counts);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
     let mut request = kind_body("flow_decision");
     request["expires_in_ms"] = json!(10);
     let expired = f.request(&stamp("reserved:basal"), request).await;
@@ -2661,31 +2582,6 @@ async fn retention_sweep_ops_and_timer_tick_preserve_tombstones() {
     }
 }
 
-#[tokio::test]
-async fn notifier_is_awaited_after_commit_and_errors_do_not_fail_ops() {
-    let f = Fixture::open(None).await;
-    let gate = Arc::new(Semaphore::new(0));
-    *f.recorder.gate.lock().unwrap() = Some(gate.clone());
-    let mut entered = f.recorder.entered.subscribe();
-    let handler = f.handler.clone();
-    let task =
-        tokio::spawn(async move { ok(&handler, &direct(), "consent.request", body()).await });
-    bounded(entered.changed()).await.unwrap();
-    assert!(!task.is_finished());
-    assert_eq!(f.counts(), (1, 0));
-    gate.add_permits(1);
-    let id = bounded(task).await.unwrap()["elicitation_id"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    *f.recorder.gate.lock().unwrap() = None;
-    f.recorder.fail.store(true, Ordering::Relaxed);
-    assert_eq!(f.answer(&id, "allow_once").await["ok"], true);
-    f.request(&direct(), body()).await;
-    assert_eq!(f.counts(), (2, 1));
-    assert_eq!(f.payloads().len(), 3);
-}
-
 fn package_body() -> Value {
     serde_json::from_str::<Value>(include_str!(
         "../../../test-vectors/consent-package-card-v1/request.json"
@@ -2763,13 +2659,13 @@ async fn request_accepts_exact_size_cap_and_refuses_one_byte_over_without_writes
     assert_eq!(record["package"]["script"], script);
     assert_eq!(f.counts(), (1, 0));
     let rows = f.rows();
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     bytes.push(b' ');
     assert!(
         matches!(f.handler.handle_stamped(&requester, &bytes).await, HandlerOutcome::Error { code, .. } if code == "elicitation_request_too_large")
     );
     assert_eq!(f.rows(), rows);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
 }
 
 #[tokio::test]

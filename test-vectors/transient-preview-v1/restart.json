@@ -174,20 +174,6 @@
     },
     "route": "phone"
   },
-  "notices": [
-    {
-      "elicitationId": "el_1",
-      "eventAtMs": 10000,
-      "kind": "elicitation",
-      "machineId": "m1"
-    },
-    {
-      "elicitationId": "el_1",
-      "eventAtMs": 10000,
-      "kind": "retraction",
-      "machineId": "m1"
-    }
-  ],
   "preview_open": {
     "method": "consent.preview_open",
     "params": {

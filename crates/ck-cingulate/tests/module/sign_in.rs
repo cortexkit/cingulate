@@ -311,15 +311,12 @@ async fn a_card_shows_the_fonso_it_names_and_stays_the_modules_own() {
 async fn a_change_in_place_tells_nobody_again() {
     let f = Fixture::open(Some("m1")).await;
     let id = f.request(&service(), filing()).await;
-    let pointers = f.payloads();
-    assert_eq!(pointers.len(), 1, "a new card is announced once");
     let queued = notices(&f);
     assert_eq!(queued, [(id.clone(), "escalated".to_owned())]);
     let mut body = filing();
     body["facts"][0]["value"] = json!("workers:write, d1:write");
     body["sign_in"]["scopes"] = json!(["workers:write", "d1:write"]);
     assert_eq!(f.request(&service(), body).await, id);
-    assert_eq!(f.payloads(), pointers);
     assert_eq!(notices(&f), queued);
 }
 
@@ -794,7 +791,7 @@ async fn google_and_slack_sign_in_cards_are_served_and_updated_without_resource(
 
     // A scope added to the button updates the card under the same id, still
     // without a resource and without telling anyone again.
-    let pointers = f.payloads();
+    let notices = f.notice_keys();
     let mut extended = google.clone();
     extended["sign_in"]["scopes"]
         .as_array_mut()
@@ -805,7 +802,7 @@ async fn google_and_slack_sign_in_cards_are_served_and_updated_without_resource(
     assert_eq!(changed_item["type"], "changed");
     assert_eq!(changed_item["card"]["signIn"], extended["sign_in"]);
     assert_no_resource(&changed_item["card"]["signIn"]);
-    assert_eq!(f.payloads(), pointers);
+    assert_eq!(f.notice_keys(), notices);
     assert_eq!(
         app_get(&f, &paired_phone(), &id).await,
         changed_item["card"]

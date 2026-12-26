@@ -211,14 +211,14 @@ async fn change_in_place() -> Value {
     let (filed, id) = file(&f, filing()).await;
     let before = app_get(&f, "phone", &phone(), &id).await;
     let mut watch = watch(&f).await;
-    let announced = f.payloads();
+    let announced = f.queued_notices();
     let (changed, same) = file(&f, changed_filing()).await;
     assert_eq!(same, id);
     let item = watch.next_value().await;
     assert_eq!(item["type"], "changed");
     assert_eq!(item["card"]["signIn"], changed_filing()["sign_in"]);
     // Nobody is told a second time about a card that is already open.
-    assert_eq!(f.payloads(), announced);
+    assert_eq!(f.queued_notices(), announced);
     let after = app_reads(&f, &id).await;
     assert_eq!(result(&after["phone"]["get"]), &item["card"]);
     let own = read_back(&f, &id).await;

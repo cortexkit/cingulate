@@ -434,7 +434,7 @@ async fn danger_filing_refusals_preserve_codes_shapes_and_no_side_effects() {
         "refuse-unknown-group",
     ] {
         let rows = fixture.rows();
-        let notices = fixture.payloads();
+        let notices = fixture.queued_notices();
         let mut error = danger_call(&fixture, "el_1", &cases[name])
             .await
             .unwrap_err();
@@ -450,7 +450,7 @@ async fn danger_filing_refusals_preserve_codes_shapes_and_no_side_effects() {
         expected.as_object_mut().unwrap().remove("message");
         assert_eq!(error, expected, "{name}");
         assert_eq!(fixture.rows(), rows, "{name} wrote records");
-        assert_eq!(fixture.payloads(), notices, "{name} notified");
+        assert_eq!(fixture.queued_notices(), notices, "{name} notified");
     }
 }
 
@@ -477,7 +477,7 @@ async fn danger_answers_match_handler_byte_for_byte() {
     let (fixture, id) = danger_fixture(&cases).await;
     fixture.clock.set(1_005_000);
     let rows = fixture.rows();
-    let notices = fixture.payloads();
+    let notices = fixture.queued_notices();
     let refused = &cases["answer-danger-undeclared"];
     assert_danger_case(
         "answer-danger-undeclared",
@@ -486,7 +486,7 @@ async fn danger_answers_match_handler_byte_for_byte() {
         &id,
     );
     assert_eq!(fixture.rows(), rows);
-    assert_eq!(fixture.payloads(), notices);
+    assert_eq!(fixture.queued_notices(), notices);
     let declared = &cases["answer-danger-declared"];
     assert_danger_case(
         "answer-danger-declared",
@@ -495,7 +495,7 @@ async fn danger_answers_match_handler_byte_for_byte() {
         &id,
     );
     let rows = fixture.rows();
-    let notices = fixture.payloads();
+    let notices = fixture.queued_notices();
     assert_danger_case(
         "answer-danger-undeclared",
         refused,
@@ -503,7 +503,11 @@ async fn danger_answers_match_handler_byte_for_byte() {
         &id,
     );
     assert_eq!(fixture.rows(), rows, "settled refusal wrote records");
-    assert_eq!(fixture.payloads(), notices, "settled refusal notified");
+    assert_eq!(
+        fixture.queued_notices(),
+        notices,
+        "settled refusal notified"
+    );
 }
 
 #[tokio::test]
@@ -520,7 +524,7 @@ async fn danger_feature_declarations_are_typed_and_poll_revisions_are_projection
     ] {
         for method in ["consent.get", "consent.list_pending", "consent.answer"] {
             let rows = fixture.rows();
-            let notices = fixture.payloads();
+            let notices = fixture.queued_notices();
             let error = fixture
                 .call(
                     &phone,
@@ -533,7 +537,7 @@ async fn danger_feature_declarations_are_typed_and_poll_revisions_are_projection
                 .unwrap_err();
             assert_eq!(error["code"], "elicitation_invalid_request", "{method}");
             assert_eq!(fixture.rows(), rows);
-            assert_eq!(fixture.payloads(), notices);
+            assert_eq!(fixture.queued_notices(), notices);
         }
     }
     let unknown = fixture
@@ -588,7 +592,7 @@ async fn danger_answer_refusal_precedes_expiry_without_writes() {
         .await;
     fixture.clock.set(1_060_001);
     let rows = fixture.rows();
-    let notices = fixture.payloads();
+    let notices = fixture.queued_notices();
     let refused = &cases["answer-danger-undeclared"];
     assert_danger_case(
         "answer-danger-undeclared",
@@ -597,7 +601,7 @@ async fn danger_answer_refusal_precedes_expiry_without_writes() {
         &id,
     );
     assert_eq!(fixture.rows(), rows);
-    assert_eq!(fixture.payloads(), notices);
+    assert_eq!(fixture.queued_notices(), notices);
 }
 
 #[tokio::test]

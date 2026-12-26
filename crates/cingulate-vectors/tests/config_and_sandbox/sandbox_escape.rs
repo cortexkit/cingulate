@@ -780,13 +780,6 @@ async fn notices_keep_the_approving_device_marker_and_never_include_command_data
         notice["fields"],
         json!({"card_kind":"sandbox_escape","subject":"Lark","expires_at_ms":EXPIRY,"phone_only":true,"via_worker":true})
     );
-    assert_eq!(f.payloads().len(), 1);
-    let pointer = f.payloads().pop().unwrap();
-    assert!(pointer
-        .as_object()
-        .unwrap()
-        .keys()
-        .all(|key| ["elicitationId", "kind", "eventAtMs"].contains(&key.as_str())));
 }
 
 #[tokio::test]

@@ -12,11 +12,11 @@ async fn step(fixture: &Fixture, file: &str, substitution: &Substitution<'_>) ->
     let method = adapted_method(vector["method"].as_str().unwrap());
     if vector.get("error").is_some() {
         let before = fixture.rows();
-        let pointers = fixture.payloads();
+        let notices = fixture.queued_notices();
         let error = fixture.call(&stamp, &method, params).await.expect_err(file);
         assert_eq!(error["code"], vector["error"]["code"], "{file}: {error}");
         assert_eq!(fixture.rows(), before, "{file} must not write either table");
-        assert_eq!(fixture.payloads(), pointers, "{file} must not notify");
+        assert_eq!(fixture.queued_notices(), notices, "{file} must not notify");
         error
     } else {
         let reply = fixture.ok(&stamp, &method, params).await;
@@ -91,5 +91,5 @@ async fn requester_vectors_follow_readme_scenario_and_adapter() {
     step(&fixture, "withdraw.json", &second).await;
     assert_eq!(fixture.rows()[0].len(), 2);
     assert_eq!(fixture.rows()[1].len(), 2);
-    assert_eq!(fixture.payloads().len(), 4);
+    assert_eq!(fixture.queued_notices().len(), 4);
 }

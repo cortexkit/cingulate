@@ -291,7 +291,7 @@ async fn change_in_place() -> Value {
     let (filed, id) = file(&f, google_filing()).await;
     let before = app_get(&f, "phone", &phone(), &id).await;
     let mut watch = watch(&f).await;
-    let announced = f.payloads();
+    let announced = f.queued_notices();
     let changed_body = changed_google_filing();
     let (changed, same) = file(&f, changed_body.clone()).await;
     assert_eq!(same, id);
@@ -299,7 +299,7 @@ async fn change_in_place() -> Value {
     assert_eq!(item["type"], "changed");
     assert_button_without_resource(&item["card"]["signIn"], &changed_body["sign_in"]);
     // Nobody is told a second time about a card that is already open.
-    assert_eq!(f.payloads(), announced);
+    assert_eq!(f.queued_notices(), announced);
     let after = app_reads(&f, &id).await;
     assert_eq!(result(&after["phone"]["get"]), &item["card"]);
     let own = read_back(&f, &id).await;
@@ -635,7 +635,7 @@ async fn passed_on() -> Value {
     let f = fixture().await;
     let (filed, id) = file(&f, asked_by(CEDAR)).await;
     let mut watch = watch(&f).await;
-    let announced = f.payloads();
+    let announced = f.queued_notices();
 
     let mut body = asked_by(BIRCH);
     body["prompt"] =
@@ -658,7 +658,7 @@ async fn passed_on() -> Value {
         assert_eq!(result(&get), &item["card"]);
         steps.push(json!({"file": refiled, "watch_item": item, "phone_get": get}));
     }
-    assert_eq!(f.payloads(), announced);
+    assert_eq!(f.queued_notices(), announced);
     watch.unsubscribe();
     json!({"first_file": filed, "steps": steps})
 }

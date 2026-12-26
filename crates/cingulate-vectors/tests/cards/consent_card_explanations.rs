@@ -216,19 +216,5 @@ async fn author_text_never_enters_outbox_notices_or_push_pointers() {
             };
             assert_eq!(keys, expected);
         }
-        let pointers = fixture.payloads();
-        assert!(!pointers.is_empty());
-        for pointer in &pointers {
-            assert_no_author_text(pointer);
-            assert_eq!(
-                pointer
-                    .as_object()
-                    .unwrap()
-                    .keys()
-                    .map(String::as_str)
-                    .collect::<BTreeSet<_>>(),
-                ["elicitationId", "kind", "eventAtMs"].into_iter().collect()
-            );
-        }
     }
 }

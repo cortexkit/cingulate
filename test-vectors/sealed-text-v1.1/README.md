@@ -6,8 +6,7 @@ filing by AFT, phone and desktop reads, approval and exact retry, decline,
 filer-only `answer_inputs`, redacted read-back, idempotent release, and all seven
 request/answer refusal cases. `SHA256SUMS` covers every file except itself.
 
-`session-notices.json` and `pointer-notices.json` are the durable session notice
-bodies and notification pointers. They contain no public key or sealed bytes;
+`session-notices.json` records the durable session notices. They contain no public key or sealed bytes;
 notices may omit the optional `input: true` hint. The phone/desktop read-back
 has `input_supplied: true`; only filer get/await returns `answer_inputs`, and
 after release it returns `input_released: true` instead.

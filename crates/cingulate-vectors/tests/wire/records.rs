@@ -151,53 +151,5 @@ async fn stored_phone_projections_match_all_record_vectors() {
         missing,
         vector("elicitation-records-v1", "answer-not-found.json")["reply"]
     );
-    assert!(fixture.payloads().is_empty());
-}
-
-async fn compare_pushes(machine: Option<&str>) {
-    let fixture = Fixture::open(machine).await;
-    let id = fixture.request(&owner(), request_body()).await;
-    let created = fixture
-        .ok(&owner(), "consent.get", json!({"elicitation_id":id}))
-        .await;
-    assert_eq!(created["created_at_ms"], NOW);
-    fixture.clock.set(ANSWERED);
-    fixture
-        .ok(
-            &operator(),
-            "consent.answer",
-            json!({"elicitationId":id, "choiceId":"transfer:chrome"}),
-        )
-        .await;
-    let settled = fixture
-        .ok(&owner(), "consent.get", json!({"elicitation_id":id}))
-        .await;
-    assert_eq!(settled["answered_at_ms"], ANSWERED);
-    let expected: Vec<Value> = [
-        ("push-new.json", &created["created_at_ms"]),
-        ("push-retraction.json", &settled["answered_at_ms"]),
-    ]
-    .into_iter()
-    .map(|(file, event)| {
-        let mut pointer = vector("elicitation-records-v1", file)["reply"].clone();
-        assert_eq!(pointer["elicitationId"], "el_head");
-        pointer["elicitationId"] = json!(id);
-        pointer["eventAtMs"] = event.clone();
-        if let Some(machine) = machine {
-            pointer["machineId"] = json!(machine);
-        }
-        pointer
-    })
-    .collect();
-    assert_eq!(fixture.payloads(), expected);
-}
-
-#[tokio::test]
-async fn recording_notifier_matches_push_vectors_without_machine() {
-    compare_pushes(None).await;
-}
-
-#[tokio::test]
-async fn recording_notifier_matches_push_vectors_with_hello_machine() {
-    compare_pushes(Some("m1")).await;
+    assert!(fixture.queued_notices().is_empty());
 }

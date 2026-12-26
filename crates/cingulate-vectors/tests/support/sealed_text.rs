@@ -179,10 +179,6 @@ pub async fn generate(public_key: &str, input: Value) -> BTreeMap<String, Vec<u8
         )
         .unwrap(),
     );
-    files.insert(
-        "pointer-notices.json".into(),
-        serde_json::to_vec(&fixture.payloads()).unwrap(),
-    );
 
     let decline = Fixture::open(None).await;
     decline.request(&filer(), request(public_key)).await;

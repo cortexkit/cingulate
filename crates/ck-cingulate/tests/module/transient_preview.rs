@@ -903,7 +903,6 @@ async fn a_restart_withdraws_pending_preview_cards_with_preview_unavailable() {
     let id = f.request(&direct(), preview_body(TEXT)).await;
     let plain = f.request(&direct(), body()).await;
     let opened = open(&f, &paired_phone(), &id).await;
-    f.clear();
     f.reopen(Some("m1")).await;
 
     let requester = f.get(&id).await;
@@ -922,13 +921,8 @@ async fn a_restart_withdraws_pending_preview_cards_with_preview_unavailable() {
         operator_card.get("withdrawn_reason").is_none(),
         "{operator_card}"
     );
-    let retractions: Vec<_> = f
-        .payloads()
-        .into_iter()
-        .filter(|pointer| pointer["kind"] == "retraction")
-        .map(|pointer| pointer["elicitationId"].clone())
-        .collect();
-    assert_eq!(retractions, [json!(id)]);
+    assert_eq!(f.notice_purposes(&id), ["escalated", "withdrawn"]);
+    assert_eq!(f.notice_purposes(&plain), ["escalated"]);
 
     let after = answer(
         &f,
@@ -1099,6 +1093,14 @@ async fn preview_text_and_challenges_never_reach_the_store_logs_notices_or_answe
         body
     };
     let mut f = Fixture::open(Some("m1")).await;
+    f.db()
+        .execute_batch(
+            "CREATE TABLE queued_notices(body_json TEXT);
+         CREATE TRIGGER keep_queued_notices AFTER INSERT ON access_notices BEGIN
+             INSERT INTO queued_notices VALUES (NEW.body_json);
+         END;",
+        )
+        .unwrap();
     let mut challenges = Vec::new();
     let mut replies = Vec::new();
     let mut refusals = Vec::new();
@@ -1249,8 +1251,8 @@ async fn preview_text_and_challenges_never_reach_the_store_logs_notices_or_answe
     let mut secrets = vec![marker.to_owned()];
     secrets.extend(challenges.iter().cloned());
 
-    let db = std::fs::read(&f.recorder.path).unwrap();
-    let wal = std::fs::read(format!("{}-wal", f.recorder.path)).unwrap_or_default();
+    let db = std::fs::read(&f.path).unwrap();
+    let wal = std::fs::read(format!("{}-wal", f.path)).unwrap_or_default();
     let digest = digest(&label, &text);
     // The stored digest proves these bytes hold the cards that were filed.
     assert!(contains(&db, &digest) || contains(&wal, &digest));
@@ -1261,7 +1263,14 @@ async fn preview_text_and_challenges_never_reach_the_store_logs_notices_or_answe
         logs.contains("request refused"),
         "the log capture must work"
     );
-    let notices = serde_json::to_string(&f.payloads()).unwrap();
+    let notices: String = f
+        .db()
+        .query_row(
+            "SELECT group_concat(body_json, char(10)) FROM queued_notices",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
     let replies = serde_json::to_string(&replies).unwrap();
     let refusals = refusals.join("\n");
     for secret in &secrets {

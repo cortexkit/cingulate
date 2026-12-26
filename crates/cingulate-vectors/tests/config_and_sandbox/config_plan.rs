@@ -532,10 +532,6 @@ async fn config_plan_passthrough_and_reopen_sequence() {
         )
         .await;
     assert_ne!(after["revision"], before);
-    assert_eq!(
-        f.payloads().last().unwrap(),
-        &json!({"elicitationId":id,"kind":"elicitation","eventAtMs":support::NOW+1})
-    );
     let count: i64 = f
         .sql()
         .query_row(

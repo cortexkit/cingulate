@@ -669,7 +669,7 @@ impl Handler {
                             )
                         })
                         .await?;
-                    self.access_changed(&mutation).await;
+                    self.access_changed(&mutation);
                     Ok(json!({"elicitation_id":mutation.record.elicitation_id}))
                 }
                 .await,
@@ -843,7 +843,7 @@ impl Handler {
                         let Some(mutation) = mutation else {
                             return Ok(json!({"ok":false,"code":"not_found"}));
                         };
-                        self.access_changed(&mutation).await;
+                        self.access_changed(&mutation);
                         if operator_surface && mutation.record.state == "pending:head" {
                             return Ok(json!({"ok":false,"code":"access_wrong_leg"}));
                         }
@@ -905,7 +905,7 @@ impl Handler {
                                         )
                                     })
                                     .await?;
-                                self.access_changed(&mutation).await;
+                                self.access_changed(&mutation);
                                 // An ask that was already answered comes back
                                 // unchanged, as consent.get shows it.
                                 Ok(mutation.record.requester_read_wire(None))
@@ -934,21 +934,11 @@ impl Handler {
             .await,
         )
     }
-    async fn access_changed(&self, mutation: &AccessMutation) {
+    fn access_changed(&self, mutation: &AccessMutation) {
         if !mutation.changed {
             return;
         }
-        let record = &mutation.record;
-        self.wake(&record.elicitation_id);
-        if record.surfaces.iter().any(|s| s["surface"] == "user") {
-            let mut value = json!({"elicitationId":record.elicitation_id,"kind":if record.pending() { "elicitation" } else { "retraction" },"eventAtMs":record.settled_at_ms.unwrap_or(record.created_at_ms)});
-            if let Some(machine) = self.inner.machine_id.lock().expect("machine lock").clone() {
-                value["machineId"] = json!(machine);
-            }
-            if let Err(error) = self.inner.options.notifier.notify(value).await {
-                tracing::warn!(%error, "permission phone notification failed after commit");
-            }
-        }
+        self.wake(&mutation.record.elicitation_id);
         self.spawn_notice_delivery();
     }
     pub(super) fn spawn_notice_delivery(&self) {
@@ -1137,7 +1127,7 @@ impl Handler {
                         })
                         .await?
                     {
-                        self.access_changed(&mutation).await;
+                        self.access_changed(&mutation);
                     }
                 }
                 Ok(Ok(ScopeLife::Live(_))) => state.askers.add(&record.elicitation_id, asker, now),

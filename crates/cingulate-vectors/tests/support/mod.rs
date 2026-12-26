@@ -8,14 +8,14 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicI64, AtomicU64, Ordering},
-        Arc, Mutex,
+        Arc,
     },
     time::Duration,
 };
 
 use async_trait::async_trait;
 use cingulate_store::{Isolation, StorageBackend, StorageDescriptor};
-use ck_cingulate::{Clock, Handler, Notifier, Options, ResolvedAgent, Resolver, Stamp};
+use ck_cingulate::{Clock, Handler, Options, ResolvedAgent, Resolver, Stamp};
 use rusqlite::{types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
 use subc_client_rs::{
@@ -250,16 +250,6 @@ impl Resolver for AlfResolver {
     }
 }
 
-#[derive(Default)]
-pub struct Recorder(Mutex<Vec<Value>>);
-#[async_trait]
-impl Notifier for Recorder {
-    async fn notify(&self, pointer: Value) -> Result<(), String> {
-        self.0.lock().unwrap().push(pointer);
-        Ok(())
-    }
-}
-
 /// The store empties a notice as soon as it is finished. Samples and tests that
 /// look at a notice's exact text read this copy, made when it is queued.
 pub fn keep_notice_texts(path: &std::path::Path) {
@@ -278,7 +268,6 @@ pub struct Fixture {
     pub handler: Handler,
     pub clock: Arc<TestClock>,
     pub uptime_ms: Arc<AtomicU64>,
-    recorder: Arc<Recorder>,
     resolver: Arc<dyn Resolver>,
     change_log_rows: i64,
     path: PathBuf,
@@ -326,11 +315,9 @@ impl Fixture {
         seed(&path);
         let clock = Arc::new(TestClock::new(NOW));
         let uptime_ms = Arc::new(AtomicU64::new(0));
-        let recorder = Arc::new(Recorder::default());
         let handler = Self::handler(
             &clock,
             &uptime_ms,
-            &recorder,
             resolver.clone(),
             dir.path(),
             change_log_rows,
@@ -340,7 +327,6 @@ impl Fixture {
             handler,
             clock,
             uptime_ms,
-            recorder,
             resolver,
             change_log_rows,
             path,
@@ -351,7 +337,6 @@ impl Fixture {
     fn handler(
         clock: &Arc<TestClock>,
         uptime_ms: &Arc<AtomicU64>,
-        recorder: &Arc<Recorder>,
         resolver: Arc<dyn Resolver>,
         dir: &std::path::Path,
         change_log_rows: i64,
@@ -365,7 +350,6 @@ impl Fixture {
                 move || Duration::from_millis(uptime_ms.load(Ordering::SeqCst))
             })),
             resolver,
-            notifier: recorder.clone(),
             await_hook: None,
             sweep_timer: false,
             data_home: dir.to_str().unwrap().into(),
@@ -396,7 +380,6 @@ impl Fixture {
         let handler = Self::handler(
             &self.clock,
             &self.uptime_ms,
-            &self.recorder,
             self.resolver.clone(),
             self._dir.path(),
             self.change_log_rows,
@@ -408,8 +391,14 @@ impl Fixture {
         Self::hello(&self.handler, &self.path, machine).await;
     }
 
-    pub fn payloads(&self) -> Vec<Value> {
-        self.recorder.0.lock().unwrap().clone()
+    pub fn queued_notices(&self) -> Vec<Value> {
+        self.sql()
+            .prepare("SELECT body_json FROM queued_notices ORDER BY rowid")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .map(|body| serde_json::from_str(&body.unwrap()).unwrap())
+            .collect()
     }
 
     pub fn rows(&self) -> Vec<Vec<Vec<SqlValue>>> {

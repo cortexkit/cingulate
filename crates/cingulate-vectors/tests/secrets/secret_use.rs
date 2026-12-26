@@ -559,10 +559,10 @@ async fn secret_use_filer_requires_sender_principal_and_scope() {
         f.stored_record(&id).subject.agent_id.as_deref(),
         Some("agent-A")
     );
-    assert_eq!(
-        f.payloads(),
-        [json!({"elicitationId":id,"kind":"elicitation","eventAtMs":NOW})]
-    );
+    let notices = f.queued_notices();
+    assert_eq!(notices.len(), 1);
+    assert_eq!(notices[0]["elicitation_id"], id);
+    assert_eq!(notices[0]["purpose"], "escalated");
 }
 
 #[tokio::test]

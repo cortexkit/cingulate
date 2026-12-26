@@ -323,10 +323,10 @@ async fn sealed_text_retries_are_exact_and_do_not_write_even_after_release() {
     let fixture = filed().await;
     assert_eq!(approve(&fixture).await["alreadyAnswered"], false);
     let before = fixture.rows();
-    let pointers = fixture.payloads();
+    let notices = fixture.queued_notices();
     assert_eq!(approve(&fixture).await["alreadyAnswered"], true);
     assert_eq!(before, fixture.rows());
-    assert_eq!(pointers, fixture.payloads());
+    assert_eq!(notices, fixture.queued_notices());
     for field in ["enc", "ciphertext"] {
         let mut changed = input();
         changed[field] =
@@ -557,7 +557,7 @@ async fn sealed_text_bytes_never_appear_in_notices_logs_lists_or_other_storage()
         .map(Result::unwrap)
         .collect();
     assert!(!notices.is_empty());
-    let notice_text = format!("{:?} {:?}", fixture.payloads(), notices);
+    let notice_text = notices.join("\n");
     assert!(
         !notice_text.contains(&key()),
         "notices must not contain the public key"

@@ -118,9 +118,8 @@ added to an unpaged reply, preserving existing pinned projections.
 
 ## Runtime seams
 
-`Options` injects `Clock`, `Resolver`, `Notifier`, an optional `AwaitHook` and the
-sweep-timer switch. Production uses wall time, an unavailable resolver and a
-no-op notifier. Tests use temporary descriptors and a watch-driven manual clock:
+`Options` injects `Clock`, `Resolver`, an optional `AwaitHook` and the
+sweep-timer switch. Tests use temporary descriptors and a watch-driven manual clock:
 no time passage depends on real sleeping. `stop_timer` stops the recurring timer;
 `timer_tick` fires exactly one tick using the same sweep path.
 
@@ -140,11 +139,11 @@ Degraded, too, and everyday cards need the check.
 
 The store owns SQLite, WAL, migrations and its lifetime lease. The handler owns
 authorization ordering, projections, waiter deadlines and post-commit delivery.
-Store locks are released before hooks, clock waits and notifier calls. Waiter
+Store locks are released before hooks, clock waits and notice delivery. Waiter
 registration is RAII-managed (including cancellation); watch-channel revisions
 prevent settlement/refresh wakes from being lost between a read and a wait.
-Pointer delivery is awaited in order, including retraction before replacement,
-and notification errors cannot reverse a committed state or fail an operation.
+Notices to Agent Coordination are queued with the card change and delivered off
+the request path, so delivery errors cannot reverse a committed state.
 
 The module uses subc-client-rs 0.40.3, subc-protocol 0.37.1 and the SDK's
 subc-transport 0.18.0 to receive the daemon's operator-app recognition stamp and
@@ -194,6 +193,5 @@ file and an unwritable location.
 
 From the workspace root, run the gates in [CONTRIBUTING.md](../../CONTRIBUTING.md)
 (`./scripts/gate.sh`). `cargo test -p ck-cingulate --all-targets --locked` runs
-the module-specific tests, including full snapshots of both lifecycle tables
-and notifications for no-write refusals, a notifier that reads committed SQL
-through an independent connection, and injected-clock await/retry/timer paths.
+the module-specific tests, including snapshots of both lifecycle tables and
+the notice queue for no-write refusals, and injected-clock await/retry/timer paths.

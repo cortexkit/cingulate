@@ -914,18 +914,6 @@ impl Resolver for UnavailableResolver {
     }
 }
 
-#[async_trait]
-pub trait Notifier: Send + Sync {
-    async fn notify(&self, pointer: Value) -> Result<(), String>;
-}
-pub struct NoopNotifier;
-#[async_trait]
-impl Notifier for NoopNotifier {
-    async fn notify(&self, _: Value) -> Result<(), String> {
-        Ok(())
-    }
-}
-
 /// Runs once after await registration, with no store lock or transaction open.
 #[async_trait]
 pub trait AwaitHook: Send + Sync {
@@ -942,7 +930,6 @@ pub struct Options {
     /// Override this computer's suspend-inclusive uptime source.
     pub uptime_clock: Option<cingulate_store::UptimeClock>,
     pub resolver: Arc<dyn Resolver>,
-    pub notifier: Arc<dyn Notifier>,
     pub await_hook: Option<Arc<dyn AwaitHook>>,
     pub sweep_timer: bool,
     pub data_home: String,
@@ -960,7 +947,6 @@ impl Default for Options {
             number_floor: None,
             uptime_clock: None,
             resolver: Arc::new(UnavailableResolver),
-            notifier: Arc::new(NoopNotifier),
             await_hook: None,
             sweep_timer: true,
             data_home,
@@ -1028,7 +1014,6 @@ struct Inner {
     /// Held only to read or set it, never while the store works, so that a slow
     /// store can't delay a health report.
     store_health: StdMutex<store_health::StoreHealth>,
-    machine_id: StdMutex<Option<String>>,
     waiters: StdMutex<Waiters>,
     routes: StdMutex<HashMap<RouteHandle, Stamp>>,
     timer: StdMutex<Option<tokio::task::AbortHandle>>,
@@ -1452,7 +1437,6 @@ impl Handler {
                 options,
                 store: Mutex::new(None),
                 store_health: StdMutex::default(),
-                machine_id: StdMutex::new(None),
                 waiters: StdMutex::new(Waiters::default()),
                 routes: StdMutex::new(HashMap::new()),
                 timer: StdMutex::new(None),
@@ -1499,7 +1483,6 @@ impl Handler {
     }
 
     pub async fn hello_ack(&self, ack: &ModuleHelloAckBody) {
-        *self.inner.machine_id.lock().expect("machine lock") = ack.machine_id.clone();
         let descriptor = match ack
             .storage
             .as_ref()
@@ -1830,24 +1813,10 @@ impl Handler {
             }
         }
     }
-    async fn pointer(&self, record: &ElicitationRecord, retraction: bool) {
-        let mut value = json!({"elicitationId": record.elicitation_id,
-        "kind": if retraction { "retraction" } else { "elicitation" },
-        "eventAtMs": if retraction { record.answered_at_ms.expect("settlement time") } else {
-            record.unverified.as_ref().and_then(|v| v["reported_at_ms"].as_i64()).unwrap_or(record.created_at_ms)
-        }});
-        if let Some(machine) = self.inner.machine_id.lock().expect("machine lock").clone() {
-            value["machineId"] = json!(machine);
-        }
-        if let Err(error) = self.inner.options.notifier.notify(value).await {
-            tracing::warn!(%error, "consent notification failed after commit");
-        }
-    }
     async fn settlements(&self, settlements: &[ElicitationRecord]) {
         self.previews().forget_settled(settlements);
         for record in settlements {
             self.wake(&record.elicitation_id);
-            self.pointer(record, true).await;
         }
         // Settlement notices share the durable outbox with late answers. Send
         // them off the request path; the maintenance tick retries failures.
@@ -2275,7 +2244,6 @@ impl Handler {
                 self.settlements(&result.settlements).await;
                 self.wake(&id);
                 if result.created {
-                    self.pointer(&result.record, false).await;
                     self.spawn_pending_notices().await;
                 }
             }
@@ -2375,7 +2343,6 @@ impl Handler {
             self.settlements(&expired).await;
             let record = result.map_err(store_error)?;
             self.wake(&record.elicitation_id);
-            self.pointer(&record, record.state != State::Pending).await;
             self.spawn_pending_notices().await;
             return Ok(self.project(&record, false));
         }

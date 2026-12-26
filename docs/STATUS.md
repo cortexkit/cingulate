@@ -132,9 +132,8 @@ entry in `answer_history`, which nothing deletes (`crates/cingulate-store/src/hi
   content change withdraws the old card and files the new one atomically. Only a
   card with a sign-in button takes a new text in place, because none of its answers
   allows anything (0.74.0).
-- Each new card and each settlement sends a pointer (`{elicitationId, kind,
-  eventAtMs, machineId?}`, never card content) through the `Notifier`, only after
-  the commit (`Handler::pointer`, `lib.rs:472-482`).
+- The store queues card notices with the card change. Approvals delivers them
+  to Agent Coordination after the commit and retries delivery off the request path.
 - Every card is answerable from any of the person's paired devices; there is
   no machine-scoped card.
 
@@ -145,7 +144,7 @@ entry in `answer_history`, which nothing deletes (`crates/cingulate-store/src/hi
 | Request decoding and the refusal order | `crates/cingulate-decode/tests/decoding.rs`; `crates/cingulate-decode/tests/corpus.rs` against `test-vectors/elicitation-request-v1/` |
 | Store: migrations, lease, ids, first-settlement-wins, expiry, dedup, feeds, ack, retention, rollback | `crates/cingulate-store/tests/lifecycle.rs` |
 | Answer history: an entry for every kind of card and request, what is never in one, size limit, takeover of older answers | `crates/cingulate-store/src/history/tests.rs` |
-| Module: manifest, envelope, admission per op, allowlist, answer surfaces, await, timer, notifier ordering, lease retry | `crates/ck-cingulate/tests/module.rs` (for example `owner_principal_and_operator_refusals_write_nothing`, `allowlist_table_identity_and_order`, `at_console_filing_is_refused_as_an_unknown_member`, `ordinary_card_is_answerable_from_every_paired_surface`, `notifier_is_awaited_after_commit_and_errors_do_not_fail_ops`) |
+| Module: manifest, envelope, admission per op, allowlist, answer surfaces, await, timer, lease retry | `crates/ck-cingulate/tests/module.rs` (for example `owner_principal_and_operator_refusals_write_nothing`, `allowlist_table_identity_and_order`, `at_console_filing_is_refused_as_an_unknown_member`, `ordinary_card_is_answerable_from_every_paired_surface`) |
 | Real daemon transport: registration/catalog, unlisted requester refusal, scoped carrier ownership and epoch isolation, direct answer refusal | `crates/ck-cingulate/tests/live_daemon.rs`; daemon and SDK module serve in process over authenticated TCP, with scratch connection files and stores and seeded supervisor nonce records |
 | Exact current SDK/protocol release pins and lockfile resolutions | `crates/ck-cingulate/tests/dependencies.rs::current_subc_releases_are_exactly_pinned_and_locked` |
 | Wire compatibility with core's shapes | `crates/cingulate-vectors/tests/wire/records.rs`, `wire/requester.rs`, `cards/consent.rs`, against `test-vectors/elicitation-records-v1/`, `elicitation-requester-v1/`, `consent-records-v1/` |
@@ -178,12 +177,9 @@ system temp directory.
   in-process scope owner and carriers, so supervised spawning remains untested.
 - **Config.** The manifest's config schema is an empty object. Production uses
   wall time, names of Fonsos and projects from Entorhinal (`production_options` in
-  `main.rs`; a card shows the raw id only while a name can't be read) and a no-op
-  notifier (no pushes until Callosum's `surface-notify/v1` exists).
-- **Push sender switch.** Core still sends card push notifications. Cingulate's
-  notifier takes over after the computer's notification key moves into the
-  Claustrum vault, the phone can open authenticated (HPKE Auth mode) pushes, and
-  Callosum admits `reserved:cingulate` on `push_submit`, in that order.
+  `main.rs`; a card shows the raw id only while a name can't be read).
+- **Push sender.** Agent Coordination sends card push notifications using
+  notices delivered by Approvals.
 - **Not built:** the phone and desktop presence reporters (Cingulate serves
   `presence/v1` from 0.15.0, with tagged samples to build against).
 

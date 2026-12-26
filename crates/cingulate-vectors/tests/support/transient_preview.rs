@@ -393,6 +393,12 @@ async fn restart() -> Value {
     answer_refused(&approve, "conflict");
     let reopen = capture(&f, "phone", &phone(), "consent.preview_open", get(&id)).await;
     refused(&reopen, "elicitation_not_pending");
+    let notices = f.queued_notices();
+    let purposes: Vec<_> = notices
+        .iter()
+        .map(|notice| notice["purpose"].as_str().unwrap())
+        .collect();
+    assert_eq!(purposes, ["escalated", "withdrawn"]);
     json!({
         "file": file_case,
         "preview_open": open_case,
@@ -401,7 +407,6 @@ async fn restart() -> Value {
         "get_after_restart": operator_get,
         "approve_after_restart": approve,
         "preview_open_after_restart": reopen,
-        "notices": f.payloads(),
     })
 }
 

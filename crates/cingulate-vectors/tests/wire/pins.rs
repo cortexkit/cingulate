@@ -369,7 +369,7 @@ fn tagged_vault_input_manifests_are_pinned_and_cover_exact_bytes() {
 fn records_manifest_hash_is_pinned() {
     pin(
         "elicitation-records-v1",
-        "2254ccebc065107a5df2fb876932bddf7e28f3f960d21c906c1d8c3e87412f34",
+        "8bddf1db36a51e3722de6b05a0427b0001b869747b416718faefc18f4b479e11",
     );
 }
 
@@ -631,7 +631,7 @@ fn transient_preview_manifest_covers_exact_bytes() {
     let name = "transient-preview-v1";
     pin(
         name,
-        "fb26be03292820dd1f8b4aa1cc54e8c59d1742d9cc8d8e58893f9c132ec9ec69",
+        "9d809e27aaa73e00600aa6663845679f41ead88ac9b7d8ee67f96879c4628c41",
     );
     coverage(name, 13);
 }
@@ -959,7 +959,7 @@ fn cerebellum_agent_permission_manifest_covers_exact_bytes() {
 
 #[test]
 fn records_manifest_covers_exact_bytes() {
-    coverage("elicitation-records-v1", 9);
+    coverage("elicitation-records-v1", 7);
 }
 
 #[test]

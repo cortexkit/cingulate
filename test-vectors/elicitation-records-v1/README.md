@@ -1,6 +1,6 @@
 # Elicitation records v1
 
-Tag: `elicitation-records-v1`. These are the phone and push record shapes of the
+Tag: `elicitation-records-v1`. These are the phone record shapes of the
 earlier `elicitation.*` operations, which Cingulate's `consent.*` operations
 keep. Every agent, card, option and timestamp in them is invented test data.
 Ids are symbolic (`el_head`) and the clock starts at 1000.
@@ -40,18 +40,12 @@ cursor to continue and acknowledge only after durable intake. At 24 hours the
 answer feed returns an expired tombstone `{elicitation_id, state: "expired", settled_at}`
 rather than the original card. `settled_at` is core epoch milliseconds.
 
-The push plaintext stays inside the existing sealed envelope. A new card carries
-`{elicitationId, kind: "elicitation", eventAtMs}`; its silent retraction carries
-`{elicitationId, kind: "retraction", eventAtMs}`. As with asks, `kind` identifies
-the event, while the id key distinguishes the record type. Lock-screen copy
-remains generic.
-
 Granting the three phone operations to the phone's routes is deployment
 configuration and is not in this repository. A deployment must grant them before
 enabling typed cards.
 
 ## Integrity manifest
 
-`SHA256SUMS` covers the eight JSON vectors and this README.
+`SHA256SUMS` covers the six JSON vectors and this README.
 `crates/cingulate-vectors/tests/pins.rs` pins the manifest's SHA-256 and checks
 that it covers every file.

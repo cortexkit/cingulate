@@ -25,7 +25,6 @@ Cards and answers:
 - After the computer's clock moves back, new cards no longer show old Fonso and project names for hours, and
   updates about the device you're using come at once.
 - Approvals keeps checking for ended sessions even when earlier checks are slow.
-- Approvals accepts only `reserved:prefrontal` as the Agent Coordination caller and scope owner.
 
 History:
 
@@ -71,6 +70,8 @@ For the services that ask:
 - `consent.app_features` refuses when Approvals can't save what an app has just named, instead of answering
   with an older list.
 - A list page stays below 3 MiB even when an app names many features.
+- Agent Coordination is only `reserved:prefrontal`. Its name until November 2026, `reserved:prefrontal-core`, is
+  no longer accepted.
 
 The store and releases:
 
