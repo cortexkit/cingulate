@@ -148,6 +148,7 @@ fn pinned_record(id: &str, state: State, choice: Option<&str>, at: i64) -> Elici
         grant_containers: None,
         batch_grant_containers: None,
         option_grant_containers: None,
+        signed_option_label: false,
         grant_local_answer: None,
         answer_seq: None,
         statement: None,

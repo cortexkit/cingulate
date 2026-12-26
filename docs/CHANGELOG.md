@@ -39,8 +39,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   Approvals would count it as sent.
 - After the clock is set back, an approved permission that waits for another try is sent within a minute. It could
   still take hours.
-- An answered card says whether the choice counts on all your computers or only on this one. Before, that
-  depended on the app that showed the card, so a phone could say something else than the history.
+- An answered card says whether the choice counts on all your computers or only on this one, even if
+  Approvals can no longer read the permission itself. Before, a phone could disagree with the history.
 - After a restore, Approvals remembers how far each service had read at the time of the backup.
   A service can get an answer again, but another service's newer answers can no longer make it
   skip an unread one when the clock was set back too. The same limit applies to acknowledgements.

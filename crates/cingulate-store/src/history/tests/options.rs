@@ -91,6 +91,37 @@ fn history_uses_only_subject_names_that_the_permission_card_shows() {
 }
 
 #[test]
+fn an_app_reads_the_signed_label_without_loading_the_permission() {
+    let f = Scratch::new();
+    let id = f.file(always());
+    let signatures = sign(&f, &id, "always_exact", None);
+    f.db()
+        .answer_signed_options(
+            &id,
+            "always_exact",
+            phone(),
+            None,
+            None,
+            CardPicksAnswer::default(),
+            &signatures,
+            1001,
+        )
+        .unwrap();
+    let owner = f.db().get_owned_inputs("owner", &id, 1002).unwrap();
+    assert_eq!(owner.option_grant_containers.unwrap().len(), 1);
+    let label = f.entry(&id)["choice"]["label"].clone();
+    let check = || {
+        let card = f.db().get_phone(&id, 1002).unwrap().unwrap();
+        assert!(card.option_grant_containers.is_none());
+        assert_eq!(card.phone(None)["options"][1]["label"], label);
+    };
+    check();
+    f.sql("UPDATE elicitation_records SET record_json=json_set(record_json,'$.request.options[1].grant.payload_b64url','unknown')");
+    assert!(f.db().get_owned_inputs("owner", &id, 1002).is_err());
+    check();
+}
+
+#[test]
 fn a_place_has_the_word_that_fits_it() {
     let f = Scratch::new();
     let mut permission = Permission::new(1, "plexus", 1000);
@@ -197,6 +228,10 @@ fn signed_ticks_are_told_with_the_ones_that_were_taken() {
         "2 permissions for 2 Fonsos, on 2 computers."
     );
     assert_eq!(entry["picked"], json!(["Marble", "Cedar"]));
+    // The chosen option has just one label. Even a signed selection in a
+    // section must not cause an outbox lookup for an app.
+    f.sql("DROP TABLE grant_card_outbox");
+    assert!(f.db().get_phone(&id, 1002).unwrap().is_some());
     let studio = "{computer:10000000000000000000000000000000}";
     assert_eq!(
         entry["details"],

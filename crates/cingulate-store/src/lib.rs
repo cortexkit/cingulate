@@ -1070,6 +1070,7 @@ impl ConsentStore {
                 grant_containers: None,
                 batch_grant_containers: None,
                 option_grant_containers: None,
+                signed_option_label: false,
                 grant_local_answer: None,
                 statement: None,
                 signature_b64url: None,
@@ -2312,11 +2313,20 @@ fn load_for_apps(conn: &Connection, id: &str, now_ms: i64) -> Result<Option<Elic
     let Some(mut record) = load_retained(conn, id, now_ms)? else {
         return Ok(None);
     };
-    record.option_grant_containers = match option_grants::load(conn, &record) {
-        // An app still gets a card with a permission that this version can't read.
-        Err(Error::Refused(_)) => None,
-        loaded => loaded?,
-    };
+    if record
+        .request
+        .options
+        .iter()
+        .any(|option| option.local_label.is_some() && record.took(option))
+    {
+        // An answer signs all the chosen permissions or none. The card id
+        // suffices even when this version can't decode the payload.
+        record.signed_option_label = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM grant_card_outbox WHERE elicitation_id=?1)",
+            [id],
+            |row| row.get(0),
+        )?;
+    }
     Ok(Some(record))
 }
 

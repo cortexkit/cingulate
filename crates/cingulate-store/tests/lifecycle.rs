@@ -2065,6 +2065,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         grant_containers: None,
         batch_grant_containers: None,
         option_grant_containers: None,
+        signed_option_label: false,
         grant_local_answer: None,
         answer_seq: None,
         statement: None,

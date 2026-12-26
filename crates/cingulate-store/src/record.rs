@@ -103,12 +103,13 @@ pub struct ElicitationRecord {
     pub grant_containers: Option<Vec<FlowGrantContainer>>,
     #[serde(skip)]
     pub batch_grant_containers: Option<Vec<BatchGrantContainer>>,
-    /// What the answer to an ordinary card signed. Set while the answer is recorded
-    /// and in the reads for its requester and for apps; every other read leaves it
-    /// empty, also for a signed answer. Apps only learn from it whether the answer was
-    /// signed.
+    /// What the answer to an ordinary card signed. Set while recording the
+    /// answer and on requester reads, never loaded for an app.
     #[serde(skip)]
     pub option_grant_containers: Option<Vec<OptionGrantContainer>>,
+    /// Set only on app reads, instead of loading the containers for a label.
+    #[serde(skip)]
+    pub signed_option_label: bool,
     /// Only the module that filed the card can read the signed local decision.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant_local_answer: Option<cingulate_decode::GrantLocalAnswer>,
@@ -514,7 +515,9 @@ impl ElicitationRecord {
     /// record that was read for its requester or for an app.
     pub(crate) fn taken_label<'a>(&self, option: &'a ConsentOption) -> &'a str {
         match &option.local_label {
-            Some(label) if self.option_grant_containers.is_none() => label,
+            Some(label) if !self.signed_option_label && self.option_grant_containers.is_none() => {
+                label
+            }
             _ => &option.label,
         }
     }
