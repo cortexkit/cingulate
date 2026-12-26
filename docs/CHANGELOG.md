@@ -75,6 +75,7 @@ For the services that ask:
   so (`withdrawn_reason`), so a Fonso knows that nobody took the request back.
 - After the history was deleted, `consent.outcomes` still says until a day after a card was closed that it was.
 - The key that a service files a card under goes together with the card's content, a day after it was closed.
+  The keys of older closed cards go with this update, also from unused parts of the database file.
 - `consent.app_features` refuses when Approvals can't save what an app has just named, instead of answering
   with an older list.
 - A list page stays below 3 MiB even when an app names many features.

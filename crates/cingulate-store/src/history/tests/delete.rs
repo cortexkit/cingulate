@@ -22,7 +22,7 @@ fn marked_ask(f: &Scratch, word: &str) -> String {
 }
 
 /// Everything that is written on the disk for this store.
-fn on_disk(f: &Scratch) -> Vec<u8> {
+pub(super) fn on_disk(f: &Scratch) -> Vec<u8> {
     fn read(folder: &std::path::Path, all: &mut Vec<u8>) {
         for entry in std::fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();
@@ -38,7 +38,7 @@ fn on_disk(f: &Scratch) -> Vec<u8> {
     all
 }
 
-fn holds(bytes: &[u8], word: &str) -> bool {
+pub(super) fn holds(bytes: &[u8], word: &str) -> bool {
     bytes.windows(word.len()).any(|at| at == word.as_bytes())
 }
 

@@ -1,3 +1,4 @@
+use super::delete::{holds, on_disk};
 use super::*;
 
 /// Take the store back to before migration 38.
@@ -66,6 +67,23 @@ fn answers_from_before_are_taken_over_in_order_of_time() {
     let next = f.file(consent());
     f.answer(&next, "deny", 1011).unwrap();
     assert_eq!(f.rows().last().unwrap().0, next);
+}
+
+/// Older versions kept the key of a closed card. The update takes it out of the
+/// file, not only out of the row.
+#[test]
+fn a_key_that_the_update_clears_is_gone_from_the_file() {
+    let mut f = Scratch::new();
+    let id = f.file(consent());
+    f.answer(&id, "deny", 1001).unwrap();
+    before_38(&f);
+    f.sql(&format!(
+        "PRAGMA secure_delete=OFF;
+         UPDATE elicitation_records SET record_json=NULL,dedup_key='Edelweiss' WHERE elicitation_id='{id}'"
+    ));
+    assert!(holds(&on_disk(&f), "Edelweiss"));
+    f.reopen(1010);
+    assert!(!holds(&on_disk(&f), "Edelweiss"));
 }
 
 /// Requests from before a member existed simply lack it.

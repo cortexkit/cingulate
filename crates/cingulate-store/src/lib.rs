@@ -619,6 +619,8 @@ impl ConsentStore {
         // cortexkit-store migrations are SQL-only. Migration-only SQL functions
         // bridge typed code into the transactions of migrations 14 and 38.
         db.with_conn(|conn| {
+            // Whatever is deleted from now on, by a migration too, is also overwritten in the file.
+            conn.pragma_update(None, "secure_delete", true)?;
             conn.create_scalar_function(
                 "cingulate_migration14_normalize_audit",
                 1,
@@ -651,11 +653,7 @@ impl ConsentStore {
                 known: outcome.chain_max,
             });
         }
-        db.with_conn(|conn| {
-            // Whatever is deleted from now on is also overwritten in the file.
-            conn.pragma_update(None, "secure_delete", true)?;
-            numbers::register(conn, number_floor)
-        })?;
+        db.with_conn(|conn| numbers::register(conn, number_floor))?;
         let store = Self {
             db,
             change_log_rows: CHANGE_LOG_ROWS,
@@ -663,6 +661,9 @@ impl ConsentStore {
             revoke_id_source: Arc::new(grant_revoke::random_id_suffix),
             everyday: everyday::Setting::default(),
         };
+        if outcome.applied > 0 {
+            store.empty_write_ahead_log();
+        }
         let settlements = store.sweep(now_ms)?;
         store.backfill_person_notices()?;
         Ok((store, settlements))

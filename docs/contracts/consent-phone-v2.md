@@ -577,8 +577,8 @@ a `reread`, or the stream ending: those only say what to read again.
 
 `consent.history` is a management `query` that lists the answers given on this
 computer: what was asked, who answered, when and from which device. Permissions the
-person gave or removed, and denials they lifted, stand in the same list. An app uses it when
-`capabilities.provides` contains `answer-history/v1`. Whoever may call
+person gave or removed through Approvals, and denials they lifted that way, stand in
+the same list. An app uses it when `capabilities.provides` contains `answer-history/v1`. Whoever may call
 `consent.list_pending` may call it: the local desktop app, a paired desktop and a
 paired phone. Every other route is refused with `elicitation_operator_required`.
 
@@ -733,7 +733,9 @@ history of answers on this computer?" Without the check the call is refused with
 - An answer that its requester may still want to read stays until a day after it was
   given: a card without an acknowledgement, and any younger permission request.
 - Open cards, permissions and removals that wait are not touched.
-- The deleted text is also overwritten in the database file.
+- The deleted text is also overwritten in the database file. A copy of that file that
+  `ck upgrade` made before an update keeps it until CortexKit deletes the copy, usually
+  after a day, and `ck upgrade --undo` brings it back.
 
 ## Temporary previews (0.50.0)
 
