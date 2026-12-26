@@ -290,7 +290,7 @@ of which confirmation arrived first.
 **(0.76.0)** A guard can also confirm with neither member that Approvals keeps, for
 example `not_found` when it had nothing to sign. Then nobody knows whether the other
 computers heard of the removal. The Permissions page says so with the failure code
-`no_removal_record`, which is Approvals' own. Unlike a guard's `fleet_error` it isn't
+`no_removal_record`, which is Approvals' own; a guard doesn't send it, but neither member. Unlike a guard's `fleet_error` it isn't
 terminal: if the person asks again, Approvals queues a new revoke with a new
 `revoke_id` for the same fleet grant, also while the guard still lists the row.
 Before, it answered `pending` and sent nothing. A guard applies the new revoke like
