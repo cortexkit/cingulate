@@ -217,3 +217,17 @@ with these differences:
 
 A sentence has at most 400 characters and is shortened like a permission's: "No Fonso
 may read email, search email or 6 others with Gmail."
+
+### Words for translation
+
+In `cingulate-grant` 0.6.7 and later, `deny_words(payload, names)` returns one
+optional phrase for each row in `render_deny(payload, names)`, in the same order.
+The phrases have module `cingulate-grant`; the crate ships its phrase list as
+`causes-cingulate-grant.json` and exposes those bytes as `CAUSES_JSON`. The
+[recorded samples](../../test-vectors/deny-words-v1) show the values and the English
+they describe. This adds nothing to the signed payload or the card.
+
+Keep `line` as the English fallback. Use it when the reader cannot translate the
+phrase or `deny_words` gives `None`: a shortened sentence, a row that names more
+than one action, or a name that is empty, longer than 400 characters or has a
+control character or one that turns the direction of text.

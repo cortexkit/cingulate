@@ -102,18 +102,22 @@ impl Sentence {
             .collect()
     }
 
-    /// The sentence in at most 400 characters. A longer one says how many labels
-    /// it leaves out, then how many targets. Only if that isn't enough, names are
-    /// cut, and at last a single label and a single target. The resource is
-    /// always there in full.
-    fn finish(self) -> String {
-        let text = self.write(Limits {
+    fn uncut(&self) -> String {
+        self.write(Limits {
             labels: usize::MAX,
             targets: usize::MAX,
             name_chars: usize::MAX,
             label_chars: usize::MAX,
             target_chars: usize::MAX,
-        });
+        })
+    }
+
+    /// The sentence in at most 400 characters. A longer one says how many labels
+    /// it leaves out, then how many targets. Only if that isn't enough, names are
+    /// cut, and at last a single label and a single target. The resource is
+    /// always there in full.
+    fn finish(self) -> String {
+        let text = self.uncut();
         if text.chars().count() <= MAX_LINE_CHARS {
             return text;
         }
@@ -219,7 +223,7 @@ fn list(
     }
 }
 
-fn lowercase_first(text: &str) -> String {
+pub(super) fn lowercase_first(text: &str) -> String {
     let mut chars = text.chars();
     chars
         .next()
@@ -227,7 +231,7 @@ fn lowercase_first(text: &str) -> String {
         .unwrap_or_default()
 }
 
-fn built_in_browser(kind: SubjectKind, id: &str) -> bool {
+pub(super) fn built_in_browser(kind: SubjectKind, id: &str) -> bool {
     kind == SubjectKind::Ability && id == BROWSER
 }
 
@@ -329,6 +333,18 @@ fn preposition(resource: &Resource) -> &'static str {
 /// The sentence for one row of a refusal. `holder` and `subject` are the ones on
 /// its card.
 pub(super) fn refusal_line(row: &DenyRow, holder: &NamedId, subject: &NamedId) -> String {
+    refusal_sentence(row, holder, subject).finish()
+}
+
+pub(super) fn refusal_fits(row: &DenyRow, holder: &NamedId, subject: &NamedId) -> bool {
+    refusal_sentence(row, holder, subject)
+        .uncut()
+        .chars()
+        .count()
+        <= MAX_LINE_CHARS
+}
+
+fn refusal_sentence(row: &DenyRow, holder: &NamedId, subject: &NamedId) -> Sentence {
     let mut line = Sentence {
         parts: Vec::new(),
         refusal: true,
@@ -383,7 +399,7 @@ pub(super) fn refusal_line(row: &DenyRow, holder: &NamedId, subject: &NamedId) -
             }
         }
     }
-    line.finish()
+    line
 }
 
 #[cfg(test)]

@@ -34,8 +34,10 @@
 //!   would have more than 64 rows, replace more than 16 permissions, or have a
 //!   payload of more than 65,536 bytes.
 
+pub mod causes;
 mod decode;
 mod deny;
+mod deny_words;
 mod everyday;
 mod lines;
 pub mod paths;
@@ -52,6 +54,7 @@ pub use deny::{
     DenyRecordFacts, DenyRow, DenyRowInput, DenySubject, RequestedResource, RequestedSubject,
     DENY_PAYLOAD_KIND,
 };
+pub use deny_words::deny_words;
 pub use everyday::everyday;
 pub use lines::permission_lines;
 pub use picked::{allowed_on_ordinary_cards, picked, PickedGrant, PickedRecord};
@@ -64,6 +67,9 @@ pub use render::{
 pub use secret_use::{SecretDestination, SecretKind};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+
+/// The published refusal phrase list, in canonical JSON.
+pub const CAUSES_JSON: &str = include_str!("../causes-cingulate-grant.json");
 
 // Compiles and runs the example in the README.
 #[cfg(doctest)]

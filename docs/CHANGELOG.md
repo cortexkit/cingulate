@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Apps can show the sentences of a saved "Don't allow" in the person's language: `deny_words` in `cingulate-grant` 0.6.7
+  gives the facts behind each one, and `causes-cingulate-grant.json` lists its eight phrases. The English stays the same.
+
 ## 0.90.0 (ck-cingulate), 0.19.61 (cingulate-vectors)
 
 - Cards for files and commands say more exactly what you give: "Always allow reading everything in orchard", "Until this

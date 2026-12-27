@@ -1,0 +1,442 @@
+{
+  "cases": [
+    {
+      "case": "use-mail",
+      "line": "No Fonso may use Gmail.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000001\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"every_agent\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_use",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "subject": "Gmail"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000001\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"e0959e76b4503eb7542a837760b8205e49f3e9f41f4298392ab3b0f55134c238\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"ea5lWA2dm6DomLjIDY24P3CbMeQFdl_NzNow1mUnfIv0NeKIOHOlVGds6uYWaEc-bjcMRRfLw9Ap4Ea7FI62DQ\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJzdWJqZWN0Ijp7ImlkIjoibWFpbC0xIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ\"}"
+    },
+    {
+      "case": "use-browser",
+      "line": "Cedar may not use Browser.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000002\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_use",
+        "module": "cingulate-grant",
+        "values": {
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "subject": "Browser"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000002\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"f38487a40a2e36cf52af01ddace1cc33cedb9e175d0d8119d6243613ed0770a9\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"xbPAsvEt8q84IpAW0p9xOksCLlcC6cyeYD9jyNmqJ-pW3_KJbVqFNiezB3m3E1SwbSYvb10iyP_cp6Gdmf-HAw\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwic3ViamVjdCI6eyJpZCI6ImJyb3dzZXIiLCJraW5kIjoiYWJpbGl0eSJ9fV19\"}"
+    },
+    {
+      "case": "use-bot",
+      "line": "No Fonso in garden may use Example bot.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000003\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"subject\":{\"id\":\"github_app:42\",\"kind\":\"bot\"}}]}",
+      "phrase": {
+        "code": "may_not_use",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "project",
+          "project": "garden",
+          "subject": "Example bot"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000003\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"d812ddc451d88d73d4999478f8b5048ad16c7e14e00513cc5b85f8f340ab3326\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"7XuFyklNkXme55U1VAXUPHtvB6Eq6eAZyOVFns-EMKgGZsBrGFZ2b-BoKPVvsFFSPlupM_ZC4zLIm_qcRXUZCg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMyIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJwcm9qZWN0IiwicHJvamVjdF9yb290IjoiL3dvcmsvZ2FyZGVuIn0sInN1YmplY3QiOnsiaWQiOiJnaXRodWJfYXBwOjQyIiwia2luZCI6ImJvdCJ9fV19\"}"
+    },
+    {
+      "case": "use-browser-on-repository",
+      "line": "No Fonso may use Browser on example-org/demo.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000004\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_use_on",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "resource": "example-org/demo",
+          "subject": "Browser"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000004\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"c703ab15d85aec3bc1b5c91fcda9e8dab6ab6e2f008d8fbb33dc47034a8f3652\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"Cm86_QygBMWEtAP9D64AJsbrrkRxM3diBfP4qRlsP-WMucIM7DB43vBSciFOg85C8adxuPr3c2Rg_Y7SgoEWBg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwNCIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJnaXRodWI6ZXhhbXBsZS1vcmcvZGVtbyIsImtpbmQiOiJyZXBvc2l0b3J5IiwibGFiZWwiOiJleGFtcGxlLW9yZy9kZW1vIn0sInN1YmplY3QiOnsiaWQiOiJicm93c2VyIiwia2luZCI6ImFiaWxpdHkifX1dfQ\"}"
+    },
+    {
+      "case": "use-bot-on-repository",
+      "line": "Cedar may not use Example bot on example-org/demo.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000005\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"github_app:42\",\"kind\":\"bot\"}}]}",
+      "phrase": {
+        "code": "may_not_use_on",
+        "module": "cingulate-grant",
+        "values": {
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "resource": "example-org/demo",
+          "subject": "Example bot"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000005\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"3716543b4d5cb187f9e4a5afd12a636726b5ac2b296721d6699c2bff1ec04e79\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"aiV3lF63Humvb65WLQS5HK8p2avfDOYXztx9hgT-1-YdPC7MGCb3Kfcu4HBcxRbBniTEL6mGH1tfri6JQjkpCw\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwNSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoiZ2l0aHViOmV4YW1wbGUtb3JnL2RlbW8iLCJraW5kIjoicmVwb3NpdG9yeSIsImxhYmVsIjoiZXhhbXBsZS1vcmcvZGVtbyJ9LCJzdWJqZWN0Ijp7ImlkIjoiZ2l0aHViX2FwcDo0MiIsImtpbmQiOiJib3QifX1dfQ\"}"
+    },
+    {
+      "case": "use-mail-on-repository",
+      "line": "No Fonso in garden may use Gmail on example-org/demo.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000006\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_use_on",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "project",
+          "project": "garden",
+          "resource": "example-org/demo",
+          "subject": "Gmail"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000006\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"82a005881a4a92bdc571b738217c831bff30a522657b3175a143deb4ea7d8ca9\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"uJ1aC3vrEM20DS8s-O-21oEk2vqFWDLU8ZuZV8a3vUAebZYMr0hd04RpA7Yq3NIcUbgxtoMQ31j625goiqK_DA\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwNiIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJwcm9qZWN0IiwicHJvamVjdF9yb290IjoiL3dvcmsvZ2FyZGVuIn0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9kZW1vIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL2RlbW8ifSwic3ViamVjdCI6eyJpZCI6Im1haWwtMSIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0\"}"
+    },
+    {
+      "case": "email-anyone",
+      "line": "No Fonso may email anyone with Gmail.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000007\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"anyone\",\"kind\":\"email\",\"label\":\"anyone\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_email",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "subject": "Gmail",
+          "to": "anyone"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000007\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"4ff25ca97dd043eed2f3fbc280ca6ddda986e5776023139573721e34fbcd7153\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"kbwYVrPovAzDnjSt19IBpjXhYaO3vu2JViPL0Z7ZMtHRN2Cx_dwRlUPvBQHU8Cjy2QjY8mzxjbyMJ13zsB-YAA\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwNyIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJhbnlvbmUiLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFueW9uZSJ9LCJzdWJqZWN0Ijp7ImlkIjoibWFpbC0xIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ\"}"
+    },
+    {
+      "case": "email-address",
+      "line": "Cedar may not email anna@example.com with Gmail.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000008\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_email",
+        "module": "cingulate-grant",
+        "values": {
+          "address": "anna@example.com",
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "subject": "Gmail",
+          "to": "address"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000008\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"df7d7ef73ba2030bdea790a4c696efbbb73c7cafe52489f11830e0cbb8d994b7\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"yjz3Rt6l-mTkIWJZAeVB4Lnhs1he6ZRXdhpS6fjAuX7hMY_u70e9Bab55eZ17rihtrcherT1MAFvqiOWd_IBAg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOCIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoiZXhhY3Q6YW5uYUBleGFtcGxlLmNvbSIsImtpbmQiOiJlbWFpbCIsImxhYmVsIjoiYW5uYUBleGFtcGxlLmNvbSJ9LCJzdWJqZWN0Ijp7ImlkIjoibWFpbC0xIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ\"}"
+    },
+    {
+      "case": "email-domain",
+      "line": "No Fonso in garden may email anyone at example.com with Gmail.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000009\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_email",
+        "module": "cingulate-grant",
+        "values": {
+          "domain": "example.com",
+          "holder": "project",
+          "project": "garden",
+          "subject": "Gmail",
+          "to": "domain"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000009\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"c0a27e844c18cc07493bdabf7cc593441de0623ef1cbf48a8f8b6dbd023c13d9\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"mnWNWaUg__IRlq1BtMVSvm_QrvW-dpzqwtAyXPO56PpmJAOlsqfRiqoB0b6NAZJhFhtMxaqpG_LDe5kEXvsnCg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJwcm9qZWN0IiwicHJvamVjdF9yb290IjoiL3dvcmsvZ2FyZGVuIn0sInJlc291cmNlIjp7ImtleSI6ImRvbWFpbjpleGFtcGxlLmNvbSIsImtpbmQiOiJlbWFpbCIsImxhYmVsIjoiYW55b25lIGF0IGV4YW1wbGUuY29tIn0sInN1YmplY3QiOnsiaWQiOiJtYWlsLTEiLCJraW5kIjoiY29ubmVjdGlvbiJ9fV19\"}"
+    },
+    {
+      "case": "open-host",
+      "line": "No Fonso may open www.example.com.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"0000000000000000000000000000000a\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"site:http://www.example.com:8080\",\"kind\":\"website\",\"label\":\"http://www.example.com:8080 only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_open",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "host": "www.example.com",
+          "site": "host"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"0000000000000000000000000000000a\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"90d6886a78ff74e55dc496d1590016bbb454f4e745d0fe4b63e1e1a9206d2e1a\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"-g3OepSYNZEbbAY8QsCVTd0SGDcs8yNP2tP4JrB7Kmu09x6datZ40EOe7HVvSRP8wXocPL1WuahqD5NHg6c5Dg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJldmVyeV9hZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJzaXRlOmh0dHA6Ly93d3cuZXhhbXBsZS5jb206ODA4MCIsImtpbmQiOiJ3ZWJzaXRlIiwibGFiZWwiOiJodHRwOi8vd3d3LmV4YW1wbGUuY29tOjgwODAgb25seSJ9LCJzdWJqZWN0Ijp7ImlkIjoiYnJvd3NlciIsImtpbmQiOiJhYmlsaXR5In19XX0\"}"
+    },
+    {
+      "case": "open-public",
+      "line": "Cedar may not open any public website.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"0000000000000000000000000000000b\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"public\",\"kind\":\"website\",\"label\":\"all public websites\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_open",
+        "module": "cingulate-grant",
+        "values": {
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "site": "public"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"0000000000000000000000000000000b\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"7586514f0ffff626d5b337d6bf5cd94afe53fa14c39e25fd5a9dfd905dbd4c63\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"BXErI052J-ppIHtL3t32SausNxE9Zn-ivI3wUXVVcwL4hsCKUzkBy8_3__bWV7I2tZ_j2t4r7LjNVBnt0wfBDA\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYiIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoicHVibGljIiwia2luZCI6IndlYnNpdGUiLCJsYWJlbCI6ImFsbCBwdWJsaWMgd2Vic2l0ZXMifSwic3ViamVjdCI6eyJpZCI6ImJyb3dzZXIiLCJraW5kIjoiYWJpbGl0eSJ9fV19\"}"
+    },
+    {
+      "case": "open-domain",
+      "line": "No Fonso in garden may open example.com and everything below it with Example bot.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"0000000000000000000000000000000c\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"github_app:42\",\"kind\":\"bot\"}}]}",
+      "phrase": {
+        "code": "may_not_open",
+        "module": "cingulate-grant",
+        "values": {
+          "domain": "example.com",
+          "holder": "project",
+          "project": "garden",
+          "site": "domain",
+          "subject": "Example bot"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"0000000000000000000000000000000c\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"098529eff04891d45058a7a3ead3f3d45a4def5cd68b6dd8d74caab6e203899c\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"9RyS710XQj1rA56HPwnDfVq_iUho9Sh6hYfe-J8RIDiH890kjMXBElaYlf2fdoshFumc2gr-I_aQA4EK_cUtCQ\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYyIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siaG9sZGVyIjp7ImtpbmQiOiJwcm9qZWN0IiwicHJvamVjdF9yb290IjoiL3dvcmsvZ2FyZGVuIn0sInJlc291cmNlIjp7ImtleSI6ImRvbWFpbjpleGFtcGxlLmNvbSIsImtpbmQiOiJ3ZWJzaXRlIiwibGFiZWwiOiJleGFtcGxlLmNvbSBhbmQgZXZlcnl0aGluZyBiZWxvdyBpdCJ9LCJzdWJqZWN0Ijp7ImlkIjoiZ2l0aHViX2FwcDo0MiIsImtpbmQiOiJib3QifX1dfQ\"}"
+    },
+    {
+      "case": "do-browse",
+      "line": "No Fonso may browse.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"0000000000000000000000000000000d\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"every_agent\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_do",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "what": "browse"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"0000000000000000000000000000000d\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"ac065c764d47743084b802de4109359bd8f688be673490500009583736a80d6e\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"Z8sitxhyCtQSm6nUO0JuaaALhlOhMgKVnug528CGZ_oGhWc4NleASJdldRWif2_cqGAIaqceCSgd-Jkwe4nnBg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZCIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJicm93c2VyLmJyb3dzZSIsImxhYmVsIjoiQnJvd3NlIn1dLCJob2xkZXIiOnsia2luZCI6ImV2ZXJ5X2FnZW50In0sInN1YmplY3QiOnsiaWQiOiJicm93c2VyIiwia2luZCI6ImFiaWxpdHkifX1dfQ\"}"
+    },
+    {
+      "case": "do-send",
+      "line": "Cedar may not send email with Gmail.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"0000000000000000000000000000000e\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_do",
+        "module": "cingulate-grant",
+        "values": {
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "subject": "Gmail",
+          "what": "send email"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"0000000000000000000000000000000e\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"53af148bdf4967f78a143dfeea7814321c5d709db7aa2e4e6ab7ac490fb74ba1\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"F4y8nvr-RU-IrPX8ii1xea0YFm6meya34U4jeP3R2_P0PDjtya7XlBkfPCY2P_HOS-0X_DUYxNFu731UscCmBw\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJtYWlsLnNlbmQiLCJsYWJlbCI6IlNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50LWNlZGFyIiwia2luZCI6ImFnZW50In0sInN1YmplY3QiOnsiaWQiOiJtYWlsLTEiLCJraW5kIjoiY29ubmVjdGlvbiJ9fV19\"}"
+    },
+    {
+      "case": "do-close",
+      "line": "No Fonso in garden may close issues with Example bot.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"0000000000000000000000000000000f\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"github.close\",\"label\":\"Close issues\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"subject\":{\"id\":\"github_app:42\",\"kind\":\"bot\"}}]}",
+      "phrase": {
+        "code": "may_not_do",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "project",
+          "project": "garden",
+          "subject": "Example bot",
+          "what": "close issues"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"0000000000000000000000000000000f\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"b41e0eaaf9089a4d2d40176016f3ce402de967d393b18cc4cee5fe3f7c6968c8\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"pexVHyjoYDcuPC-ktwwIeN76x2c97TY2oG_ZmZybxfClQWxaULLJraFuaKd-ynSU2HMAuCW-esbycJqYtsPgCg\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZiIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJnaXRodWIuY2xvc2UiLCJsYWJlbCI6IkNsb3NlIGlzc3VlcyJ9XSwiaG9sZGVyIjp7ImtpbmQiOiJwcm9qZWN0IiwicHJvamVjdF9yb290IjoiL3dvcmsvZ2FyZGVuIn0sInN1YmplY3QiOnsiaWQiOiJnaXRodWJfYXBwOjQyIiwia2luZCI6ImJvdCJ9fV19\"}"
+    },
+    {
+      "case": "do-browse-on-repository",
+      "line": "No Fonso may browse on example-org/demo.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000010\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_do_on",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "resource": "example-org/demo",
+          "what": "browse"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000010\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"018defa0d54fd61318f2be740b2dfdbf348f3bdd1572300ed76093604b06d976\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"Y2tL_osbBpNDFf-ao7RDX_gixcDs5P6XYKBm2GbpO_dTceqDA1KCPMW48_Wb7DiewZnkx8byb_3JZujliOwqDA\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMCIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJicm93c2VyLmJyb3dzZSIsImxhYmVsIjoiQnJvd3NlIn1dLCJob2xkZXIiOnsia2luZCI6ImV2ZXJ5X2FnZW50In0sInJlc291cmNlIjp7ImtleSI6ImdpdGh1YjpleGFtcGxlLW9yZy9kZW1vIiwia2luZCI6InJlcG9zaXRvcnkiLCJsYWJlbCI6ImV4YW1wbGUtb3JnL2RlbW8ifSwic3ViamVjdCI6eyJpZCI6ImJyb3dzZXIiLCJraW5kIjoiYWJpbGl0eSJ9fV19\"}"
+    },
+    {
+      "case": "do-close-on-repository",
+      "line": "Cedar may not close issues with Example bot on example-org/demo.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000011\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"github.close\",\"label\":\"Close issues\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"github_app:42\",\"kind\":\"bot\"}}]}",
+      "phrase": {
+        "code": "may_not_do_on",
+        "module": "cingulate-grant",
+        "values": {
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "resource": "example-org/demo",
+          "subject": "Example bot",
+          "what": "close issues"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000011\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"9de115e20b40b8918284a38394c5eae68d0b2910ad36375aac8d87a96c4e3550\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"4tB-MGpN_oFYqcuM5VRmlvR54z8Ix2OuWDpy6akvFufGUTzZRhP6m7Rx8SrCDtKl4Vch3daYGcDpT4SLUkXTAA\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJnaXRodWIuY2xvc2UiLCJsYWJlbCI6IkNsb3NlIGlzc3VlcyJ9XSwiaG9sZGVyIjp7ImFnZW50X2lkIjoiYWdlbnQtY2VkYXIiLCJraW5kIjoiYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoiZ2l0aHViOmV4YW1wbGUtb3JnL2RlbW8iLCJraW5kIjoicmVwb3NpdG9yeSIsImxhYmVsIjoiZXhhbXBsZS1vcmcvZGVtbyJ9LCJzdWJqZWN0Ijp7ImlkIjoiZ2l0aHViX2FwcDo0MiIsImtpbmQiOiJib3QifX1dfQ\"}"
+    },
+    {
+      "case": "do-send-on-repository",
+      "line": "No Fonso in garden may send email with Gmail on example-org/demo.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000012\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"github:example-org/demo\",\"kind\":\"repository\",\"label\":\"example-org/demo\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_do_on",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "project",
+          "project": "garden",
+          "resource": "example-org/demo",
+          "subject": "Gmail",
+          "what": "send email"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000012\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"853db474048774812bfc3092b76649a2510f41badad4d21c6a683e2534ea776e\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"Ypb3K4pVUA67onYhQpWXKA7nDqmwTH3MDsppNv27cbI3ILKqRA2Q2lcT23JrRwa-0la0tCPkuoUsXAAqzNspAQ\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMiIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJtYWlsLnNlbmQiLCJsYWJlbCI6IlNlbmQgZW1haWwifV0sImhvbGRlciI6eyJraW5kIjoicHJvamVjdCIsInByb2plY3Rfcm9vdCI6Ii93b3JrL2dhcmRlbiJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJnaXRodWI6ZXhhbXBsZS1vcmcvZGVtbyIsImtpbmQiOiJyZXBvc2l0b3J5IiwibGFiZWwiOiJleGFtcGxlLW9yZy9kZW1vIn0sInN1YmplY3QiOnsiaWQiOiJtYWlsLTEiLCJraW5kIjoiY29ubmVjdGlvbiJ9fV19\"}"
+    },
+    {
+      "case": "do-send-to-anyone",
+      "line": "No Fonso may send email with Gmail to anyone.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000013\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"anyone\",\"kind\":\"email\",\"label\":\"anyone\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_do_to",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "subject": "Gmail",
+          "to": "anyone",
+          "what": "send email"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000013\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"1faa0d4fb2852e521f8e63a9fe618eb428b66398f6c5307df32cf919926b8f74\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"ylwtdcsXVFJhjytz0VSDWypMvP0RzGTugtDfXCiwMP_KgJeXNHOd1WPZ7KlTLzlYm1qAr-mvt6M6Kah5UM8aAw\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMyIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJtYWlsLnNlbmQiLCJsYWJlbCI6IlNlbmQgZW1haWwifV0sImhvbGRlciI6eyJraW5kIjoiZXZlcnlfYWdlbnQifSwicmVzb3VyY2UiOnsia2V5IjoiYW55b25lIiwia2luZCI6ImVtYWlsIiwibGFiZWwiOiJhbnlvbmUifSwic3ViamVjdCI6eyJpZCI6Im1haWwtMSIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0\"}"
+    },
+    {
+      "case": "do-send-to-address",
+      "line": "Cedar may not send email with Gmail to anna@example.com.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000014\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"exact:anna@example.com\",\"kind\":\"email\",\"label\":\"anna@example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_do_to",
+        "module": "cingulate-grant",
+        "values": {
+          "address": "anna@example.com",
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "subject": "Gmail",
+          "to": "address",
+          "what": "send email"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000014\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"2b3c71d87b7e3ccb346ef2d71adbeae8d3021e9167d9b92c487b6c1623a83b3a\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"5VSOz5uXvf6R-umZPRuky3yJoriSgpvR5Up9fGv5RDqiL8DuncykXp8J9mJv2HYLAxvS9MCJNZkBvZPx-4wuCQ\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNCIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJtYWlsLnNlbmQiLCJsYWJlbCI6IlNlbmQgZW1haWwifV0sImhvbGRlciI6eyJhZ2VudF9pZCI6ImFnZW50LWNlZGFyIiwia2luZCI6ImFnZW50In0sInJlc291cmNlIjp7ImtleSI6ImV4YWN0OmFubmFAZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFubmFAZXhhbXBsZS5jb20ifSwic3ViamVjdCI6eyJpZCI6Im1haWwtMSIsImtpbmQiOiJjb25uZWN0aW9uIn19XX0\"}"
+    },
+    {
+      "case": "do-send-to-domain",
+      "line": "No Fonso in garden may send email with Gmail to anyone at example.com.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000015\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"mail.send\",\"label\":\"Send email\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"email\",\"label\":\"anyone at example.com\"},\"subject\":{\"id\":\"mail-1\",\"kind\":\"connection\"}}]}",
+      "phrase": {
+        "code": "may_not_do_to",
+        "module": "cingulate-grant",
+        "values": {
+          "domain": "example.com",
+          "holder": "project",
+          "project": "garden",
+          "subject": "Gmail",
+          "to": "domain",
+          "what": "send email"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000015\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"f134a66578c2dedd5576020f1abf5dfa9895297ec18557b003c677cb29c46f38\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"HaBnlEdE-DwxKQB6ye4G0uSrfZoEjCCzc6RzJxf335ouXckm_6hqWHS8EIgq57tnoY8cVsICJlWDRpoEy5VWBA\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNSIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJtYWlsLnNlbmQiLCJsYWJlbCI6IlNlbmQgZW1haWwifV0sImhvbGRlciI6eyJraW5kIjoicHJvamVjdCIsInByb2plY3Rfcm9vdCI6Ii93b3JrL2dhcmRlbiJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJkb21haW46ZXhhbXBsZS5jb20iLCJraW5kIjoiZW1haWwiLCJsYWJlbCI6ImFueW9uZSBhdCBleGFtcGxlLmNvbSJ9LCJzdWJqZWN0Ijp7ImlkIjoibWFpbC0xIiwia2luZCI6ImNvbm5lY3Rpb24ifX1dfQ\"}"
+    },
+    {
+      "case": "do-browse-at-host",
+      "line": "No Fonso may browse on www.example.com.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000016\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"every_agent\"},\"resource\":{\"key\":\"site:http://www.example.com:8080\",\"kind\":\"website\",\"label\":\"http://www.example.com:8080 only\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_do_at",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "every_fonso",
+          "host": "www.example.com",
+          "site": "host",
+          "what": "browse"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000016\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"5a2c17798b39b629a7387e99182aeda2a970b06ba0d2dd41b668bbcd62bd5c6e\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"-zGjjY39SVENl7lPV1rZx28KMYBWisrCXrHWR4ADBy8XPESXn5O_hXv5dSwd3DI3tKbtPruKNWe3DNJVNSeFDw\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNiIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJicm93c2VyLmJyb3dzZSIsImxhYmVsIjoiQnJvd3NlIn1dLCJob2xkZXIiOnsia2luZCI6ImV2ZXJ5X2FnZW50In0sInJlc291cmNlIjp7ImtleSI6InNpdGU6aHR0cDovL3d3dy5leGFtcGxlLmNvbTo4MDgwIiwia2luZCI6IndlYnNpdGUiLCJsYWJlbCI6Imh0dHA6Ly93d3cuZXhhbXBsZS5jb206ODA4MCBvbmx5In0sInN1YmplY3QiOnsiaWQiOiJicm93c2VyIiwia2luZCI6ImFiaWxpdHkifX1dfQ\"}"
+    },
+    {
+      "case": "do-browse-at-domain",
+      "line": "Cedar may not browse on example.com and everything below it.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000017\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"agent_id\":\"agent-cedar\",\"kind\":\"agent\"},\"resource\":{\"key\":\"domain:example.com\",\"kind\":\"website\",\"label\":\"example.com and everything below it\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_do_at",
+        "module": "cingulate-grant",
+        "values": {
+          "domain": "example.com",
+          "fonso": {
+            "id": "agent-cedar",
+            "name": "Cedar"
+          },
+          "holder": "fonso",
+          "site": "domain",
+          "what": "browse"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000017\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"e303f9fb04bf14da97923888242dfc08b8f00731886c44b83341721d6de78e94\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"TKifC0YjWhsAm9jwCBurzom3qLTdwiRTxUFBb_PEpvcAb3uiza5A6smT7_3phKAwQKe1oox21qxT4immEPllCQ\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNyIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJicm93c2VyLmJyb3dzZSIsImxhYmVsIjoiQnJvd3NlIn1dLCJob2xkZXIiOnsiYWdlbnRfaWQiOiJhZ2VudC1jZWRhciIsImtpbmQiOiJhZ2VudCJ9LCJyZXNvdXJjZSI6eyJrZXkiOiJkb21haW46ZXhhbXBsZS5jb20iLCJraW5kIjoid2Vic2l0ZSIsImxhYmVsIjoiZXhhbXBsZS5jb20gYW5kIGV2ZXJ5dGhpbmcgYmVsb3cgaXQifSwic3ViamVjdCI6eyJpZCI6ImJyb3dzZXIiLCJraW5kIjoiYWJpbGl0eSJ9fV19\"}"
+    },
+    {
+      "case": "do-browse-at-public",
+      "line": "No Fonso in garden may browse on any public website.",
+      "payload_utf8": "{\"computers\":\"fleet\",\"deny_id\":\"00000000000000000000000000000018\",\"issuer\":\"example-guard\",\"kind\":\"deny-payload/v1\",\"rows\":[{\"actions\":[{\"id\":\"browser.browse\",\"label\":\"Browse\"}],\"holder\":{\"kind\":\"project\",\"project_root\":\"/work/garden\"},\"resource\":{\"key\":\"public\",\"kind\":\"website\",\"label\":\"all public websites\"},\"subject\":{\"id\":\"browser\",\"kind\":\"ability\"}}]}",
+      "phrase": {
+        "code": "may_not_do_at",
+        "module": "cingulate-grant",
+        "values": {
+          "holder": "project",
+          "project": "garden",
+          "site": "public",
+          "what": "browse"
+        }
+      },
+      "signed_utf8": "{\"record\":{\"computers\":\"fleet\",\"fleet_id\":\"example-fleet\",\"id\":\"00000000000000000000000000000018\",\"issued_at_ms\":1767225600000,\"issuer\":\"example-guard\",\"kind\":\"fleet-deny/v1\",\"payload_digest\":\"9f17c537cf80673204dcb2952aa6a9ec885d20c0003815ab90d83f94e898914c\"},\"signer\":{\"key\":\"computer\",\"box_id\":\"0000000000000000000000000000000a\"},\"signature\":\"PX6D7m55rQihLi0yGuf8M185fkBqYwwugaxQX7NbwwFKjN_hEnzaIcl3WPQRHk9FT9dE_eym6dTzl6OEX6mUBQ\",\"payload\":\"eyJjb21wdXRlcnMiOiJmbGVldCIsImRlbnlfaWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxOCIsImlzc3VlciI6ImV4YW1wbGUtZ3VhcmQiLCJraW5kIjoiZGVueS1wYXlsb2FkL3YxIiwicm93cyI6W3siYWN0aW9ucyI6W3siaWQiOiJicm93c2VyLmJyb3dzZSIsImxhYmVsIjoiQnJvd3NlIn1dLCJob2xkZXIiOnsia2luZCI6InByb2plY3QiLCJwcm9qZWN0X3Jvb3QiOiIvd29yay9nYXJkZW4ifSwicmVzb3VyY2UiOnsia2V5IjoicHVibGljIiwia2luZCI6IndlYnNpdGUiLCJsYWJlbCI6ImFsbCBwdWJsaWMgd2Vic2l0ZXMifSwic3ViamVjdCI6eyJpZCI6ImJyb3dzZXIiLCJraW5kIjoiYWJpbGl0eSJ9fV19\"}"
+    }
+  ],
+  "computer": "0000000000000000000000000000000a",
+  "fleet": "example-fleet",
+  "kind": "deny-words-v1",
+  "names": {
+    "agents": {
+      "agent-cedar": {
+        "name": "Cedar",
+        "source": "directory"
+      }
+    },
+    "computers": {},
+    "packages": {},
+    "projects": {
+      "/work/garden": {
+        "name": "garden",
+        "source": "directory"
+      }
+    },
+    "subjects": {
+      "github_app:42": {
+        "name": "Example bot",
+        "source": "catalog"
+      },
+      "mail-1": {
+        "name": "Gmail",
+        "source": "catalog"
+      }
+    }
+  },
+  "now_ms": 1767225600000,
+  "public_key": "GX9rI+FshTLGq8g4+s1ep4m+DHaykgM0A5v6iz02jWE="
+}

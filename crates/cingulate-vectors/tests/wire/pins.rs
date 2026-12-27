@@ -1131,6 +1131,16 @@ fn deny_payload_v1_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn deny_words_v1_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "deny-words-v1";
+    pin(
+        name,
+        "341a25a80a0923cd4e6c0f9c2c5ecedcedf24ca0108a6ec03a611868b97db9a2",
+    );
+    coverage(name, 2);
+}
+
+#[test]
 fn vault_late_answers_v1_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "vault-late-answers-v1";
     pin(

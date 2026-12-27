@@ -18,6 +18,7 @@ for example in \
   generate_card_words_vectors \
   generate_config_plan_authors_vectors \
   generate_deny_payload_vectors \
+  generate_deny_words_vectors \
   generate_fleet_setting_list_vectors \
   generate_fleet_setting_publish_vectors \
   generate_grant_card_alternatives_vectors \

@@ -1,0 +1,361 @@
+{
+  "schema": "cortexkit.causes/v1",
+  "owner": "cingulate-grant",
+  "causes": [],
+  "phrases": [
+    {
+      "code": "may_not_do",
+      "as": "sentence",
+      "about": "A saved refusal forbids one action without naming a target. Use what as a verb, not a noun: it is the English verb with its object, if any, starting in lowercase (for example, 'send email'). subject is the name after 'with'; only the built-in browser is left unnamed. The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "subject",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_not_do_at",
+      "as": "sentence",
+      "about": "A saved refusal forbids one action on a website. Use what as a verb, not a noun: it is the English verb with its object, if any, starting in lowercase (for example, 'send email'). The English follows it with 'with' and the subject name if present (omitted only for the built-in browser), then the website. site is host for one host regardless of scheme or port (host), domain for it and everything below it (domain), or public for any public website (no host or domain value). The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "domain",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "host",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "site",
+          "type": "choice",
+          "options": [
+            "host",
+            "domain",
+            "public"
+          ]
+        },
+        {
+          "name": "subject",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_not_do_on",
+      "as": "sentence",
+      "about": "A saved refusal forbids one action on a named resource other than an email destination or website. Use what as a verb, not a noun: it is the English verb with its object, if any, starting in lowercase (for example, 'send email'). subject is the name after 'with' (omitted only for the built-in browser), and resource is the target's display label. The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "resource",
+          "type": "name"
+        },
+        {
+          "name": "subject",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_not_do_to",
+      "as": "sentence",
+      "about": "A saved refusal forbids one action directed to an email destination. Use what as a verb, not a noun: it is the English verb with its object, if any, starting in lowercase (for example, 'send email'). The English follows it with 'with' and the subject name if present (omitted only for the built-in browser), then the destination. to is address for one exact address (address), domain for anyone at that domain (domain), or anyone for any recipient (no address or domain value). The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "address",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "domain",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "subject",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "to",
+          "type": "choice",
+          "options": [
+            "address",
+            "domain",
+            "anyone"
+          ]
+        },
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_not_email",
+      "as": "sentence",
+      "about": "A saved refusal forbids emailing a destination without naming a particular action. to is address for one exact address (address), domain for anyone at that domain (domain), or anyone for any recipient (no address or domain value). subject is the name after 'with' at the end, omitted only for the built-in browser. The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "address",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "domain",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "subject",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "to",
+          "type": "choice",
+          "options": [
+            "address",
+            "domain",
+            "anyone"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "may_not_open",
+      "as": "sentence",
+      "about": "A saved refusal forbids opening a website without naming a particular action. site is host for one host regardless of scheme or port (host), domain for it and everything below it (domain), or public for any public website (no host or domain value). subject is the name after 'with' at the end, omitted only for the built-in browser. The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "domain",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "host",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "site",
+          "type": "choice",
+          "options": [
+            "host",
+            "domain",
+            "public"
+          ]
+        },
+        {
+          "name": "subject",
+          "type": "name",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "may_not_use",
+      "as": "sentence",
+      "about": "A saved refusal forbids using something at all, with no particular action or target. subject is the name of what must not be used, including the built-in browser when it is the subject. The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "subject",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_not_use_on",
+      "as": "sentence",
+      "about": "A saved refusal forbids using something on a named resource other than an email destination or website, with no particular action. subject is the name of what must not be used, including the built-in browser when it is the subject, and resource is the target's display label. The holder is who is forbidden: every_fonso means no Fonso at all, project means no Fonso in the project (project is its name), and fonso means one Fonso (fonso has its ID and displayed name).",
+      "values": [
+        {
+          "name": "fonso",
+          "type": "thing",
+          "of": "fonso",
+          "optional": true
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "every_fonso",
+            "project",
+            "fonso"
+          ]
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "resource",
+          "type": "name"
+        },
+        {
+          "name": "subject",
+          "type": "name"
+        }
+      ]
+    }
+  ]
+}

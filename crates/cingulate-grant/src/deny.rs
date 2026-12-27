@@ -513,6 +513,16 @@ pub struct DenyCardRow {
     pub line: String,
 }
 
+pub(super) fn row_names(row: &DenyRow, names: &Names) -> (NamedId, NamedId) {
+    let holder = match row.holder() {
+        DenyHolder::Agent { agent_id } => named(agent_id, &names.agents),
+        DenyHolder::Project { project_root } => named(project_root, &names.projects),
+        DenyHolder::EveryAgent => fixed("every_agent", "Every Fonso"),
+    };
+    let subject = subject_name(row.subject().kind, &row.subject().id, names);
+    (holder, subject)
+}
+
 /// Render a refusal like the card of a permission, with one sentence for each
 /// row, such as "No Fonso may send email with Gmail to press@example.com." To
 /// people, an agent is called a Fonso.
@@ -521,12 +531,7 @@ pub fn render_deny(payload: &DenyPayload, names: &Names) -> DenyCard {
         .rows()
         .iter()
         .map(|row| {
-            let holder = match row.holder() {
-                DenyHolder::Agent { agent_id } => named(agent_id, &names.agents),
-                DenyHolder::Project { project_root } => named(project_root, &names.projects),
-                DenyHolder::EveryAgent => fixed("every_agent", "Every Fonso"),
-            };
-            let subject = subject_name(row.subject().kind, &row.subject().id, names);
+            let (holder, subject) = row_names(row, names);
             DenyCardRow {
                 line: refusal_line(row, &holder, &subject),
                 holder,

@@ -78,6 +78,7 @@ mod grants {
     mod automation_cards;
     mod basal_flow_install_cards;
     mod bot_grants_served;
+    mod deny_words;
     mod flow_card_structure;
     mod flow_decision_phone;
     mod flow_install_entry_statements;
