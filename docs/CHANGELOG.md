@@ -39,7 +39,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The history also shows permissions that ended because you switched off a plugin or an ability, or removed a tool
   server. A module reports them with the new call `permissions.report_removed` (`history-removals/v1`).
 - When a whole computer is brought back (`ck restore`), Approvals brings its history back as a step of that restore: it
-  asks the CortexKit service whether you confirmed it. That needs CortexKit 0.25.52 or newer.
+  asks the CortexKit service whether you confirmed it. That needs CortexKit 0.25.55 or newer. (The text of the
+  0.90.0 release says 0.25.52; the service got it later than planned.)
 - `restore` on a computer on which Approvals has no database yet makes one that Approvals opens. Before, it belonged to the
   wrong owner, and Approvals stopped with "database ownership mismatch".
 - `restore.here` waits up to five seconds for a database that is still being opened, for example right after Setup, and

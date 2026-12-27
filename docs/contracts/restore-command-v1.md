@@ -23,7 +23,7 @@ folder containing the backup's `store.db`. The command does not change the backu
 without changing the history. With `--run`, the command first asks the CortexKit service whether the person
 confirmed this run and which step is next (since 0.90.0; 0.89.0 refuses every call with `--run`). It waits up
 to 20 seconds for the answer. If the service doesn't confirm the step, is too old to know the question (before
-0.25.52) or doesn't answer, the command changes nothing, refuses with `run_unknown` and gives the reason on
+0.25.55) or doesn't answer, the command changes nothing, refuses with `run_unknown` and gives the reason on
 standard error. The [shared restore contract](https://docs.rs/crate/cortexkit-restore/0.1.4/source/CONTRACT.md)
 defines the handoff, the call, the answers and what the service must confirm.
 
