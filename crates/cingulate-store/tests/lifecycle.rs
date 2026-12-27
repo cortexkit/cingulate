@@ -60,9 +60,8 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
                 100,
             )
             .unwrap()
-            .record
     };
-    let old = create(filing.clone(), identity.clone());
+    let old = create(filing.clone(), identity.clone()).record;
     assert!(old.phone_wire(None, None).get("words").is_none());
 
     filing["words"]["steps"] = json!({"code":"open_system_settings"});
@@ -70,11 +69,16 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
     different["steps"] = json!("Review the app's permissions.");
     different["words"]["steps"] = json!({"code":"review_permissions"});
     identity.asker.scope_ref = "next-head".into();
-    let replay = create(different, identity.clone());
+    let replay = create(different, identity.clone()).record;
     assert_eq!(replay.elicitation_id, old.elicitation_id);
     assert_eq!(replay.identity, identity);
     assert!(replay.phone_wire(None, None).get("words").is_none());
     let replay = create(filing.clone(), identity);
+    assert!(
+        replay.changed,
+        "an app that shows the card has to hear of it"
+    );
+    let replay = replay.record;
     assert_eq!(replay.elicitation_id, old.elicitation_id);
     assert_eq!(
         replay.phone_wire(None, None)["words"]["facts"][1]["value"],
@@ -87,7 +91,7 @@ fn a_saved_sandbox_text_that_differs_from_its_phrase_stays_in_english() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
     let owner = identity("reserved:aft", "session");
-    let mut request = ConsentRequest::decode(json!({
+    let request = ConsentRequest::decode(json!({
         "kind":"sandbox_escape", "sandbox_escape":{
             "call_key":"sample", "command":"pwd", "cwd":"/example", "shell":"/bin/sh",
             "escapes_level":"standard", "background":false, "reason":"Show the folder.",
@@ -95,17 +99,50 @@ fn a_saved_sandbox_text_that_differs_from_its_phrase_stays_in_english() {
         }
     }))
     .unwrap();
-    let filed = store.create(&owner, request.clone(), 100).unwrap().record;
+    let filed = store.create(&owner, request, 100).unwrap().record;
     assert!(filed.phone(None)["words"].is_object());
 
     // A card can outlive the wording used when it was filed.
-    request.prompt =
-        "Runs outside the Standard sandbox, with full access to your logins and files.".into();
-    let mut retained = filed;
-    retained.request = request;
-    let card = retained.phone(None);
-    assert_eq!(card["prompt"], retained.request.prompt);
-    assert!(card.get("words").is_none());
+    let older: [fn(&mut ConsentRequest); 4] = [
+        |request| request.title = "Run a command outside the sandbox?".into(),
+        |request| {
+            request.prompt =
+                "Runs outside the Standard sandbox, with full access to your logins and files."
+                    .into()
+        },
+        |request| request.target.label = "Command".into(),
+        |request| request.options[0].label = "Run it once".into(),
+    ];
+    for change in older {
+        let mut retained = filed.clone();
+        change(&mut retained.request);
+        let card = retained.phone(None);
+        assert_eq!(card["title"], retained.request.title);
+        assert!(card.get("words").is_none(), "{card}");
+    }
+}
+
+#[test]
+fn the_sandbox_question_and_its_facts_name_the_same_level() {
+    for level in ["credentials", "standard", "strict"] {
+        let request = ConsentRequest::decode(json!({
+            "kind":"sandbox_escape", "sandbox_escape":{
+                "call_key":"sample", "command":"pwd", "cwd":"/example", "shell":"/bin/sh",
+                "escapes_level":level, "background":false, "reason":"Show the folder.",
+                "expires_in_ms":10000
+            }
+        }))
+        .unwrap();
+        let words = request
+            .sandbox_escape
+            .as_ref()
+            .unwrap()
+            .card_words(&request);
+        assert_eq!(words.unwrap()["prompt"]["values"]["level"], level);
+        assert!(request
+            .prompt
+            .starts_with(&format!("Runs outside the {level} sandbox,")));
+    }
 }
 
 #[test]

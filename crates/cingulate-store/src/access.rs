@@ -674,8 +674,7 @@ impl AccessRecord {
         if matches!(
             (operation, command),
             ("read" | "write", None) | ("exec", Some(_))
-        ) && (!code.ends_with("_these") || paths.len() <= 20)
-        {
+        ) {
             CardText::with(text, code, values)
         } else {
             CardText::new(text, None)

@@ -8,7 +8,7 @@ use subc_protocol::scope::ScopeKind;
 use crate::{
     answer_history::completeness::permission_english as history,
     card_words::{exchange, get, permission, recorded, result, CORPUS},
-    support::{corpus, worker, Fixture},
+    support::{corpus, operator, worker, Fixture},
 };
 
 pub(super) fn own_kind(card: &Value) -> bool {
@@ -348,7 +348,17 @@ async fn permission_words_backfill_only_matching_text_and_keep_the_first_words()
         .get("words")
         .is_none());
 
+    let list = || async {
+        let list = exchange(&f, &operator(), "consent.list_pending", json!({})).await;
+        str_at(result(&list), "revision").to_owned()
+    };
+    let before = list().await;
     assert_eq!(file(&f, &filer, first.clone()).await, id);
+    assert_ne!(
+        list().await,
+        before,
+        "an app that shows the card has to hear of it"
+    );
     let app = get(&f, &id, json!([])).await;
     check_card(result(&app), "replayed", true);
     let reason = &result(&app)["words"]["facts"][2]["value"];
