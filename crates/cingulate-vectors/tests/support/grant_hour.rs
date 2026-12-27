@@ -240,6 +240,12 @@ async fn an_hour(card: &Card, route: &str, app: &Stamp, at: i64) -> Value {
     let later = card.hour(&id, at + MINUTE_MS, key(route));
     let another_time = capture(&f, app, "consent.answer", later).await;
     assert_eq!(another_time["reply"]["result"]["code"], "conflict");
+    // No record can be built for a time before the question. That isn't the answer
+    // that counts either.
+    let mut early = card.hour(&id, NOW, key(route));
+    early["issuedAtMs"] = json!(NOW - 1);
+    let early = capture(&f, app, "consent.answer", early).await;
+    assert_eq!(early["reply"]["result"]["code"], "conflict", "{early}");
     let same = capture(&f, &vault(), "consent.get", json!({"elicitation_id":id})).await;
     assert_eq!(same["reply"], requester_get["reply"]);
 
