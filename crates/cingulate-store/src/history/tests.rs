@@ -603,7 +603,7 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         f.db()
             .record_removed_permission(
                 RemovedPermission {
-                    summary: "Removed: Change messages",
+                    summary: "Revoked: Change messages",
                     row: Some(&row),
                     module: "Agent Coordination",
                     module_id: "prefrontal",
@@ -620,11 +620,11 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         assert_eq!(
             entry["said"],
             json!({
-                "summary":{"c":"permission_removed"},
+                "summary":{"c":"permission_revoked", "v":{"label":"Change messages"}},
                 "details":[
                     {"l":{"c":"about"}}, {"l":{"c":"permission"}},
                     {"l":{"c":"kept_by"},"p":[{"c":"module","v":{"module":{"id":"prefrontal","name":"Agent Coordination"}}}]},
-                    {"l":{"c":"removed_on"},"p":[{"c":place}]},
+                    {"l":{"c":"revoked_on"},"p":[{"c":place}]},
                 ],
             })
         );

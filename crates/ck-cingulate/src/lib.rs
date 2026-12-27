@@ -366,12 +366,12 @@ const PAIRED_OPERATIONS: [PairedOperation; 15] = [
         name: "permissions.list_all",
         audience: PHONE_AND_APP,
         title: "See permissions",
-        description: "List what modules, automations and Fonsos may do until you remove it.",
+        description: "List what modules, automations and Fonsos may do until you revoke it.",
     },
     PairedOperation {
         name: permissions::REVOKE,
         audience: PHONE_AND_APP,
-        title: "Remove permissions",
+        title: "Revoke permissions",
         description: "Take back a permission after you confirm it.",
     },
     PairedOperation {
@@ -585,7 +585,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
         .confirm_operations(Some(vec![permissions::REVOKE.into()]))
         .operation_title(
             permissions_report_removed::METHOD,
-            "Report removed permissions",
+            "Report revoked permissions",
         )
         .expect("a served operation with a valid title");
     PAIRED_OPERATIONS

@@ -174,7 +174,8 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
     let (word, lasts) = match (text("effect")?, text("duration")) {
         (effect @ ("decline" | "remove" | "delete"), _) => {
             let word = match effect {
-                "remove" => "Removed",
+                // Entries from before 0.90.0 say "Removed" for a permission, too.
+                "remove" => label.unwrap_or("Removed"),
                 "delete" => "Deleted",
                 _ => "Not allowed",
             };
@@ -220,7 +221,7 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
 /// Only these members reach an app, so one that is recorded later doesn't get out
 /// unnoticed.
 fn wire(id: String, answered_at_ms: i64, stored: Map<String, Value>) -> Map<String, Value> {
-    const MEMBERS: [&str; 13] = [
+    const MEMBERS: [&str; 14] = [
         "kind",
         "subject",
         "summary",
@@ -234,6 +235,7 @@ fn wire(id: String, answered_at_ms: i64, stored: Map<String, Value>) -> Map<Stri
         "picked",
         "answered_by",
         "shortened",
+        "was",
     ];
     let mut wire = Map::new();
     wire.insert("id".into(), id.into());

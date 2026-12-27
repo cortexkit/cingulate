@@ -45,7 +45,7 @@ const NOT_VERIFIED: Definition = Definition::new(
 pub(super) const PERMISSION_TOO_LARGE: Definition = Definition::new(
     "permission_too_large",
     "limit",
-    "A permission is too long to be confirmed, or it took the place of too many earlier ones. Remove it and allow it again, with less in it if you can.",
+    "A permission is too long to be confirmed, or it took the place of too many earlier ones. Revoke it and allow it again, with less in it if you can.",
 );
 const PERMISSIONS_EXPIRED: Definition = Definition::new(
     "permissions_expired",
@@ -56,7 +56,7 @@ const PERMISSIONS_EXPIRED: Definition = Definition::new(
 const REMOVALS_WAITING: Definition = Definition::new(
     "removals_waiting",
     "connection",
-    "A module has not confirmed a removal of permissions for more than six days, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
+    "A module has not confirmed for more than six days that permissions were revoked, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
 )
 .with_values(&[Value::thing("module", "module"), Value::new("count", ValueType::Count)]);
 pub(super) const SETTINGS_UNREADABLE: Definition = Definition::new(

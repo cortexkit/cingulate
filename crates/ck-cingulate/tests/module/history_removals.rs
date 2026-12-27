@@ -39,7 +39,7 @@ fn report_removed_is_advertised_as_a_module_command_only() {
         .contains(&json!("history-removals/v1")));
     assert_eq!(
         wire["operation_titles"][METHOD],
-        "Report removed permissions"
+        "Report revoked permissions"
     );
     assert!(ck_cingulate::OPERATIONS.contains(&(METHOD, ManagementOperationKind::Mutate)));
     assert!(
@@ -129,7 +129,7 @@ async fn report_removed_keeps_the_first_press_and_each_modules_id_space() {
     assert_ne!(both[0]["id"], both[1]["id"]);
     assert!(both
         .iter()
-        .any(|one| one["summary"] == "Removed: Other access"));
+        .any(|one| one["summary"] == "Revoked: Other access"));
 }
 
 #[tokio::test]
@@ -147,18 +147,19 @@ async fn report_removed_counts_distinct_permissions_and_finds_every_fonso() {
     let all = entries(&f, json!({})).await;
     assert_eq!(all.len(), 1);
     let one = &all[0];
-    assert_eq!(one["summary"], "Removed: Cedar may use Mail, and 7 more");
+    assert_eq!(one["summary"], "Revoked: Cedar may use Mail, and 7 more");
+    assert_eq!(one["was"], "allow");
     assert_eq!(one["about"], json!(["agent-cedar", "agent-birch"]));
     assert!(one.get("subject").is_none());
     assert_eq!(
         one["details"],
         json!([
-            {"label":"Removed with","value":"Switching the plugin off"},
+            {"label":"Revoked with","value":"Switching the plugin off"},
             {"label":"Permission","value":"Cedar may use Mail"},
             {"label":"Permission","value":"Birch may use Mail"},
             {"label":"Permission","value":"and 6 more"},
             {"label":"Kept by","value":"Service Connections"},
-            {"label":"Removed on","value":"All computers"},
+            {"label":"Revoked on","value":"All computers"},
         ])
     );
     for id in ["agent-birch", "agent-cedar"] {
@@ -180,7 +181,7 @@ async fn permissions_that_only_read_alike_are_counted_apart() {
     ]);
     send(&f, &module(), params).await;
     let one = &entries(&f, json!({})).await[0];
-    assert_eq!(one["summary"], "Removed: Can use Mail, and 2 more");
+    assert_eq!(one["summary"], "Revoked: Can use Mail, and 2 more");
     let labels: Vec<_> = one["details"].as_array().unwrap()[1..4]
         .iter()
         .map(|line| line["label"].as_str().unwrap())
@@ -219,7 +220,7 @@ async fn report_removed_keeps_the_count_when_details_are_shortened() {
         format!("and {} more", 70 - shown)
     );
     assert_eq!(details[details.len() - 2]["label"], "Kept by");
-    assert_eq!(details[details.len() - 1]["label"], "Removed on");
+    assert_eq!(details[details.len() - 1]["label"], "Revoked on");
 }
 
 #[tokio::test]
@@ -243,6 +244,7 @@ async fn report_removed_shows_device_and_verification_but_not_surface_or_unknown
     let entry = &entries(&f, json!({})).await[0];
     assert_eq!(entry["answeredBy"]["kind"], "person");
     assert_eq!(entry["answeredBy"]["device"], device);
+    assert_eq!(entry["was"], "deny");
     assert_eq!(entry["answeredBy"]["verified"], true);
     assert!(entry["answeredBy"].get("surface").is_none());
     assert_eq!(
@@ -344,7 +346,9 @@ async fn recorded_removal_reports_read_well_in_the_history() {
         .map(|entry| {
             assert_eq!(entry["answeredBy"], json!({"kind":"person"}));
             let details = entry["details"].as_array().unwrap();
-            let with = details.iter().find(|line| line["label"] == "Removed with");
+            let with = details
+                .iter()
+                .find(|line| line["label"] == "Revoked with" || line["label"] == "Removed with");
             (
                 entry["summary"].as_str().unwrap(),
                 with.unwrap()["value"].as_str().unwrap(),
@@ -358,17 +362,17 @@ async fn recorded_removal_reports_read_well_in_the_history() {
     assert_eq!(
         read,
         [
-            ("Removed: Can use Notes.", off, "This computer"),
-            ("Removed: Can use Notes.", off, "All computers"),
-            ("Removed: Can use Docs, and 1 more", server, "This computer"),
+            ("Revoked: Can use Notes.", off, "This computer"),
+            ("Revoked: Can use Notes.", off, "All computers"),
+            ("Revoked: Can use Docs, and 1 more", server, "This computer"),
             (
-                "Removed: Cedar may use “Files” for Write note",
+                "Revoked: Cedar may use “Files” for Write note",
                 "Accepting a change to the tool server",
                 "This computer"
             ),
-            ("Removed: Can use Notes.", terminal, "This computer"),
+            ("Revoked: Can use Notes.", terminal, "This computer"),
             (
-                "Removed: Cedar may use “Notebook” for any action",
+                "Revoked: Cedar may use “Notebook” for any action",
                 terminal,
                 "This computer"
             ),

@@ -69,7 +69,7 @@ async fn unreadable_holder_and_mixed_batch_get_one_device_check() {
     assert_eq!(operation(unreadable), deny_revoke::UNBLOCK);
     assert_eq!(
         unreadable["operator_confirm"]["summary"],
-        "Remove a permission Approvals couldn't read in Service Connections"
+        "Revoke a permission Approvals couldn't read in Service Connections"
     );
     assert_eq!(unreadable["reply"], json!({"outcome":"pending"}));
     assert_eq!(unreadable["published"][0]["check"], "device");
@@ -106,7 +106,7 @@ async fn missing_id_keeps_the_device_check_and_names_the_stale_listing() {
     assert_eq!(operation(single), deny_revoke::UNBLOCK);
     assert_eq!(
         single["operator_confirm"]["summary"],
-        "Remove a permission that Service Connections no longer lists"
+        "Revoke a permission that Service Connections no longer lists"
     );
     assert_eq!(single["reply"], json!({"outcome":"already_gone"}));
     assert_eq!(single["published"][0]["check"], "device");

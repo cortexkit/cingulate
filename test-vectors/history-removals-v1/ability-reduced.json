@@ -15,14 +15,14 @@
               "verified": true
             },
             "choice": {
-              "answer": "Removed",
+              "answer": "Revoked",
               "effect": "remove",
               "id": "this_computer",
-              "label": "Removed"
+              "label": "Revoked"
             },
             "details": [
               {
-                "label": "Removed with",
+                "label": "Revoked with",
                 "value": "Keeping fewer choices for the ability"
               },
               {
@@ -34,7 +34,7 @@
                 "value": "Browser and Computer Use"
               },
               {
-                "label": "Removed on",
+                "label": "Revoked on",
                 "value": "This computer"
               }
             ],
@@ -45,7 +45,8 @@
               "headAgentId": "agent-alder",
               "label": "agent-alder"
             },
-            "summary": "Removed: Calendar: Work and Home"
+            "summary": "Revoked: Calendar: Work and Home",
+            "was": "allow"
           }
         ],
         "names": {},

@@ -83,18 +83,21 @@ async fn a_removed_permission_has_one_entry() {
         let id = entry.as_object_mut().unwrap().remove("id").unwrap();
         assert!(id.as_str().unwrap().starts_with("rm_"));
     }
+    // A permission is revoked, a "Don't allow" removed.
     let choice =
-        json!({"id":"this_computer","label":"Removed","effect":"remove","answer":"Removed"});
-    let details = |permission: &str| {
+        |done: &str| json!({"id":"this_computer","label":done,"effect":"remove","answer":done});
+    let details = |permission: &str, done: &str| {
         json!([{"label":"About","value":"Send email"},{"label":"Permission","value":permission},
-            {"label":"Kept by","value":"Service Connections"},{"label":"Removed on","value":"This computer"}])
+            {"label":"Kept by","value":"Service Connections"},
+            {"label":format!("{done} on"),"value":"This computer"}])
     };
     assert_eq!(
         all[1],
         json!({"answeredAtMs":permissions::NOW_MS,"kind":"permission_removed",
-            "summary":"Removed: Send email from this account",
+            "summary":"Revoked: Send email from this account",
             "subject":{"agentId":"agent-cedar","headAgentId":"agent-cedar","label":"agent-cedar"},
-            "details":details("Send email from this account"),"choice":choice,
+            "details":details("Send email from this account", "Revoked"),
+            "choice":choice("Revoked"),"was":"allow",
             "answeredBy":{"kind":"person","device":PHONE}})
     );
     // Removing a "Don't allow" asks for "Verify it's you".
@@ -103,7 +106,8 @@ async fn a_removed_permission_has_one_entry() {
         json!({"answeredAtMs":permissions::NOW_MS + 1,"kind":"permission_removed",
             "summary":"Removed a \"Don't allow\": Sending email to example.test",
             "subject":{"label":"Laptop · Marble"},
-            "details":details("Sending email to example.test"),"choice":choice,
+            "details":details("Sending email to example.test", "Removed"),
+            "choice":choice("Removed"),"was":"deny",
             "answeredBy":{"kind":"person","device":PHONE,"verified":true}})
     );
     let reader = bound("callosum", &format!("fed-phone:{PHONE}"));
@@ -577,12 +581,13 @@ async fn asking_again_for_a_removal_that_waits_writes_nothing() {
         let all = entries(&f).await;
         assert_eq!(all.len(), 1, "listed={listed}");
         let summary = if listed {
-            "Removed: Send email from this account"
+            "Revoked: Send email from this account"
         } else {
-            "Removed: a permission Approvals couldn't read in Service Connections"
+            "Revoked: a permission Approvals couldn't read in Service Connections"
         };
         assert_eq!(all[0]["summary"], summary);
         assert_eq!(all[0].get("subject").is_some(), listed);
+        assert_eq!(all[0].get("was").is_some(), listed);
     }
 }
 

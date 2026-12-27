@@ -42,7 +42,7 @@
     {
       "code": "permission_too_large",
       "group": "limit",
-      "about": "A permission is too long to be confirmed, or it took the place of too many earlier ones. Remove it and allow it again, with less in it if you can."
+      "about": "A permission is too long to be confirmed, or it took the place of too many earlier ones. Revoke it and allow it again, with less in it if you can."
     },
     {
       "code": "permissions_expired",
@@ -58,7 +58,7 @@
     {
       "code": "removals_waiting",
       "group": "connection",
-      "about": "A module has not confirmed a removal of permissions for more than six days, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
+      "about": "A module has not confirmed for more than six days that permissions were revoked, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
       "values": [
         {
           "name": "count",

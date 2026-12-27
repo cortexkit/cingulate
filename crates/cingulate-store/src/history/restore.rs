@@ -133,7 +133,9 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
     if entry.get("kind").and_then(Value::as_str) == Some("permission_removed") {
         if let Some(Value::Array(details)) = entry.get_mut("details") {
             for detail in details {
-                if detail["label"] == "Removed on" && detail["value"] == "This computer" {
+                if (detail["label"] == "Revoked on" || detail["label"] == "Removed on")
+                    && detail["value"] == "This computer"
+                {
                     detail["value"] = json!(computer.name);
                 }
             }
@@ -149,7 +151,7 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
         }
         if let Some(Value::Array(details)) = said.get_mut("details") {
             for detail in details {
-                if detail["l"]["c"] == "removed_on" {
+                if detail["l"]["c"] == "revoked_on" || detail["l"]["c"] == "removed_on" {
                     for phrase in detail
                         .get_mut("p")
                         .and_then(Value::as_array_mut)

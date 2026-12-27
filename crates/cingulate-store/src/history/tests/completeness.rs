@@ -59,7 +59,9 @@ fn label(phrase: &Value) -> String {
         "kept_by" => "Kept by",
         "removed_on" => "Removed on",
         "removed_with" => "Removed with",
-        "removed_dont_allow" => "Don't allow",
+        "revoked_on" => "Revoked on",
+        "revoked_with" => "Revoked with",
+        "do_not_allow_rule" => "Don't allow",
         "holder_computer" => "This computer",
         "holder_project" => text(values, "project"),
         "holder_package" => text(values, "package"),
@@ -145,13 +147,13 @@ fn value(phrase: &Value) -> Option<String> {
         "this_computer" => "This computer".into(),
         "all_computers" => "All computers".into(),
         "computer" => computer(&v["computer"]),
-        "removed_plugin_off" => "Switching the plugin off".into(),
-        "removed_server" => "Removing the tool server".into(),
-        "removed_server_change" => "Accepting a change to the tool server".into(),
-        "removed_ability_off" => "Switching the ability off".into(),
-        "removed_ability_reduced" => "Keeping fewer choices for the ability".into(),
-        "removed_command_line" => "Using the command line".into(),
-        "removed_more" => format!("and {} more", v["count"]),
+        "by_plugin_off" => "Switching the plugin off".into(),
+        "by_server" => "Removing the tool server".into(),
+        "by_server_change" => "Accepting a change to the tool server".into(),
+        "by_ability_off" => "Switching the ability off".into(),
+        "by_ability_reduced" => "Keeping fewer choices for the ability".into(),
+        "by_command_line" => "Using the command line".into(),
+        "and_more" => format!("and {} more", v["count"]),
         "denial" => return None,
         code => panic!("no value for {code}"),
     })
@@ -230,16 +232,15 @@ fn summary(phrase: &Value) -> Option<String> {
             format!("{} permissions{whose}, on {place}.", v["count"])
         }
         "history_deleted" => "History deleted".into(),
-        "permissions_removed" => {
-            let first = text(v, "label");
-            let denied = if v["denied"] == true {
-                " a \"Don't allow\""
-            } else {
-                ""
+        code @ ("permission_revoked" | "denial_removed") if v["label"].is_string() => {
+            let done = match code {
+                "permission_revoked" => "Revoked",
+                _ => "Removed a \"Don't allow\"",
             };
-            format!("Removed{denied}: {first}, and {} more", v["count"])
+            let more = v.get("more").map(|more| format!(", and {more} more"));
+            format!("{done}: {}{}", text(v, "label"), more.unwrap_or_default())
         }
-        "one_permission" | "gave_permission" | "allowed_again" | "permission_removed" => {
+        "one_permission" | "gave_permission" | "allowed_again" | "permission_revoked" => {
             return None
         }
         code => panic!("no summary for {code}"),
@@ -256,8 +257,8 @@ fn assert_same_words(entry: &Value) {
     let said = &entry["said"];
     if let Some(whole) = (said.get("summary")).and_then(summary) {
         let actual = text(entry, "summary");
-        let agrees = if said["summary"]["c"] == "permissions_removed" {
-            let suffix = format!(", and {} more", said["summary"]["v"]["count"]);
+        let agrees = if let Some(more) = said["summary"]["v"]["more"].as_u64() {
+            let suffix = format!(", and {more} more");
             actual
                 .strip_suffix(&suffix)
                 .is_some_and(|first| same(first, whole.strip_suffix(&suffix).unwrap()))
@@ -375,7 +376,9 @@ pub fn assert_complete(entry: &Value, capability_rows: usize) {
                 // A raw pattern isn't a sentence either.
                 "Covers" => (true, usize::from(value.ends_with(" and everything in it"))),
                 "Setting" | "Settings file" | "How long" | "Computers" | "No longer counts"
-                | "Kept by" | "Removed on" | "Removed with" => (true, 1),
+                | "Kept by" | "Removed on" | "Removed with" | "Revoked on" | "Revoked with" => {
+                    (true, 1)
+                }
                 // Vault access uses the program's name for the label.
                 _ if kind == "vault_access" => (false, 1),
                 // The label of a saved secret line is the secret's name.

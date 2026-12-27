@@ -13,14 +13,14 @@
               "kind": "person"
             },
             "choice": {
-              "answer": "Removed",
+              "answer": "Revoked",
               "effect": "remove",
               "id": "this_computer",
-              "label": "Removed"
+              "label": "Revoked"
             },
             "details": [
               {
-                "label": "Removed with",
+                "label": "Revoked with",
                 "value": "Switching the ability off"
               },
               {
@@ -32,7 +32,7 @@
                 "value": "Browser and Computer Use"
               },
               {
-                "label": "Removed on",
+                "label": "Revoked on",
                 "value": "This computer"
               }
             ],
@@ -43,7 +43,8 @@
               "headAgentId": "agent-birch",
               "label": "agent-birch"
             },
-            "summary": "Removed: Birch may use Maps"
+            "summary": "Revoked: Birch may use Maps",
+            "was": "allow"
           }
         ],
         "names": {},

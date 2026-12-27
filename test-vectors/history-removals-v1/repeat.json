@@ -13,14 +13,14 @@
               "kind": "person"
             },
             "choice": {
-              "answer": "Removed",
+              "answer": "Revoked",
               "effect": "remove",
               "id": "all_computers",
-              "label": "Removed"
+              "label": "Revoked"
             },
             "details": [
               {
-                "label": "Removed with",
+                "label": "Revoked with",
                 "value": "Switching the plugin off"
               },
               {
@@ -32,7 +32,7 @@
                 "value": "Service Connections"
               },
               {
-                "label": "Removed on",
+                "label": "Revoked on",
                 "value": "All computers"
               }
             ],
@@ -43,7 +43,8 @@
               "headAgentId": "agent-cedar",
               "label": "agent-cedar"
             },
-            "summary": "Removed: Cedar may use Mail"
+            "summary": "Revoked: Cedar may use Mail",
+            "was": "allow"
           }
         ],
         "names": {},

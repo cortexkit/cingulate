@@ -78,11 +78,13 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
         .to_string(),
     );
     entry(&setup.source, "removed", &json!({"v":1,"kind":"permission_removed","summary":"Removed a permission",
-        "details":[{"label":"Permission", "value":"This computer"},{"label":"Removed on", "value":"This computer"}],
+        "details":[{"label":"Permission", "value":"This computer"},{"label":"Removed on", "value":"This computer"},
+            {"label":"Revoked on", "value":"This computer"}],
         "answered_by":{"kind":"person","surface":"operator_app"},
         "said":{"summary":{"c":"permission_removed"},"details":[{"l":{"c":"permission"}},
             {"l":{"c":"removed_on"},"p":[{"c":"this_computer"}]},
-            {"l":{"c":"removed_on"},"p":[{"c":"all_computers"}]}]}}).to_string());
+            {"l":{"c":"removed_on"},"p":[{"c":"all_computers"}]},
+            {"l":{"c":"revoked_on"},"p":[{"c":"this_computer"}]}]}}).to_string());
     let source = open(&setup.source);
     source
         .enqueue_grant_revoke("holder", "not-for-this-computer", None, 100)
@@ -141,6 +143,10 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
         "p":[{"c":"computer","v":{"computer":{"id":machine,"name":"Study"}}}]})
     );
     assert_eq!(
+        stored("removed")["said"]["details"][3]["p"],
+        stored("removed")["said"]["details"][1]["p"]
+    );
+    assert_eq!(
         stored("removed")["said"]["details"][2]["p"],
         json!([{"c":"all_computers"}])
     );
@@ -155,6 +161,7 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
     assert_eq!(entries[0]["kind"], "permission_removed");
     assert_eq!(entries[0]["details"][0]["value"], "This computer");
     assert_eq!(entries[0]["details"][1]["value"], "Study");
+    assert_eq!(entries[0]["details"][2]["value"], "Study");
     let granted = &entries[1];
     assert_eq!(granted["summary"], "Allowed on Study");
     assert_eq!(granted["details"][0]["value"], "Study");

@@ -82,6 +82,9 @@ struct Entry {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     refused: Vec<Pair>,
     choice: Choice,
+    /// What was removed: a permission (`allow`) or a "Don't allow" (`deny`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    was: Option<&'static str>,
     /// The labels that the person selected on a card with lists to pick from.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     picked: Vec<String>,

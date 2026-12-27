@@ -133,12 +133,16 @@ pub(super) fn removed(
         }
         (Some(check), _) => item(check, check.label.as_deref()),
     };
-    format!("Removed: {what}")
+    format!("Revoked: {what}")
 }
 
 /// The summary for removing one row.
 pub(super) fn single_summary(target: &NeedsCheck) -> String {
-    let render = |label: Option<&str>| format!("Remove {}", item(target, label));
+    let verb = match target.reason {
+        Reason::Deny | Reason::UnknownEffect => "Remove",
+        Reason::Unreadable | Reason::NotListed => "Revoke",
+    };
+    let render = |label: Option<&str>| format!("{verb} {}", item(target, label));
     let Some(label) = target.label.as_deref() else {
         return fit(render(None));
     };
@@ -291,11 +295,11 @@ mod tests {
         );
         assert_eq!(
             summary("missing"),
-            "Remove a permission that Service Connections no longer lists"
+            "Revoke a permission that Service Connections no longer lists"
         );
         assert_eq!(
             single_summary(&classify(TargetRow::Unreadable, "Service Connections").unwrap()),
-            "Remove a permission Approvals couldn't read in Service Connections"
+            "Revoke a permission Approvals couldn't read in Service Connections"
         );
     }
 

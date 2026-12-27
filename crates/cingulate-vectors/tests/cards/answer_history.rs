@@ -236,14 +236,16 @@ fn removed_permissions_stand_in_the_history() {
         list(page, "summary"),
         [
             "Removed a \"Don't allow\": Sending email to example.test",
-            "Removed: use weather-key on api.weather.example/v1",
-            "Removed: Send email from this account",
+            "Revoked: use weather-key on api.weather.example/v1",
+            "Revoked: Send email from this account",
         ]
     );
     assert_eq!(list(page, "kind"), ["permission_removed"; 3]);
     let choices = list(page, "choice");
     assert_eq!(choices[1]["id"], "all_computers");
-    assert!(choices.iter().all(|choice| choice["answer"] == "Removed"));
+    let answers: Vec<_> = choices.iter().map(|choice| &choice["answer"]).collect();
+    assert_eq!(answers, ["Removed", "Revoked", "Revoked"]);
+    assert_eq!(list(page, "was"), ["deny", "allow", "allow"]);
     let verified: Vec<_> = list(page, "answeredBy")
         .iter()
         .map(|by| by["verified"] == true)

@@ -113,19 +113,24 @@ impl ConsentStore {
         } else {
             ("this_computer", "This computer")
         };
+        let words = Words::of(removed.row);
         let mut bare = Entry {
             v: 1,
             kind: "permission_removed".into(),
             summary: Summary::new(
                 summary::short(removed.summary),
-                Phrase::new("permission_removed"),
+                words.summary(removed.row, None),
             ),
             choice: Choice {
                 id: choice.into(),
-                label: Some("Removed".into()),
+                label: Some(words.done.into()),
                 effect: Some("remove".into()),
                 ..Choice::default()
             },
+            was: removed.row.and_then(|row| match row.get("effect") {
+                None => Some("allow"),
+                Some(effect) => (effect == "deny").then_some("deny"),
+            }),
             answered_by: by.answered_by(),
             ..Entry::default()
         };
@@ -145,8 +150,8 @@ impl ConsentStore {
                 )),
             ),
             (
-                "Removed on",
-                "removed_on",
+                words.on.0,
+                words.on.1,
                 Some(place),
                 Some(Phrase::new(choice)),
             ),
@@ -154,7 +159,7 @@ impl ConsentStore {
         let mut about = Vec::new();
         let mut details = Vec::new();
         let (subject, removal_rows) = if let Some(report) = &report {
-            details.extend(pressed_line(report.pressed));
+            details.extend(pressed_line(report.pressed, &words));
             let first = report.rows.first().and_then(|row| reported_holder(row));
             let rest = report.rows.len().saturating_sub(1) as u64 + report.more;
             if rest == 0 {
@@ -181,7 +186,14 @@ impl ConsentStore {
                 let start = details.len();
                 details.extend(report.rows.iter().map(|row| permission_line(row)));
                 details.extend(more_line(report.more));
-                bare.summary = batch_summary(removed.summary, removed.row, rest);
+                // The count follows the text of the first one, so a full stop at its end goes.
+                bare.summary = Summary::new(
+                    summary::short_with_suffix(
+                        without_stop(removed.summary),
+                        &format!(", and {rest} more"),
+                    ),
+                    words.summary(removed.row, Some(rest)),
+                );
                 (
                     subject,
                     Some(Rows {
@@ -243,29 +255,75 @@ fn detail(
     Some(pair)
 }
 
-fn pressed_line(pressed: &str) -> Option<Pair> {
+/// A permission is revoked. A "Don't allow" is a rule of the person's own, and removed.
+struct Words {
+    done: &'static str,
+    summary: &'static str,
+    on: (&'static str, &'static str),
+    with: (&'static str, &'static str),
+}
+
+impl Words {
+    fn of(row: Option<&Value>) -> Self {
+        if row.is_some_and(|row| row["effect"] == "deny") {
+            Self {
+                done: "Removed",
+                summary: "denial_removed",
+                on: ("Removed on", "removed_on"),
+                with: ("Removed with", "removed_with"),
+            }
+        } else {
+            Self {
+                done: "Revoked",
+                summary: "permission_revoked",
+                on: ("Revoked on", "revoked_on"),
+                with: ("Revoked with", "revoked_with"),
+            }
+        }
+    }
+
+    /// `more`: how many ended together with this one.
+    fn summary(&self, row: Option<&Value>, more: Option<u64>) -> Phrase {
+        let label = row.and_then(|row| row["scope_label"].as_str());
+        let mut values = json!({});
+        if let Some(label) = label.map(str::trim).filter(|label| !label.is_empty()) {
+            values["label"] = json!(label);
+        }
+        if let Some(more) = more {
+            values["label"] = json!(without_stop(label.unwrap_or_default()));
+            values["more"] = json!(more);
+        }
+        match values.as_object().is_some_and(|values| values.is_empty()) {
+            true => Phrase::new(self.summary),
+            false => Phrase::with(self.summary, values),
+        }
+    }
+}
+
+fn without_stop(text: &str) -> &str {
+    text.trim().trim_end_matches('.')
+}
+
+fn pressed_line(pressed: &str, words: &Words) -> Option<Pair> {
     let (text, code) = match pressed {
-        "plugin_off" => ("Switching the plugin off", "removed_plugin_off"),
-        "server_removed" => ("Removing the tool server", "removed_server"),
-        "server_change_accepted" => (
-            "Accepting a change to the tool server",
-            "removed_server_change",
-        ),
-        "ability_off" => ("Switching the ability off", "removed_ability_off"),
+        "plugin_off" => ("Switching the plugin off", "by_plugin_off"),
+        "server_removed" => ("Removing the tool server", "by_server"),
+        "server_change_accepted" => ("Accepting a change to the tool server", "by_server_change"),
+        "ability_off" => ("Switching the ability off", "by_ability_off"),
         "ability_reduced" => (
             "Keeping fewer choices for the ability",
-            "removed_ability_reduced",
+            "by_ability_reduced",
         ),
-        "command_line" => ("Using the command line", "removed_command_line"),
+        "command_line" => ("Using the command line", "by_command_line"),
         _ => return None,
     };
-    Some(Pair::labeled("Removed with", "removed_with", text).with_value(Phrase::new(code)))
+    Some(Pair::labeled(words.with.0, words.with.1, text).with_value(Phrase::new(code)))
 }
 
 fn permission_line(row: &Value) -> Pair {
     let text = row["scope_label"].as_str().unwrap_or_default().trim();
     let (label, code) = if row["effect"] == "deny" {
-        ("Don't allow", "removed_dont_allow")
+        ("Don't allow", "do_not_allow_rule")
     } else {
         ("Permission", "permission")
     };
@@ -275,23 +333,8 @@ fn permission_line(row: &Value) -> Pair {
 fn more_line(count: u64) -> Option<Pair> {
     (count != 0).then(|| {
         Pair::labeled("Permission", "permission", format!("and {count} more"))
-            .with_value(Phrase::with("removed_more", json!({"count": count})))
+            .with_value(Phrase::with("and_more", json!({"count": count})))
     })
-}
-
-/// The summary of one removal, and how many ended with it. The count follows the
-/// text of the first one, so a full stop at its end goes.
-fn batch_summary(first: &str, row: Option<&Value>, count: u64) -> Summary {
-    let row = row.unwrap_or(&Value::Null);
-    let without_stop = |text: &str| text.trim().trim_end_matches('.').to_owned();
-    let label = without_stop(row["scope_label"].as_str().unwrap_or_default());
-    Summary::new(
-        summary::short_with_suffix(&without_stop(first), &format!(", and {count} more")),
-        Phrase::with(
-            "permissions_removed",
-            json!({"label": label, "denied": row["effect"] == "deny", "count": count}),
-        ),
-    )
 }
 
 fn reported_holder(row: &Value) -> Option<EntrySubject> {

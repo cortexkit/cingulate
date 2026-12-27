@@ -699,6 +699,7 @@ An entry has these members. One without a value is left out.
 | `details` | `[{label, value, code?}]`: what exactly was asked for, where the members above don't say it. |
 | `refused` | The same for what the person left out. Only when they allowed a part. |
 | `choice` | `id`, `label` (the button as it was pressed), `effect`, `answer` and `standing`. |
+| `was` (0.90.0) | On `permission_removed`: `allow` if a permission was revoked, `deny` if a "Don't allow" was removed. If several ended together, it speaks of the first one, as `summary` does. Missing if Approvals couldn't read what it was, and on older entries. |
 | `picked` | The labels that were selected on a card with lists. |
 | `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". |
 | `shortened` | `true` when long texts were cut. |
@@ -706,7 +707,7 @@ An entry has these members. One without a value is left out.
 `choice.answer` is the word for the row, the same in every app: "Not allowed",
 "Allowed in part", "Allowed once", "Allowed for an hour", "Allowed for a day",
 "Allowed for this run" (0.88.0, the option `allow_run`), "Allowed for this task", "Allowed for this worker",
-"Always allowed", "Allowed", "Allowed again", "Removed" or "Deleted", and for a card that isn't
+"Always allowed", "Allowed", "Allowed again", "Revoked", "Removed" or "Deleted", and for a card that isn't
 about allowing something the label of the chosen option. `choice.standing: true`
 says that the answer left a permission behind that outlasts the one call.
 Since 0.87.0, a new entry still says "Allowed in part" when shortening it
@@ -765,8 +766,9 @@ several permissions: `summary` names the first one and counts the others (`, and
 more`), and `details` has a line for each. If different Fonsos had them, there is no
 `subject`, and `about` lists the Fonsos.
 
-- For one permission, `summary` is `Removed: ` and its `scope_label`, and for a denial
-  `Removed a "Don't allow": ` and its `scope_label`. When the permission couldn't be
+- For one permission, `summary` is `Revoked: ` and its `scope_label`, and for a denial
+  `Removed a "Don't allow": ` and its `scope_label`. Before 0.90.0, a permission said
+  `Removed: `, too, and entries from then still do. When the permission couldn't be
   read, it says so.
 - `subject` is who had it: `agentId` for a Fonso, a `label` for others.
   For an `installed_module` this label is `module_id` alone, or `label (module_id)`
@@ -774,7 +776,7 @@ more`), and `details` has a line for each. If different Fonsos had them, there i
 - `details` has the permission's own texts, the module that kept it, and where it
   was removed.
 - `choice` has the id `this_computer` or `all_computers`, the effect `remove` and
-  the answer "Removed". It says what the person asked for: a removal that still
+  the answer "Revoked", or "Removed" for a denial. It says what the person asked for: a removal that still
   waits is marked on the Permissions page.
 
 ### Permissions given and denials lifted without a card (0.79.0)

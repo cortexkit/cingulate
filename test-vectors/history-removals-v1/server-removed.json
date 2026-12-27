@@ -18,14 +18,14 @@
               "kind": "person"
             },
             "choice": {
-              "answer": "Removed",
+              "answer": "Revoked",
               "effect": "remove",
               "id": "all_computers",
-              "label": "Removed"
+              "label": "Revoked"
             },
             "details": [
               {
-                "label": "Removed with",
+                "label": "Revoked with",
                 "value": "Removing the tool server"
               },
               {
@@ -293,13 +293,14 @@
                 "value": "Service Connections"
               },
               {
-                "label": "Removed on",
+                "label": "Revoked on",
                 "value": "All computers"
               }
             ],
             "id": "rm_report_plexus:server-removed",
             "kind": "permission_removed",
-            "summary": "Removed: Cedar may use Map tool 1, and 69 more"
+            "summary": "Revoked: Cedar may use Map tool 1, and 69 more",
+            "was": "allow"
           }
         ],
         "names": {},

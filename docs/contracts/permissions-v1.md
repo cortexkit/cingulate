@@ -1003,8 +1003,8 @@ row, so the check is bound to that one removal:
 |---|---|
 | Denial | `Remove the "Don't allow" rule "<scope_label>" for <holder.label> in <module>` |
 | Unknown effect | `Remove the rule "<scope_label>" for <holder.label> in <module>` |
-| Holder listing not read | `Remove a permission Approvals couldn't read in <module>` |
-| Id missing from a readable holder listing (0.67.0) | `Remove a permission that <module> no longer lists` |
+| Holder listing not read | `Revoke a permission Approvals couldn't read in <module>` |
+| Id missing from a readable holder listing (0.67.0) | `Revoke a permission that <module> no longer lists` |
 
 `subject_label` stands in when `scope_label` is missing, and ` for
 <holder.label>` is left out when the holder has no label. (0.77.0) For an
@@ -1268,7 +1268,7 @@ for the local Desktop, and the computer the route reads from for the paired
 Desktop and phone. `this_computer: true` still marks the source when it is listed,
 but the grant may not list it. Recommended text:
 
-> Removed on ‹computer name›. Its removal elsewhere couldn't be confirmed. Remove it on any computer below where it's still active.
+> Revoked on ‹computer name›. It couldn't be confirmed elsewhere. Revoke it on any computer below where it's still active.
 
 The local Desktop may say “this computer” instead of using the computer's name.
 

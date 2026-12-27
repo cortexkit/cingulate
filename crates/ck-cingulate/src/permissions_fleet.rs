@@ -18,7 +18,7 @@ pub(super) const CONNECTED_DEVICES: &str = "callosum";
 /// Served in place of a guard's own code when a guard confirmed a removal on
 /// all computers without a removal record and without saying why.
 /// Shown before a removal of a permission whose `fleet` member this version can't read.
-const UNREADABLE_FLEET: &str = "This may also count on your other computers. This version of CortexKit can only remove it on this computer.";
+const UNREADABLE_FLEET: &str = "This may also count on your other computers. This version of CortexKit can only revoke it on this computer.";
 const NO_REMOVAL_RECORD: &str = "no_removal_record";
 
 /// Warnings about the rows of a module, each given once per module: a page

@@ -187,7 +187,7 @@
       "operation": "permissions.unblock",
       "route_channel": 7,
       "route_epoch": 11,
-      "summary": "Remove a permission Approvals couldn't read in Service Connections"
+      "summary": "Revoke a permission Approvals couldn't read in Service Connections"
     },
     "reply": {
       "outcome": "pending"

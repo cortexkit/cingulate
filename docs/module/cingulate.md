@@ -52,7 +52,7 @@ applies to every computer. You find open cards here:
   about a card opens it directly.
 
 **Choose how long to allow it.** **Allow once** covers just this request. Some cards
-also offer access for a set time, or until you remove it. If you say no, only this
+also offer access for a set time, or until you revoke it. If you say no, only this
 request is refused. A **Don't allow** rule, where a card offers one, also refuses
 later requests of the same kind.
 
@@ -61,8 +61,8 @@ a passcode or a password. Saying no never does. If the check fails or times out,
 nothing is allowed, and you can try again while the card is open. You decide in the
 [settings](#settings) whether everyday approvals ask for it, too.
 
-**Take a permission back.** Open the Permissions page, pick the permission and choose
-**Revoke**. Taking back a **Don't allow** rule loosens a restriction, so that asks you
+**Revoke a permission.** Open the Permissions page, pick the permission and choose
+**Revoke**. Removing a **Don't allow** rule loosens a restriction, so that asks you
 to **Verify it's you**. You find the page here:
 
 - **On a computer:** open **Computers** in the sidebar, choose the computer, then
@@ -76,13 +76,13 @@ to **Verify it's you**. You find the page here:
 - **Text that isn't kept.** Some cards let you read the content before you decide,
   such as an email. Approvals never saves that text. If Approvals restarts before you
   answer, the card closes, and the Fonso has to ask again.
-- **Removals that wait.** If a module isn't running, most permissions can still be
-  removed. The page shows **Revoke pending** until the module has started again and
+- **Revoking while a module is off.** If a module isn't running, you can still revoke
+  most of its permissions. The page shows **Revoke pending** until the module has started again and
   confirmed it.
 - **Permissions for several computers.** Some permissions count on more than one of
   your computers. The card says on which, and you **Verify it's you** once to allow
   them. An app that is too old for that offers the choice for this computer instead.
-  The Permissions page shows each computer, and you can remove the permission on this
+  The Permissions page shows each computer, and you can revoke the permission on this
   computer or on all of them.
 
 ## Security
@@ -103,13 +103,13 @@ to **Verify it's you**. You find the page here:
   signature.
 
 **What Approvals keeps on your computer.** One database with your open cards, the
-removals that still wait and a short history of every answer, and its log files.
+revoked permissions that a module still has to confirm, and a short history of every answer, and its log files.
 In a folder of its own it keeps one small file, `went-back.json`, by which it notices
 that your CortexKit folder was put back to an older day. The
 content of a card is deleted 24 hours after it closes. Two things stay: the requests to
 read or change files and to run commands, and the history. For every answer, the history
 says when it was given, for which Fonso, what was asked, what the answer was, and from
-which device. The permissions that you removed are in it, too. A command, a path or the
+which device. The permissions that you revoked are in it, too. A command, a path or the
 name of a saved secret can be in it, but never the secret itself. What you type into a
 card and the emails and other texts that you only read before you decide are never in
 it. The history stays on this computer and in its backups. The Alfonso app shows it
@@ -172,7 +172,7 @@ Run these in a terminal on the computer where CortexKit runs:
 - **The Permissions page can't show a module's permissions.** The module may still be
   starting. Wait a minute and open the page again. If it stays that way, run
   `ck doctor`.
-- **A removal says "Revoke pending".** The module hasn't confirmed it yet. Start the
+- **A permission says "Revoke pending".** The module hasn't confirmed yet that it no longer counts. Start the
   module with `ck module start` and its name, then look at the page again. Until then
   the permission can still be in effect.
 - **`ck health cingulate` says that Approvals can't open its database or can't save.**
@@ -193,7 +193,7 @@ Run these in a terminal on the computer where CortexKit runs:
 - **`ck doctor` reports a newer or a damaged store.** For a newer one, run
   `ck upgrade`. For a damaged one, start with a new one. The permissions you've given
   stay, because the other modules keep them. Open requests and the history are gone,
-  and a removal that still said "Revoke pending" has to be made again.
+  and a permission that still said "Revoke pending" has to be revoked again.
 
   1. Run `ck module stop cingulate`.
   2. Move `store.db` out of Approvals' data folder (see **Database** below), and
@@ -206,14 +206,14 @@ Run these in a terminal on the computer where CortexKit runs:
 - **You put the CortexKit folder or the whole computer back to an older day.** The
   Permissions page then says from when your permissions are: "Your permissions are
   from Sunday, 21:00. What you took away since then may count again." Press the
-  button beside it to see what counts now, newest first, and remove what you don't
-  want. Nothing is stopped meanwhile, and what you removed on all your computers
-  stays removed. If you don't see that line, look at the page all the same: an
+  button beside it to see what counts now, newest first, and revoke what you don't
+  want. Nothing is stopped meanwhile, and what you revoked on all your computers
+  stays revoked. If you don't see that line, look at the page all the same: an
   older version of the app doesn't show it yet, and Approvals can't notice a restore
   with a program that copies everything on the computer.
 - **`ck doctor` warns about file permissions.** On macOS or Linux, run
   `chmod -R go-rwx` on the folder it names, so that other accounts can't read it.
-- **`ck doctor` reports removals that wait.** They stay and take effect when the
+- **`ck doctor` reports revoked permissions that wait.** They stop counting when the
   module runs again. Start each module it names with `ck module start`. If you have
   uninstalled it, you don't have to do anything.
 - **`ck doctor` reports permissions that ran out before they were sent.** Your other
@@ -256,9 +256,9 @@ Run these in a terminal on the computer where CortexKit runs:
   Both capabilities are declared together: `consent-sign-in/v1` for `mcp` sign-ins
   and `consent-sign-in/v2`, which adds `google-workspace` and `slack`.
 - **What `ck doctor` checks here:** a missing, in-use, newer or damaged store (a
-  stopped store is read with its newest saved changes), removals unconfirmed for
-  more than six days, and shared permissions that ran out before they were sent;
+  stopped store is read with its newest saved changes), revoked permissions that a module hasn't confirmed
+  for more than six days, and shared permissions that ran out before they were sent;
   on macOS and Linux also whether other accounts can read the files. It doesn't
   start the module or change any files.
-- **After a restart** the page can show and remove the permissions of a stopped module
+- **After a restart** the page can show and revoke the permissions of a stopped module
   only once that module has been read again.

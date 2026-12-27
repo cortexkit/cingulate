@@ -95,7 +95,7 @@ fn permissions_last_read_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-last-read-v1";
     pin(
         name,
-        "14eca96916d3fdab6344a414c14ef187e87031128ea8aa74bb9fb2c320ae72fc",
+        "68f52e930f0c70455247381aeb0aa559869018ae65335126f8c29a2d1cbd9094",
     );
     coverage(name, 15);
 }
@@ -105,7 +105,7 @@ fn permissions_no_bus_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-no-bus-v1";
     pin(
         name,
-        "da2ce34c2a464d3abb03bbfa7154119d4984d834cbe38ce89d488cb11213d129",
+        "02e607fb752555d0f0fd80a414705c13662efff6c851a9abbd005bb9edddb14d",
     );
     coverage(name, 2);
 }
@@ -125,7 +125,7 @@ fn permissions_save_unconfirmed_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-save-unconfirmed-v1";
     pin(
         name,
-        "58f377fd367291bb08c7cb619392019c3da9c9ee8f7badb179cc2e21767a43dd",
+        "dfbc977350d91b885e60e5442972e1353c472315fb318306287698580f38d499",
     );
     coverage(name, 2);
 }
@@ -302,7 +302,7 @@ fn permissions_entry_row_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "permissions-entry-row-v1";
     pin(
         name,
-        "dedd452480dc927b87ae4f990d3d6519f9612eb781ed9a8691b728baf30e4084",
+        "f2cb6904ee8d10f77438490ad15a008285652be5a747999c6968ddf53c10742d",
     );
     coverage_beside(name, 2, &["inputs"]);
     let input = corpus(name).join("inputs");
@@ -741,7 +741,7 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "79e54849b3c01df4edeb4e747db972c9a692cf526276ea4c89932303af0fc610",
+        "e716fbbf5d2b039ccd3bcc70adca828c5097b69f1cebc8a8bbf23f265541a93e",
     );
     coverage(name, 8);
 }
