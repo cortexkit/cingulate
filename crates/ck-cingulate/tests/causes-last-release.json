@@ -42,7 +42,7 @@
     {
       "code": "permission_too_large",
       "group": "limit",
-      "about": "A permission is too long to be confirmed, or it took the place of too many earlier ones. Remove it and allow it again, with less in it if you can."
+      "about": "A permission is too long to be confirmed, or it took the place of too many earlier ones. Revoke it and allow it again, with less in it if you can."
     },
     {
       "code": "permissions_expired",
@@ -58,7 +58,7 @@
     {
       "code": "removals_waiting",
       "group": "connection",
-      "about": "A module has not confirmed a removal of permissions for more than six days, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
+      "about": "A module has not confirmed for more than six days that permissions were revoked, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
       "values": [
         {
           "name": "count",
@@ -84,6 +84,149 @@
   ],
   "phrases": [
     {
+      "code": "a_worker_wants_to_change",
+      "as": "sentence",
+      "about": "The question on the card: somebody wants to change this file or folder. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "lead",
+          "type": "name"
+        },
+        {
+          "name": "path",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_change_in",
+      "as": "sentence",
+      "about": "The question when several files or folders in one folder are to be changed. count is 2 or more. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        },
+        {
+          "name": "lead",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_change_these",
+      "as": "sentence",
+      "about": "The question when the files or folders are in different places. paths has all of them, count is how many. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "lead",
+          "type": "name"
+        },
+        {
+          "name": "paths",
+          "type": "names"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_change_unnamed_file",
+      "as": "sentence",
+      "about": "The question when the request names no file. Warn the person to allow it only if they expected it. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "lead",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_read",
+      "as": "sentence",
+      "about": "The question on the card: somebody wants to read this file or folder. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "lead",
+          "type": "name"
+        },
+        {
+          "name": "path",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_read_in",
+      "as": "sentence",
+      "about": "The question when several files or folders in one folder are to be read. count is 2 or more. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        },
+        {
+          "name": "lead",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_read_these",
+      "as": "sentence",
+      "about": "The question when the files or folders are in different places. paths has all of them, count is how many. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "lead",
+          "type": "name"
+        },
+        {
+          "name": "paths",
+          "type": "names"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_read_unnamed_file",
+      "as": "sentence",
+      "about": "The question when the request names no file. Warn the person to allow it only if they expected it. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "lead",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "a_worker_wants_to_run",
+      "as": "sentence",
+      "about": "The question about a command. command stands exactly as it would run. One of the workers of the Fonso lead asks.",
+      "values": [
+        {
+          "name": "command",
+          "type": "name"
+        },
+        {
+          "name": "lead",
+          "type": "name"
+        }
+      ]
+    },
+    {
       "code": "action",
       "as": "label",
       "about": "Label of a fact: what is to be done, such as \"Reads files\"."
@@ -91,7 +234,8 @@
     {
       "code": "allow_changes_covered_for_worker",
       "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
+      "about": "Allows it until this worker has finished its task, not longer.",
+      "retired": true
     },
     {
       "code": "allow_changes_for_worker",
@@ -102,7 +246,8 @@
           "name": "file",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "allow_changes_in_for_worker",
@@ -113,7 +258,8 @@
           "name": "folder",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "allow_commands_in_for_worker",
@@ -124,7 +270,8 @@
           "name": "folder",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "allow_commands_like_for_worker",
@@ -135,12 +282,14 @@
           "name": "pattern",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "allow_every_command_for_worker",
       "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
+      "about": "Allows it until this worker has finished its task, not longer.",
+      "retired": true
     },
     {
       "code": "allow_once",
@@ -150,7 +299,8 @@
     {
       "code": "allow_reading_covered_for_worker",
       "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
+      "about": "Allows it until this worker has finished its task, not longer.",
+      "retired": true
     },
     {
       "code": "allow_reading_for_worker",
@@ -161,7 +311,8 @@
           "name": "file",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "allow_reading_in_for_worker",
@@ -172,12 +323,14 @@
           "name": "folder",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "allow_this_command_for_worker",
       "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
+      "about": "Allows it until this worker has finished its task, not longer.",
+      "retired": true
     },
     {
       "code": "always_allow_changes",
@@ -204,6 +357,18 @@
           "name": "folder",
           "type": "name"
         }
+      ],
+      "retired": true
+    },
+    {
+      "code": "always_allow_changes_to_everything_in",
+      "as": "button",
+      "about": "Allows changes to everything in this folder until the person takes the permission back.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name"
+        }
       ]
     },
     {
@@ -215,7 +380,8 @@
           "name": "folder",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "always_allow_commands_like",
@@ -226,12 +392,14 @@
           "name": "pattern",
           "type": "name"
         }
-      ]
+      ],
+      "retired": true
     },
     {
       "code": "always_allow_every_command",
       "as": "button",
-      "about": "Allows it until the person takes it back."
+      "about": "Allows it until the person takes it back.",
+      "retired": true
     },
     {
       "code": "always_allow_programs",
@@ -255,9 +423,9 @@
       "about": "Allows it until the person takes it back."
     },
     {
-      "code": "always_allow_reading_in",
+      "code": "always_allow_reading_everything_in",
       "as": "button",
-      "about": "Allows it until the person takes it back.",
+      "about": "Allows reading everything in this folder until the person takes the permission back.",
       "values": [
         {
           "name": "folder",
@@ -266,9 +434,27 @@
       ]
     },
     {
+      "code": "always_allow_reading_in",
+      "as": "button",
+      "about": "Allows it until the person takes it back.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ],
+      "retired": true
+    },
+    {
       "code": "always_allow_this_command",
       "as": "button",
-      "about": "Allows it until the person takes it back."
+      "about": "Allows it until the person takes it back.",
+      "retired": true
+    },
+    {
+      "code": "always_let_programs_run_outside",
+      "as": "button",
+      "about": "Lets the programs shown on the card run outside the sandbox in this project, until the person takes it back."
     },
     {
       "code": "changes_files",
@@ -299,6 +485,16 @@
       "code": "do_not_run",
       "as": "button",
       "about": "The command does not run."
+    },
+    {
+      "code": "everything",
+      "as": "value",
+      "about": "Beside the label Covers when the pattern covers everything."
+    },
+    {
+      "code": "files_and_folders",
+      "as": "label",
+      "about": "Label of a fact: one or more files or folders."
     },
     {
       "code": "folder",
@@ -334,7 +530,8 @@
     {
       "code": "paths",
       "as": "label",
-      "about": "Label of a fact: one or more files or folders."
+      "about": "Label of a fact: one or more files or folders.",
+      "retired": true
     },
     {
       "code": "program_needs_folder",
@@ -390,6 +587,23 @@
             "strict"
           ]
         }
+      ],
+      "retired": true
+    },
+    {
+      "code": "runs_outside_sandbox_level",
+      "as": "sentence",
+      "about": "What it means when a command runs outside the sandbox. Translate level as the matching settings label: Credentials only, Standard, or Strict.",
+      "values": [
+        {
+          "name": "level",
+          "type": "choice",
+          "options": [
+            "credentials",
+            "standard",
+            "strict"
+          ]
+        }
       ]
     },
     {
@@ -401,6 +615,60 @@
       "code": "shell_command",
       "as": "label",
       "about": "What the card outside the sandbox is about."
+    },
+    {
+      "code": "until_worker_ends_changes",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "until_worker_ends_changes_covered",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone."
+    },
+    {
+      "code": "until_worker_ends_changes_to_everything_in",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "until_worker_ends_reading",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "until_worker_ends_reading_covered",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone."
+    },
+    {
+      "code": "until_worker_ends_reading_everything_in",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
     },
     {
       "code": "wants_to_change",
@@ -489,6 +757,28 @@
       "code": "wants_to_change_unknown",
       "as": "sentence",
       "about": "The question when the request names no file. With who = named, asker is its name.",
+      "values": [
+        {
+          "name": "asker",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "who",
+          "type": "choice",
+          "options": [
+            "named",
+            "unnamed",
+            "session"
+          ]
+        }
+      ],
+      "retired": true
+    },
+    {
+      "code": "wants_to_change_unnamed_file",
+      "as": "sentence",
+      "about": "The question when the request names no file. Warn the person to allow it only if they expected it. With who = named, asker is its name.",
       "values": [
         {
           "name": "asker",
@@ -593,6 +883,28 @@
       "code": "wants_to_read_unknown",
       "as": "sentence",
       "about": "The question when the request names no file. With who = named, asker is its name.",
+      "values": [
+        {
+          "name": "asker",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "who",
+          "type": "choice",
+          "options": [
+            "named",
+            "unnamed",
+            "session"
+          ]
+        }
+      ],
+      "retired": true
+    },
+    {
+      "code": "wants_to_read_unnamed_file",
+      "as": "sentence",
+      "about": "The question when the request names no file. Warn the person to allow it only if they expected it. With who = named, asker is its name.",
       "values": [
         {
           "name": "asker",

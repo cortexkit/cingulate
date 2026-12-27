@@ -59,7 +59,147 @@
                 "kind": "grant",
                 "label": "Grant"
               },
-              "title": "Allow this access?"
+              "title": "Allow this access?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_not_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_secret",
+                          "module": "cingulate",
+                          "values": {
+                            "secret": "weather-key"
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Use this secret"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "api.weather.example/v1"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_fonso_only",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_secret",
+                          "module": "cingulate",
+                          "values": {
+                            "secret": "weather-key"
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Use this secret"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "api.weather.example/v1"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_fonso_only",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio",
+                            "Laptop"
+                          ],
+                          "total": 2
+                        }
+                      }
+                    }
+                  }
+                ],
+                "facts": [
+                  {
+                    "label": {
+                      "code": "can_send_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "can_send_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_permissions",
+                  "module": "cingulate",
+                  "values": {
+                    "computers": 2,
+                    "count": 2,
+                    "fonsos": 2
+                  }
+                }
+              }
             },
             {
               "answeredAtMs": 1799841600000,
@@ -317,7 +457,147 @@
                 "kind": "grant",
                 "label": "Grant"
               },
-              "title": "Allow this access?"
+              "title": "Allow this access?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_not_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_secret",
+                          "module": "cingulate",
+                          "values": {
+                            "secret": "weather-key"
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Use this secret"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "api.weather.example/v1"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_fonso_only",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_secret",
+                          "module": "cingulate",
+                          "values": {
+                            "secret": "weather-key"
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Use this secret"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "api.weather.example/v1"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_fonso_only",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio",
+                            "Laptop"
+                          ],
+                          "total": 2
+                        }
+                      }
+                    }
+                  }
+                ],
+                "facts": [
+                  {
+                    "label": {
+                      "code": "can_send_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "can_send_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_permissions",
+                  "module": "cingulate",
+                  "values": {
+                    "computers": 2,
+                    "count": 2,
+                    "fonsos": 2
+                  }
+                }
+              }
             }
           ],
           "names": {

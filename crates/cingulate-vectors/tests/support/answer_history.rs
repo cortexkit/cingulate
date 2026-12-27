@@ -45,6 +45,9 @@ mod permissions;
 use permissions::{Provider, RoutedPermissions, Runtime};
 #[path = "answer_history/given.rs"]
 mod given;
+#[allow(dead_code)]
+#[path = "answer_history/words.rs"]
+pub mod words_vectors;
 
 pub const CORPUS: &str = "answer-history-v1";
 
@@ -358,11 +361,53 @@ impl Scene {
 
     fn finish(self, case: &str) -> Value {
         let db = self.f.sql();
-        let mut query = db.prepare("SELECT entry_json FROM answer_history").unwrap();
-        let rows = query.query_map([], |row| row.get::<_, String>(0)).unwrap();
+        let mut query = db
+            .prepare("SELECT elicitation_id, entry_json FROM answer_history")
+            .unwrap();
+        let rows = query
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .unwrap();
+        let mut stored = BTreeMap::new();
         for row in rows {
-            let entry = serde_json::from_str(&row.unwrap()).unwrap();
+            let (id, entry) = row.unwrap();
+            let entry = serde_json::from_str(&entry).unwrap();
             completeness::assert_complete(&entry, 0);
+            stored.insert(id, entry);
+        }
+        for entry in self
+            .steps
+            .iter()
+            .filter_map(|step| step["reply"]["result"]["entries"].as_array())
+            .flatten()
+        {
+            if entry.get("words").is_some() {
+                completeness::words_english::assert_entry(entry, |_, _, _| None);
+            } else {
+                let saved = stored.get(entry["id"].as_str().unwrap());
+                let kind = entry["kind"].as_str().unwrap();
+                let reason = match (kind, saved) {
+                    ("permission_removed" | "denial_lifted", _) => {
+                        "removed permission or lifted rule"
+                    }
+                    (_, Some(saved)) if saved["shortened"] == true => "shortened entry",
+                    (_, _) if entry.to_string().contains("Unknown computer ‹") => {
+                        "unknown computer"
+                    }
+                    ("macos_permission", _) => "macOS card, no longer answered here",
+                    ("tool_permission", Some(saved)) if saved["said"]["card"].is_null() => {
+                        "missing filed reason"
+                    }
+                    ("consent" | "package" | "flow_install" | "flow_decision", Some(saved))
+                        if saved["said"]["card"].is_null() =>
+                    {
+                        "filer did not send words"
+                    }
+                    _ => panic!("no reason to leave entry in English: {entry:#}"),
+                };
+                assert!(entry.get("words").is_none(), "{reason} {entry:#}");
+            }
         }
         json!({"case":case,"steps":self.steps})
     }

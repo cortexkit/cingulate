@@ -84,6 +84,10 @@ fn one_entry_says_that_the_history_was_deleted() {
             "summary": "History deleted",
             "choice": {"id":"delete","label":"Deleted","effect":"delete","answer":"Deleted"},
             "answeredBy": {"kind":"person","device":PHONE,"verified":true},
+            "words": {
+                "summary": {"module":"cingulate","code":"history_deleted"},
+                "choice": {"answer":{"module":"cingulate","code":"answer_deleted"}},
+            },
         })
     };
     assert_eq!(f.shown(), [deleted(1010)]);

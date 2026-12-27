@@ -741,9 +741,35 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "b2134e9238fb5684f6819b61baf97cf422ac6e3af36d110ec606becc60adc3d8",
+        "54997f430357c7e1ff35b1bbfdad3a4cc83ded2211f545651b248a1f95ff8255",
     );
     coverage(name, 8);
+}
+
+#[test]
+fn answer_history_words_manifest_covers_exact_bytes() {
+    let name = "answer-history-words-v1";
+    pin(
+        name,
+        "b48b864666b6f568abf50805261c4ff389064f712d0da5fcde53482bd048908f",
+    );
+    coverage(name, 6);
+}
+
+#[test]
+fn history_words_related_manifests_cover_exact_bytes() {
+    let causes = "causes-cingulate-v1";
+    pin(
+        causes,
+        "0441eae6dc56219c8396834ae14318d8300bae40eb2816a73d54290c9e660ab5",
+    );
+    coverage(causes, 16);
+    let settings = "config-plan-authors-v1";
+    pin(
+        settings,
+        "25e63fcaca8cf4258c52df8dc8575daef1eeb79eea243f6833e59d5a3ef9bc52",
+    );
+    coverage(settings, 8);
 }
 
 #[test]

@@ -419,6 +419,62 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn history_page_counts_words_and_keeps_one_oversized_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_str().unwrap();
+        let handler = Handler::new(Options {
+            sweep_timer: false,
+            ..Options::default()
+        });
+        handler
+            .try_open(&cingulate_store::storage_descriptor(None, root))
+            .await
+            .unwrap();
+        let db =
+            rusqlite::Connection::open(cingulate_store::sqlite_store_path(root, "ck-cingulate"))
+                .unwrap();
+        let insert = |at: i64, blocks: usize| {
+            let part = json!({"written":"x".repeat(400)});
+            let block = json!({"join":"lines","of": vec![part;32]});
+            let english = vec![vec!["x".repeat(400); 32].join("\n"); blocks].join("\n\n");
+            db.execute(
+                "INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES(?1,?2,1,?3)",
+                rusqlite::params![format!("el_{at}"), at, json!({
+                    "v":1,"kind":"consent","requester":"garden","summary":"Water the garden",
+                    "title":"Water the garden","prompt":english,
+                    "choice":{"id":"allow","effect":"grant"},"answered_by":{"kind":"person"},
+                    "said":{"card":{"title":"as_written","prompt":{"join":"paragraphs","of":vec![block;blocks]}}}
+                }).to_string()],
+            ).unwrap();
+        };
+        for at in 1..=16 {
+            insert(at, 1);
+        }
+        let page = handler.history(&json!({"limit":16})).await.unwrap();
+        let entries = page["entries"].as_array().unwrap();
+        assert!(entries.iter().all(|entry| entry["words"].is_object()));
+        assert!(entries.len() < 16, "English alone would fit all 16 entries");
+        assert!(json_bytes(&page) <= MAX_REPLY_BYTES);
+        let rest = handler
+            .history(&json!({"before":page["next_before"]}))
+            .await
+            .unwrap();
+        assert_eq!(
+            entries.len() + rest["entries"].as_array().unwrap().len(),
+            16
+        );
+        assert!(rest.get("next_before").is_none());
+
+        insert(17, 21);
+        let page = handler.history(&json!({})).await.unwrap();
+        assert_eq!(page["entries"].as_array().unwrap().len(), 1);
+        assert_eq!(page["entries"][0]["id"], "el_17");
+        assert!(page["entries"][0]["words"].is_object());
+        assert!(json_bytes(&page) > MAX_REPLY_BYTES);
+        assert!(page["next_before"].is_string());
+    }
+
+    #[tokio::test]
     async fn a_name_requested_before_deletion_does_not_return_to_the_store() {
         #[derive(Default)]
         struct Names {

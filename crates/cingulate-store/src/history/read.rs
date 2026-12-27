@@ -9,7 +9,7 @@ use cingulate_grant::short_id;
 use rusqlite::{params_from_iter, ToSql};
 use serde_json::{json, Map, Value};
 
-use super::{about, PLACEHOLDERS};
+use super::{about, words, PLACEHOLDERS};
 use crate::{record::camel, report_unreadable, ConsentStore, Result};
 
 /// Which entries to read. Without a member, all of them.
@@ -81,6 +81,7 @@ pub struct HistoryDevice {
 pub struct HistoryEntry {
     position: HistoryPosition,
     wire: Map<String, Value>,
+    said: Value,
 }
 
 impl ConsentStore {
@@ -107,7 +108,9 @@ impl ConsentStore {
                 };
                 let id: String = row.get(2)?;
                 // An odd row must not end the page: those behind it would be lost.
-                let Ok(stored) = serde_json::from_str(&row.get::<_, String>(3)?) else {
+                let Ok(mut stored) =
+                    serde_json::from_str::<Map<String, Value>>(&row.get::<_, String>(3)?)
+                else {
                     report_unreadable(&id);
                     continue;
                 };
@@ -115,12 +118,20 @@ impl ConsentStore {
                     page.more = true;
                     break;
                 }
+                let mut said = stored.remove("said").unwrap_or_default();
+                if let Some(card) = said.get_mut("card") {
+                    words::attribute(card, stored.get("requester").and_then(Value::as_str));
+                }
                 let mut wire = wire(id, position.answered_at_ms, stored);
                 let about = about::of_entry(conn, position.seq)?;
                 if !about.is_empty() {
                     wire.insert("about".into(), about.into());
                 }
-                page.entries.push(HistoryEntry { position, wire });
+                page.entries.push(HistoryEntry {
+                    position,
+                    wire,
+                    said,
+                });
             }
             Ok(page)
         })
@@ -289,6 +300,7 @@ impl HistoryEntry {
         Self {
             position: HistoryPosition::NEWEST,
             wire,
+            said: Value::Null,
         }
     }
 }
@@ -319,6 +331,10 @@ impl HistoryEntry {
     /// Collect the ids inside the sentences: Fonsos, and computers by their machine
     /// id or as `fed-computer:` and their fingerprint.
     pub fn collect_named(&self, agents: &mut BTreeSet<String>, computers: &mut BTreeSet<String>) {
+        if !self.said.is_null() {
+            words::collect_named(&self.said, agents, computers);
+            return;
+        }
         composed(&mut self.wire.clone(), |text| {
             replace(text, |form, id| {
                 match form {
@@ -333,17 +349,6 @@ impl HistoryEntry {
     /// The entry with names in its sentences. Where there is none, it says what a
     /// card says then.
     pub fn show(mut self, names: &HistoryNames) -> Value {
-        let mut ids = BTreeSet::new();
-        self.collect_named(&mut BTreeSet::new(), &mut ids);
-        let ids: Vec<_> = ids.iter().map(|id| fingerprint(id).to_owned()).collect();
-        composed(&mut self.wire, |text| {
-            *text = replace(text, |form, id| match form {
-                Form::Agent => names.agents.get(id).map_or(id, String::as_str).to_owned(),
-                Form::Computer => names.computers.get(id).cloned().unwrap_or_else(|| {
-                    format!("Unknown computer ‹{}›", short_id(fingerprint(id), &ids))
-                }),
-            });
-        });
         // The history already looks up the lead on a worker's card. Change
         // only the actor that Approvals wrote, not the command or paths after it.
         if self.wire.get("kind").and_then(Value::as_str) == Some("tool_permission") {
@@ -377,7 +382,52 @@ impl HistoryEntry {
                 by["deviceRemoved"] = json!(true);
             }
         }
+        let words = if self.said.is_null() {
+            None
+        } else {
+            words::of(&self.wire.clone(), &mut self.wire, &self.said, names)
+        };
+        if let Some(words) = words {
+            self.wire.insert("words".into(), words);
+        } else {
+            self.resolve_english(names);
+        }
         json!(self.wire)
+    }
+
+    fn resolve_english(&mut self, names: &HistoryNames) {
+        let mut ids = BTreeSet::new();
+        self.collect_named(&mut BTreeSet::new(), &mut ids);
+        let fingerprints: Vec<_> = ids.iter().map(|id| fingerprint(id).to_owned()).collect();
+        let computer = |id: &str| {
+            names.computers.get(id).cloned().unwrap_or_else(|| {
+                format!(
+                    "Unknown computer ‹{}›",
+                    short_id(fingerprint(id), &fingerprints)
+                )
+            })
+        };
+        if self.said.is_null() {
+            composed(&mut self.wire, |text| {
+                *text = replace(text, |form, id| match form {
+                    Form::Agent => names.agents.get(id).map_or(id, String::as_str).to_owned(),
+                    Form::Computer => computer(id),
+                });
+            });
+        } else {
+            let fallbacks = HistoryNames {
+                computers: ids
+                    .into_iter()
+                    .map(|id| {
+                        let name = computer(&id);
+                        (id, name)
+                    })
+                    .collect(),
+                agents: names.agents.clone(),
+                ..HistoryNames::default()
+            };
+            words::resolve(&mut self.wire, &self.said, &fallbacks);
+        }
     }
 }
 
@@ -385,9 +435,8 @@ fn fingerprint(id: &str) -> &str {
     id.strip_prefix("fed-computer:").unwrap_or(id)
 }
 
-/// Visit the texts that were composed for the history and can have an id where a
-/// name belongs. All others are somebody's own words, which stay as they are even
-/// if they look like that.
+/// Keep the old name substitution for entries without facts, which have no way
+/// to tell a generated name slot from a literal marker in a composed sentence.
 pub(super) fn composed(entry: &mut Map<String, Value>, mut visit: impl FnMut(&mut String)) {
     let kind = entry
         .get("kind")

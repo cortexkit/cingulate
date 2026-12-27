@@ -38,6 +38,7 @@ pub(super) mod restore;
 pub(crate) mod summary;
 #[cfg(test)]
 mod tests;
+mod words;
 
 pub(crate) use delete::forget_requests;
 use phrase::{Line, Said, Summary};
@@ -475,6 +476,11 @@ fn request(record: &AccessRecord) -> Option<Row> {
                 fact
             })
             .collect(),
+        card_words: record.request.words().and_then(|words| {
+            // Only tool permission requests can be answered. Keep their filed
+            // reason rather than guessing who wrote the words from its spelling.
+            Some(json!({"reason": words.get("reason")?}))
+        }),
         ..bare.clone()
     };
     Some(Row {

@@ -6,6 +6,9 @@ use serde_json::Value;
 #[path = "../../../tests/support/permission_english.rs"]
 pub(crate) mod permission_english;
 
+#[path = "words_english.rs"]
+pub mod words_english;
+
 fn text<'a>(values: &'a Value, member: &str) -> &'a str {
     values[member]
         .as_str()

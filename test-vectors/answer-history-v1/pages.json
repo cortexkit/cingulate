@@ -50,7 +50,110 @@
                 "kind": "grant",
                 "label": "Grant"
               },
-              "title": "Allow this access?"
+              "title": "Allow this access?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_not_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_secret",
+                          "module": "cingulate",
+                          "values": {
+                            "secret": "weather-key"
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Use this secret"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "api.weather.example/v1"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_fonso_only",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio",
+                            "Laptop"
+                          ],
+                          "total": 2
+                        }
+                      }
+                    }
+                  }
+                ],
+                "facts": [
+                  {
+                    "label": {
+                      "code": "can_send_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_permission",
+                  "module": "cingulate",
+                  "values": {
+                    "computers": 2,
+                    "holder": "fonso",
+                    "is": "secret",
+                    "place": "none",
+                    "places": {
+                      "names": [
+                        "api.weather.example/v1"
+                      ],
+                      "total": 1
+                    },
+                    "subject": {
+                      "id": "weather-key",
+                      "name": "weather-key"
+                    },
+                    "what": "sent_only_to",
+                    "who": "Cedar"
+                  }
+                }
+              }
             },
             {
               "answeredAtMs": 1800007200000,
@@ -246,7 +349,66 @@
                 "kind": "secret_use",
                 "label": "Vault access"
               },
-              "title": "Secret use approval"
+              "title": "Secret use approval",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_in_part",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "sent_to",
+                      "module": "cingulate",
+                      "values": {
+                        "places": {
+                          "names": [
+                            "api.weather.example/v1"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "how_long",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "for_a_day",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "refused": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "sent_to",
+                      "module": "cingulate",
+                      "values": {
+                        "places": {
+                          "names": [
+                            "api.seeds.example/v1"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_use_secrets",
+                  "module": "cingulate",
+                  "values": {
+                    "count": 2
+                  }
+                }
+              }
             },
             {
               "answeredAtMs": 1799917200000,
@@ -360,7 +522,42 @@
                 "kind": "sandbox_escape",
                 "label": "Shell command"
               },
-              "title": "Run one command outside the sandbox?"
+              "title": "Run one command outside the sandbox?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "command",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "what_for",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_run_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
             }
           ],
           "names": {

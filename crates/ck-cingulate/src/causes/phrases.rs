@@ -16,6 +16,14 @@ const LEAD: Value = name("lead");
 const COUNT: Value = Value::new("count", ValueType::Count);
 const FOLDER: Value = name("folder");
 const PATH: Value = name("path");
+const SECRET: Value = name("secret");
+const PLACES: Value = Value::new("places", ValueType::Names);
+const ACTION_NAMES: Value = Value::new("what", ValueType::Names);
+const MODULE: Value = Value::thing("module", "module");
+const COMPUTER: Value = Value::thing("computer", "computer");
+const COMPUTERS: Value = Value::new("computers", ValueType::Count);
+const SUBJECT: Value = Value::thing("subject", "subject");
+const RESOURCE: Value = Value::thing("resource", "resource");
 
 const LASTING: &str = "Allows it until the person takes it back.";
 const WHILE_WORKER: &str = "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.";
@@ -275,4 +283,150 @@ pub(super) const PHRASES: &[Phrase] = &[
         "title",
         "Title of the same card when a worker of a Fonso asks.",
     ),
+    Phrase::new("what_for", "label", "Beside the reason someone gave for asking, in their own words."),
+    Phrase::new("always_programs", "label", "Beside the programs allowed to run outside the sandbox in this project."),
+    Phrase::new("project", "label", "Beside the project's folder, where this permission counts."),
+    Phrase::new("also_in_worktrees", "label", "Beside the project's worktree folders, where this permission also counts."),
+    Phrase::new("setting", "label", "Beside a setting that a request would change."),
+    Phrase::new("settings_file", "label", "Beside a description of a settings file change."),
+    Phrase::new("back_to_version", "label", "Beside the saved settings version that this change would restore."),
+    Phrase::new("new_program", "label", "Beside the program that would be added to the vault."),
+    Phrase::new("how_long", "label", "Beside the duration of a permission."),
+    Phrase::new("computers", "label", "Beside the names of the computers where these permissions count."),
+    Phrase::new("history_run_outside_sandbox", "title", "The history of a request to run a command outside the sandbox."),
+    Phrase::new("history_use_secret", "title", "A request to use a saved secret. secret is its name; places are the destinations it may be sent to.")
+        .with_values(&[SECRET, PLACES]),
+    Phrase::new("history_sign_in_with", "title", "A request to sign in with a saved login. secret is its name; places are the sites to sign in to.")
+        .with_values(&[SECRET, PLACES]),
+    Phrase::new("history_use_secret_for_sudo", "title", "A request to use a saved password with sudo. secret is the saved password's name, not the password.")
+        .with_values(&[SECRET]),
+    Phrase::new("history_use_secret_for_ssh", "title", "A request to connect with SSH. secret is the saved key's name, user is the account on the other computer, and host is its address.")
+        .with_values(&[SECRET, name("user"), name("host")]),
+    Phrase::new("history_use_secrets", "title", "A request to use several saved secrets at once. count is how many.")
+        .with_values(&[COUNT]),
+    Phrase::new("history_install_package", "title", "A request to install a package. package is the package's name and version is its release number.")
+        .with_values(&[name("package"), name("version")]),
+    Phrase::new("history_install_automation", "title", "A request to install or update an automation. automation is the name shown on the request, including its version if supplied.")
+        .with_values(&[name("automation")]),
+    Phrase::new("history_let_program_use_vault", "title", "A request to add a new program to the vault. program is its name in the vault.")
+        .with_values(&[name("program")]),
+    Phrase::new("history_give_program_more_access", "title", "A request to let a program already in the vault see or read more. program is its name in the vault.")
+        .with_values(&[name("program")]),
+    Phrase::new("history_recovery_file", "title", "A request to make a recovery passkey file for a computer. computer is the computer whose vault can be recovered.")
+        .with_values(&[COMPUTER]),
+    Phrase::new("history_change_settings", "title", "A request to change settings. modules are the names of the installed modules whose settings are affected.")
+        .with_values(&[Value::new("modules", ValueType::Names)]),
+    Phrase::new("history_change_service_settings", "title", "A request to change settings of the CortexKit service itself, not settings of an installed module."),
+    Phrase::new("history_run_command", "title", "A request to run a command. command is the command as typed.")
+        .with_values(&[name("command")]),
+    Phrase::new("history_run_command_more", "title", "A request to run a command with several lines. command is its first line; end with an ellipsis to show there is more.")
+        .with_values(&[name("command")]),
+    Phrase::new("history_read_path", "title", "A request to read one file or folder. path is its full path.")
+        .with_values(&[PATH]),
+    Phrase::new("history_change_path", "title", "A request to change one file or folder. path is its full path.")
+        .with_values(&[PATH]),
+    Phrase::new("history_read_files_in", "title", "A request to read several files or folders in one folder. count is how many, and folder is the parent folder they share.")
+        .with_values(&[COUNT, FOLDER]),
+    Phrase::new("history_change_files_in", "title", "A request to change several files or folders in one folder. count is how many, and folder is the parent folder they share.")
+        .with_values(&[COUNT, FOLDER]),
+    Phrase::new("history_read_files", "title", "A request to read files or folders in different places. count is how many.")
+        .with_values(&[COUNT]),
+    Phrase::new("history_change_files", "title", "A request to change files or folders in different places. count is how many.")
+        .with_values(&[COUNT]),
+    Phrase::new("history_read_unnamed_file", "title", "A request to read a file when the request named no file."),
+    Phrase::new("history_change_unnamed_file", "title", "A request to change a file when the request named no file."),
+    Phrase::new("history_permission", "title", "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named lists one or two actions in named; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer; ssh_for names the account, host and port. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.")
+        .with_values(&[
+            SUBJECT, Value::choice("is", &["named", "secret"]), Value::choice("place", &["none", "in", "to", "on"]), RESOURCE.optional(),
+            Value::choice("what", &["nothing", "named", "read", "change", "send", "read_change", "read_send", "change_send", "all_three", "sent_only_to", "sign_in_to", "sudo_on", "ssh_for"]),
+            Value::new("named", ValueType::Names).optional(), PLACES.optional(), Value::thing("sudo_computer", "computer").optional(),
+            name("user").optional(), name("host").optional(), Value::new("port", ValueType::Count).optional(),
+            Value::choice("holder", &["fonso", "fonso_and_workers", "project", "automation", "package", "computer"]), name("who").optional(), COMPUTERS, COMPUTER.optional(),
+        ]),
+    Phrase::new("history_permissions", "title", "Several permissions. count is how many permissions. fonsos and automations count the distinct Fonsos and automations they are for, where those are the only holders. computers counts where they apply; computer names the single computer when the count is one.")
+        .with_values(&[COUNT, Value::new("fonsos", ValueType::Count).optional(), Value::new("automations", ValueType::Count).optional(), COMPUTERS, COMPUTER.optional()]),
+    Phrase::new("history_deleted", "title", "The history's own record that the person deleted the history on this computer."),
+    Phrase::new("once", "value", "How long the approval lasts: for one use."),
+    Phrase::new("for_an_hour", "value", "How long the approval lasts: one hour."),
+    Phrase::new("for_a_day", "value", "How long the approval lasts: one day."),
+    Phrase::new("until_revoked", "value", "How long the approval lasts: until the person takes it back."),
+    Phrase::new("sent_to", "value", "The secret may be sent to these destinations only. places lists the destinations as hostnames, rules or site origins.")
+        .with_values(&[PLACES]),
+    Phrase::new("sign_in_with_this_login", "value", "A saved login may be used to sign in, rather than to read its secret."),
+    Phrase::new("used_by_sudo_on", "value", "A password may be used with sudo on computer, the named computer where the command runs.")
+        .with_values(&[COMPUTER]),
+    Phrase::new("used_by_ssh_for", "value", "A key may be used to connect with SSH. user is the account, host is the address and port is the numeric network port.")
+        .with_values(&[name("user"), name("host"), Value::new("port", ValueType::Count)]),
+    Phrase::new("may_read_entry", "value", "The program may read one saved entry. entry is its name in the vault.")
+        .with_values(&[name("entry")]),
+    Phrase::new("may_read_category", "value", "The program may read all saved entries in category, the name of a vault category.")
+        .with_values(&[name("category")]),
+    Phrase::new("may_see_entry", "value", "The program may see that the saved entry exists but not read it. entry is its name in the vault.")
+        .with_values(&[name("entry")]),
+    Phrase::new("may_see_category", "value", "The program may list the entries in category, the name of a vault category, but not read them.")
+        .with_values(&[name("category")]),
+    Phrase::new("safety_level", "value", "The setting that decides which restrictions apply when a Fonso runs a command."),
+    Phrase::new("all_settings", "value", "A change that replaces all settings of module, the installed module whose settings could not be read.")
+        .with_values(&[MODULE]),
+    Phrase::new("setting_name", "value", "One changed setting. module is the installed module, setting is the setting's display name or path, and project is present if this is a project-specific setting.")
+        .with_values(&[MODULE, name("setting"), name("project").optional()]),
+    Phrase::new("module_declares", "value", "A change to what a module declares. If supplied, module is the affected installed module.")
+        .with_values(&[MODULE.optional()]),
+    Phrase::new("service_settings", "value", "A change to the CortexKit service's settings. If supplied, module is the installed module named beside it.")
+        .with_values(&[MODULE.optional()]),
+    Phrase::new("reviewed_program", "value", "A change to the program that was reviewed. If supplied, module is the installed module it belongs to.")
+        .with_values(&[MODULE.optional()]),
+    Phrase::new("settings_file_only", "value", "A change to the settings file but not to a setting. If supplied, module is the affected installed module.")
+        .with_values(&[MODULE.optional()]),
+    Phrase::new("program_changed", "value", "The program that module, an installed module, runs has changed. No individual program name was given.")
+        .with_values(&[MODULE]),
+    Phrase::new("program", "value", "The program that module, an installed module, will run. program is as named in its launch settings.")
+        .with_values(&[MODULE, name("program")]),
+    Phrase::new("settings_file_changes", "value", "The request changes a settings file. file is its name and folder is the folder containing it.")
+        .with_values(&[name("file"), FOLDER]),
+    Phrase::new("settings_file_accepted", "value", "The request adopts a settings file without changing it. file is its name and folder is the folder containing it.")
+        .with_values(&[name("file"), FOLDER]),
+    Phrase::new("settings_file_deletion_accepted", "value", "The request accepts that a settings file was deleted. file is its name and folder is where it was kept.")
+        .with_values(&[name("file"), FOLDER]),
+    Phrase::new("holder_computer", "label", "The permission is held by this computer rather than by a particular Fonso or automation."),
+    Phrase::new("holder_project", "label", "The permission is held by project, the project's folder. Show its name here.")
+        .with_values(&[name("project")]),
+    Phrase::new("holder_automation", "label", "The permission is held by automation, the name of an automation. Show its name here.")
+        .with_values(&[name("automation")]),
+    Phrase::new("holder_package", "label", "The permission is held by package, the name of the installed package. Show its name here.")
+        .with_values(&[name("package")]),
+    Phrase::new("named_in", "value", "subject is an ability or account; resource is where it may be used, such as a repository or folder.")
+        .with_values(&[SUBJECT, RESOURCE]),
+    Phrase::new("named_to", "value", "subject is an ability for sending messages; resource is the recipient or destination it is allowed to send to.")
+        .with_values(&[SUBJECT, RESOURCE]),
+    Phrase::new("named_on", "value", "subject is an ability; resource is the website on which it may be used.")
+        .with_values(&[SUBJECT, RESOURCE]),
+    Phrase::new("named_secret", "value", "The subject of a permission that uses a saved secret. secret is its name, not the secret itself.")
+        .with_values(&[SECRET]),
+    Phrase::new("can_read", "value", "The permission allows reading. what lists the names of the permitted read actions or action groups.")
+        .with_values(&[ACTION_NAMES]),
+    Phrase::new("can_change", "value", "The permission allows changes. what lists the names of the permitted change actions or action groups.")
+        .with_values(&[ACTION_NAMES]),
+    Phrase::new("can_send", "value", "The permission allows sending. what lists the names of the permitted send actions or action groups.")
+        .with_values(&[ACTION_NAMES]),
+    Phrase::new("can_read_label", "label", "Beside the names of the read actions or action groups a permission allows."),
+    Phrase::new("can_change_label", "label", "Beside the names of the change actions or action groups a permission allows."),
+    Phrase::new("can_send_label", "label", "Beside the names of the send actions or action groups a permission allows."),
+    Phrase::new("automation_version", "value", "The permission applies only to version, the automation's numeric version, on computer, the named computer where it is installed.")
+        .with_values(&[Value::new("version", ValueType::Count), COMPUTER]),
+    Phrase::new("computer_names", "value", "computers is the list of computer names where the permissions count. There are no other words in the value.")
+        .with_values(&[Value::new("computers", ValueType::Names)]),
+    Phrase::new("covers_workers", "value", "The permission applies to the Fonso and all of its workers."),
+    Phrase::new("covers_fonso_only", "value", "The permission applies to the Fonso alone and excludes its workers."),
+    Phrase::new("answer_not_allowed", "value", "The finished answer did not allow the request."),
+    Phrase::new("answer_in_part", "value", "The finished answer allowed some but not all of what was requested."),
+    Phrase::new("answer_once", "value", "The finished answer allowed one use."),
+    Phrase::new("answer_for_an_hour", "value", "The finished answer allowed it for one hour."),
+    Phrase::new("answer_for_a_day", "value", "The finished answer allowed it for one day."),
+    Phrase::new("answer_for_this_run", "value", "The finished answer allowed the remaining steps of this one run."),
+    Phrase::new("answer_for_this_task", "value", "The finished answer allowed it for this task only."),
+    Phrase::new("answer_for_this_worker", "value", "The finished answer allowed it until this worker ends."),
+    Phrase::new("answer_always", "value", "The finished answer allowed it until someone takes the permission back."),
+    Phrase::new("answer_allowed", "value", "The finished answer allowed the request. This does not say how long."),
+    Phrase::new("answer_deleted", "value", "The finished answer deleted the approval history."),
 ];

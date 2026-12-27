@@ -66,17 +66,32 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
     setup.describe(&description);
     drop(open(&setup.live));
     entry(&setup.live, "already-here", "{}");
+    let other = "abcdef0123456789abcdef0123456789";
     entry(
         &setup.source,
         "saved",
-        &json!({"v":1,"kind":"grant","summary":format!("Allowed on {token}"),
-        "prompt":format!("The person typed {token}"), "details":[{"label":"On", "value":token}],
-        "choice":{"id":"allow"},"answered_by":{"kind":"person","surface":"operator_app"},
-        "said":{"summary":{"c":"permissions","v":{"count":2,"computers":[{"id":machine},{"id":"other"}]}},
-                "details":[{"l":{"c":"holder_fonso","v":{"fonso":{"id":machine}}},
-                   "p":[{"c":"automation_version","v":{"version":3,"computer":{"id":machine}}}]}]}})
+        &json!({"v":1,"kind":"grant","summary":format!("Notes in {token}. For the automation garden, on {token}."),
+        "prompt":format!("The person typed {token}"), "details":[
+            {"label":"garden", "value":format!("Notes in {token} · Version 3 on {token}")},
+            {"label":"Computers", "value":token},
+        ],
+        "choice":{"id":"allow","effect":"grant"},"answered_by":{"kind":"person","surface":"operator_app"},
+        "said":{"summary":{"c":"one_permission"},
+                "details":[{"l":{"c":"holder_automation","v":{"automation":"garden"}},
+                   "p":[{"c":"subject","v":{"kind":"ability","subject":{"id":"notes","name":"Notes"},"place":"in","resource":{"id":"orchard","name":token}}},
+                        {"c":"automation_version","v":{"version":3,"computer":{"id":machine}}}]},
+                   {"l":{"c":"computers"},"p":[{"c":"computers","v":{"computers":[{"id":machine}]}}]}]}})
         .to_string(),
     );
+    entry(&setup.source, "saved-many", &json!({"v":1,"kind":"grant",
+        "summary":"2 permissions, on 2 computers.","details":[
+            {"label":format!("{{agent:{machine}}}"),"value":"Notes"},
+            {"label":"Computers","value":format!("{token}, {{computer:{other}}}")},
+        ],"choice":{"id":"allow"},"answered_by":{"kind":"person"},
+        "said":{"summary":{"c":"permissions","v":{"count":2,"computers":[{"id":machine},{"id":other}]}},"details":[
+            {"l":{"c":"holder_fonso","v":{"fonso":{"id":machine}}},"p":[{"c":"subject","v":{"kind":"ability","subject":{"id":"notes","name":"Notes"}}}]},
+            {"l":{"c":"computers"},"p":[{"c":"computers","v":{"computers":[{"id":machine},{"id":other}]}}]},
+        ]}}).to_string());
     entry(&setup.source, "removed", &json!({"v":1,"kind":"permission_removed","summary":"Removed a permission",
         "details":[{"label":"Permission", "value":"This computer"},{"label":"Removed on", "value":"This computer"},
             {"label":"Revoked on", "value":"This computer"}],
@@ -109,7 +124,7 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
         [],
     ).unwrap();
     let placed = setup.place(0).pop().unwrap();
-    assert_eq!(placed["comes_back"], json!([{"what":"answers","count":2}]));
+    assert_eq!(placed["comes_back"], json!([{"what":"answers","count":3}]));
     let live = open(&setup.live);
     assert!(live.grant_revokes_due(i64::MAX).unwrap().is_empty());
     assert_eq!(live.went_back_state().unwrap().mark, None);
@@ -127,13 +142,13 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
             .unwrap();
         serde_json::from_str(&raw).unwrap()
     };
-    let said = stored("saved")["said"].clone();
+    let said = stored("saved-many")["said"].clone();
     assert_eq!(
         said["summary"]["v"]["computers"],
-        json!([{"id":machine,"name":"Study"},{"id":"other"}])
+        json!([{"id":machine,"name":"Study"},{"id":other}])
     );
     assert_eq!(
-        said["details"][0]["p"][0]["v"]["computer"],
+        stored("saved")["said"]["details"][0]["p"][1]["v"]["computer"],
         json!({"id":machine,"name":"Study"})
     );
     assert_eq!(said["details"][0]["l"]["v"]["fonso"], json!({"id":machine}));
@@ -156,15 +171,29 @@ async fn restored_history_uses_the_old_computer_only_in_composed_fields() {
     let handler = handler(&setup).await;
     let reply = app(&handler, "consent.history", json!({})).await;
     let entries = reply["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 3);
+    assert_eq!(entries.len(), 4);
     assert!(entries.iter().all(|entry| entry.get("said").is_none()));
-    assert_eq!(entries[0]["kind"], "permission_removed");
-    assert_eq!(entries[0]["details"][0]["value"], "This computer");
-    assert_eq!(entries[0]["details"][1]["value"], "Study");
-    assert_eq!(entries[0]["details"][2]["value"], "Study");
-    let granted = &entries[1];
-    assert_eq!(granted["summary"], "Allowed on Study");
-    assert_eq!(granted["details"][0]["value"], "Study");
+    let removed = entries
+        .iter()
+        .find(|entry| entry["kind"] == "permission_removed")
+        .unwrap();
+    assert_eq!(removed["details"][0]["value"], "This computer");
+    assert_eq!(removed["details"][1]["value"], "Study");
+    assert_eq!(removed["details"][2]["value"], "Study");
+    let granted = entries.iter().find(|entry| entry["id"] == "saved").unwrap();
+    assert_eq!(
+        granted["summary"],
+        format!("Notes in {token}. For the automation garden, on Study.")
+    );
+    assert_eq!(
+        granted["details"][0]["value"],
+        format!("Notes in {token} · Version 3 on Study")
+    );
+    assert_eq!(granted["details"][1]["value"], "Study");
+    assert_eq!(
+        granted["words"]["summary"]["values"]["computer"]["name"],
+        "Study"
+    );
     assert_eq!(granted["prompt"], format!("The person typed {token}"));
     assert_eq!(granted["answeredBy"]["deviceName"], "Study");
     assert_eq!(granted["answeredBy"]["deviceKind"], "computer");

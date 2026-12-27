@@ -40,6 +40,7 @@ pub(super) fn retained(
 }
 
 fn project(record: &ElicitationRecord, mut card: Value, words: &Value) -> Option<Value> {
+    let mut picked_words = Vec::new();
     if let (Some(picks), Some(selections)) = (&record.request.card_picks, &record.selections) {
         let sections: Vec<_> = picks["sections"]
             .as_array()
@@ -52,7 +53,13 @@ fn project(record: &ElicitationRecord, mut card: Value, words: &Value) -> Option
                     .as_array()?
                     .iter()
                     .filter(|row| selected.contains(&row["id"]))
-                    .map(|row| json!({"id": row["id"], "label": row["label"]}))
+                    .map(|row| {
+                        let label = row["id"]
+                            .as_str()
+                            .and_then(|id| words["picks"][key]["rows"][id].get("label"));
+                        picked_words.push(label.cloned().unwrap_or(Value::Null));
+                        json!({"id": row["id"], "label": row["label"]})
+                    })
                     .collect();
                 (!rows.is_empty()).then(|| json!({"key": key, "options": rows}))
             })
@@ -62,5 +69,9 @@ fn project(record: &ElicitationRecord, mut card: Value, words: &Value) -> Option
         }
     }
     words::project(&mut card, words, |_| record.took_local_label());
-    card.get_mut("words").map(Value::take)
+    let mut words = card.get_mut("words").map(Value::take)?;
+    if !picked_words.is_empty() {
+        words["history_picked"] = json!(picked_words);
+    }
+    Some(words)
 }

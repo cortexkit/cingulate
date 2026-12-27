@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
 
-use super::{line, read::composed};
+use super::{agent, line, read::composed, words, HistoryNames};
 use crate::Result;
 
 pub(crate) struct OldComputer<'a> {
@@ -124,12 +124,39 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
             named = true;
         }
     }
-    let token = format!("{{computer:{}}}", computer.id);
-    composed(entry, |text| {
-        if text.contains(&token) {
-            *text = text.replace(&token, computer.name);
-        }
-    });
+    if let Some(said) = entry.get("said").cloned().filter(Value::is_object) {
+        let (mut agents, mut computers) = Default::default();
+        words::collect_named(&said, &mut agents, &mut computers);
+        let names = HistoryNames {
+            agents: agents
+                .into_iter()
+                .map(|id| {
+                    let name = agent(&id);
+                    (id, name)
+                })
+                .collect(),
+            computers: computers
+                .into_iter()
+                .map(|id| {
+                    let name = if id == computer.id {
+                        computer.name.to_owned()
+                    } else {
+                        super::computer(&id)
+                    };
+                    (id, name)
+                })
+                .collect(),
+            ..HistoryNames::default()
+        };
+        words::resolve(entry, &said, &names);
+    } else {
+        let token = format!("{{computer:{}}}", computer.id);
+        composed(entry, |text| {
+            if text.contains(&token) {
+                *text = text.replace(&token, computer.name);
+            }
+        });
+    }
     if entry.get("kind").and_then(Value::as_str) == Some("permission_removed") {
         if let Some(Value::Array(details)) = entry.get_mut("details") {
             for detail in details {
@@ -171,7 +198,7 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
 
 fn name_computers(value: &mut Value, computer: &OldComputer<'_>) {
     let name = |thing: &mut Value| {
-        if thing["id"] == computer.id {
+        if thing["id"] == computer.id && thing.get("name").is_none() {
             thing["name"] = json!(line(computer.name));
         }
     };
@@ -215,6 +242,32 @@ mod tests {
         assert_eq!(
             entry["said"]["summary"]["v"]["computer"]["name"],
             "Restored name"
+        );
+    }
+
+    #[test]
+    fn a_restore_renames_only_the_typed_slots_in_a_modern_row() {
+        let computer = OldComputer {
+            id: "10000000000000000000000000000000",
+            device: "sample-device".into(),
+            name: "Study",
+        };
+        let token = super::super::computer(computer.id);
+        let mut entry = json!({
+            "kind":"grant", "details":[{"label":"garden","value":format!("Notes in {token} · Version 2 on {token}")}],
+            "said":{"details":[{"p":[
+                {"c":"subject","v":{"kind":"ability","subject":{"id":"notes","name":"Notes"},"place":"in","resource":{"id":"orchard","name":token}}},
+                {"c":"automation_version","v":{"version":2,"computer":{"id":computer.id}}}
+            ]}]}
+        }).as_object().unwrap().clone();
+        translate(&mut entry, &computer);
+        assert_eq!(
+            entry["details"][0]["value"],
+            format!("Notes in {token} · Version 2 on Study")
+        );
+        assert_eq!(
+            entry["said"]["details"][0]["p"][1]["v"]["computer"]["name"],
+            "Study"
         );
     }
 }

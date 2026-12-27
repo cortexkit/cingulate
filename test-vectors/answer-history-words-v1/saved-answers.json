@@ -1,0 +1,1511 @@
+{
+  "case": "saved-answers",
+  "steps": [
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799827200015,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Secret orchard · Can send: Use this secret · Sent only to example.com · Covers only this Fonso, not its workers"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio"
+                }
+              ],
+              "id": "el_orchard_15",
+              "kind": "grant",
+              "summary": "Secret orchard, sent only to example.com. For Cedar, on Studio.",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_secret",
+                          "module": "cingulate",
+                          "values": {
+                            "secret": "orchard"
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Use this secret"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "example.com"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_fonso_only",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_permission",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    },
+                    "computers": 1,
+                    "holder": "fonso",
+                    "is": "secret",
+                    "place": "none",
+                    "places": {
+                      "names": [
+                        "example.com"
+                      ],
+                      "total": 1
+                    },
+                    "subject": {
+                      "id": "orchard",
+                      "name": "orchard"
+                    },
+                    "what": "sent_only_to",
+                    "who": "Cedar"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200014,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "Cedar",
+                  "value": "Notes in orchard · Can read: Read notes · Covers the Fonso and all its workers"
+                },
+                {
+                  "label": "orchard",
+                  "value": "Notes on example.com · Can change: Change notes"
+                },
+                {
+                  "label": "garden",
+                  "value": "Notes to cedar@example.com · Can send: Send notes · Version 2 on Studio"
+                },
+                {
+                  "label": "toolbox",
+                  "value": "Notes in orchard · Can read: Read notes"
+                },
+                {
+                  "label": "This computer",
+                  "value": "Notes in orchard · Can change: Change notes"
+                },
+                {
+                  "label": "Computers",
+                  "value": "Studio"
+                }
+              ],
+              "facts": [
+                {
+                  "label": "Can read",
+                  "value": "Read notes"
+                },
+                {
+                  "label": "Can change",
+                  "value": "Change notes"
+                },
+                {
+                  "label": "Can send",
+                  "value": "Send notes"
+                }
+              ],
+              "id": "el_orchard_14",
+              "kind": "grant",
+              "summary": "5 permissions, on Studio.",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_in",
+                          "module": "cingulate",
+                          "values": {
+                            "resource": {
+                              "id": "orchard",
+                              "name": "orchard"
+                            },
+                            "subject": {
+                              "id": "notes",
+                              "name": "Notes"
+                            }
+                          }
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read notes"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "covers_workers",
+                          "module": "cingulate"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "holder_project",
+                      "module": "cingulate",
+                      "values": {
+                        "project": "orchard"
+                      }
+                    },
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_on",
+                          "module": "cingulate",
+                          "values": {
+                            "resource": {
+                              "id": "example.com",
+                              "name": "example.com"
+                            },
+                            "subject": {
+                              "id": "notes",
+                              "name": "Notes"
+                            }
+                          }
+                        },
+                        {
+                          "code": "can_change",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Change notes"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "holder_automation",
+                      "module": "cingulate",
+                      "values": {
+                        "automation": "garden"
+                      }
+                    },
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_to",
+                          "module": "cingulate",
+                          "values": {
+                            "resource": {
+                              "id": "cedar@example.com",
+                              "name": "cedar@example.com"
+                            },
+                            "subject": {
+                              "id": "notes",
+                              "name": "Notes"
+                            }
+                          }
+                        },
+                        {
+                          "code": "can_send",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Send notes"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        },
+                        {
+                          "code": "automation_version",
+                          "module": "cingulate",
+                          "values": {
+                            "computer": {
+                              "id": "10000000000000000000000000000000",
+                              "name": "Studio"
+                            },
+                            "version": 2
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "holder_package",
+                      "module": "cingulate",
+                      "values": {
+                        "package": "toolbox"
+                      }
+                    },
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_in",
+                          "module": "cingulate",
+                          "values": {
+                            "resource": {
+                              "id": "orchard",
+                              "name": "orchard"
+                            },
+                            "subject": {
+                              "id": "notes",
+                              "name": "Notes"
+                            }
+                          }
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read notes"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "holder_computer",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "named_in",
+                          "module": "cingulate",
+                          "values": {
+                            "resource": {
+                              "id": "orchard",
+                              "name": "orchard"
+                            },
+                            "subject": {
+                              "id": "notes",
+                              "name": "Notes"
+                            }
+                          }
+                        },
+                        {
+                          "code": "can_change",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Change notes"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "facts": [
+                  {
+                    "label": {
+                      "code": "can_read_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "can_change_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "can_send_label",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_permissions",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    },
+                    "computers": 1,
+                    "count": 5
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200013,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "Setting",
+                  "value": "the CortexKit service"
+                }
+              ],
+              "id": "el_orchard_13",
+              "kind": "config_plan",
+              "summary": "Change settings of the CortexKit service",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "service_settings",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_change_service_settings",
+                  "module": "cingulate"
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200012,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "Setting",
+                  "value": "Safety level"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: all settings"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: what the module declares"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: the reviewed program"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: settings file changed; no setting changed"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: its program changed"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: Interval (project orchard)"
+                },
+                {
+                  "label": "Setting",
+                  "value": "Orchard: program /orchard/bin/water"
+                },
+                {
+                  "label": "Goes back to version",
+                  "value": "12"
+                },
+                {
+                  "label": "Settings file",
+                  "value": "Changes settings.json in /orchard"
+                },
+                {
+                  "label": "Settings file",
+                  "value": "Accepts settings.json in /orchard as it is now"
+                },
+                {
+                  "label": "Settings file",
+                  "value": "Accepts that settings.json in /orchard was deleted"
+                }
+              ],
+              "id": "el_orchard_12",
+              "kind": "config_plan",
+              "summary": "Change settings of Orchard",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "safety_level",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "all_settings",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_declares",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "reviewed_program",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "settings_file_only",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "program_changed",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "setting_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        },
+                        "project": "orchard",
+                        "setting": "Interval"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "setting",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "program",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard",
+                          "name": "Orchard"
+                        },
+                        "program": "/orchard/bin/water"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "back_to_version",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "settings_file",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "settings_file_changes",
+                      "module": "cingulate",
+                      "values": {
+                        "file": "settings.json",
+                        "folder": "/orchard"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "settings_file",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "settings_file_accepted",
+                      "module": "cingulate",
+                      "values": {
+                        "file": "settings.json",
+                        "folder": "/orchard"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "settings_file",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "settings_file_deletion_accepted",
+                      "module": "cingulate",
+                      "values": {
+                        "file": "settings.json",
+                        "folder": "/orchard"
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_change_settings",
+                  "module": "cingulate",
+                  "values": {
+                    "modules": {
+                      "names": [
+                        "Orchard"
+                      ],
+                      "total": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200011,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed in part",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "orchard",
+                  "value": "Sent only to example.com"
+                }
+              ],
+              "id": "el_orchard_11",
+              "kind": "secret_use",
+              "refused": [
+                {
+                  "label": "garden",
+                  "value": "Sent only to garden.example.com"
+                }
+              ],
+              "summary": "Use 2 saved secrets",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_in_part",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "sent_to",
+                      "module": "cingulate",
+                      "values": {
+                        "places": {
+                          "names": [
+                            "example.com"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "refused": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "sent_to",
+                      "module": "cingulate",
+                      "values": {
+                        "places": {
+                          "names": [
+                            "garden.example.com"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_use_secrets",
+                  "module": "cingulate",
+                  "values": {
+                    "count": 2
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200010,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Always allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "orchard",
+                  "value": "Used by SSH for cedar@example.com:22"
+                },
+                {
+                  "label": "How long",
+                  "value": "Until you revoke it"
+                }
+              ],
+              "id": "el_orchard_10",
+              "kind": "secret_use",
+              "summary": "Use \"orchard\" for SSH to cedar@example.com",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_always",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "used_by_ssh_for",
+                      "module": "cingulate",
+                      "values": {
+                        "host": "example.com",
+                        "port": 22,
+                        "user": "cedar"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "how_long",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "until_revoked",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_use_secret_for_ssh",
+                  "module": "cingulate",
+                  "values": {
+                    "host": "example.com",
+                    "secret": "orchard",
+                    "user": "cedar"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200009,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed for a day",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "orchard",
+                  "value": "Used by sudo on Studio"
+                },
+                {
+                  "label": "How long",
+                  "value": "For a day"
+                }
+              ],
+              "id": "el_orchard_9",
+              "kind": "secret_use",
+              "summary": "Use \"orchard\" for sudo",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_for_a_day",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "used_by_sudo_on",
+                      "module": "cingulate",
+                      "values": {
+                        "computer": {
+                          "id": "10000000000000000000000000000000",
+                          "name": "Studio"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "how_long",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "for_a_day",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_use_secret_for_sudo",
+                  "module": "cingulate",
+                  "values": {
+                    "secret": "orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200008,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed for an hour",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "orchard",
+                  "value": "Sign in with this login · Sent only to https://example.com"
+                },
+                {
+                  "label": "How long",
+                  "value": "For an hour"
+                }
+              ],
+              "id": "el_orchard_8",
+              "kind": "secret_use",
+              "summary": "Sign in to example.com with \"orchard\"",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_for_an_hour",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "code": "sign_in_with_this_login",
+                          "module": "cingulate"
+                        },
+                        {
+                          "code": "sent_to",
+                          "module": "cingulate",
+                          "values": {
+                            "places": {
+                              "names": [
+                                "https://example.com"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "how_long",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "for_an_hour",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_sign_in_with",
+                  "module": "cingulate",
+                  "values": {
+                    "places": {
+                      "names": [
+                        "example.com"
+                      ],
+                      "total": 1
+                    },
+                    "secret": "orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200007,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "orchard",
+                  "value": "Sent only to example.com"
+                },
+                {
+                  "label": "How long",
+                  "value": "Once"
+                }
+              ],
+              "id": "el_orchard_7",
+              "kind": "secret_use",
+              "summary": "Use \"orchard\" for example.com",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "sent_to",
+                      "module": "cingulate",
+                      "values": {
+                        "places": {
+                          "names": [
+                            "example.com"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "how_long",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "once",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_use_secret",
+                  "module": "cingulate",
+                  "values": {
+                    "places": {
+                      "names": [
+                        "example.com"
+                      ],
+                      "total": 1
+                    },
+                    "secret": "orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200006,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              },
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "/orchard"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Choose Orchard in Settings."
+                }
+              ],
+              "id": "el_orchard_6",
+              "kind": "macos_permission",
+              "prompt": "Garden needs macOS permission to access /orchard",
+              "summary": "Let Garden access /orchard",
+              "title": "macOS permission"
+            },
+            {
+              "answeredAtMs": 1799827200005,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "id": "el_orchard_5",
+              "kind": "vault_recovery_passkey",
+              "summary": "Make a recovery passkey file for Studio",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "code": "history_recovery_file",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200004,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Not allowed",
+                "effect": "decline",
+                "id": "decline",
+                "label": "Don't allow"
+              },
+              "details": [
+                {
+                  "label": "orchard",
+                  "value": "read garden"
+                }
+              ],
+              "id": "el_orchard_4",
+              "kind": "vault_access",
+              "summary": "Give orchard more access to the vault",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_not_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "may_read_entry",
+                      "module": "cingulate",
+                      "values": {
+                        "entry": "garden"
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_give_program_more_access",
+                  "module": "cingulate",
+                  "values": {
+                    "program": "orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200003,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "details": [
+                {
+                  "label": "New program",
+                  "value": "orchard (Orchard)"
+                },
+                {
+                  "label": "orchard",
+                  "value": "read garden"
+                },
+                {
+                  "label": "orchard",
+                  "value": "read every entry of inventory"
+                },
+                {
+                  "label": "orchard",
+                  "value": "see that garden exists"
+                },
+                {
+                  "label": "orchard",
+                  "value": "see every entry of inventory"
+                }
+              ],
+              "id": "el_orchard_3",
+              "kind": "vault_access",
+              "summary": "Let the new program orchard use the vault",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "new_program",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "may_read_entry",
+                      "module": "cingulate",
+                      "values": {
+                        "entry": "garden"
+                      }
+                    }
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "may_read_category",
+                      "module": "cingulate",
+                      "values": {
+                        "category": "inventory"
+                      }
+                    }
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "may_see_entry",
+                      "module": "cingulate",
+                      "values": {
+                        "entry": "garden"
+                      }
+                    }
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "code": "may_see_category",
+                      "module": "cingulate",
+                      "values": {
+                        "category": "inventory"
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_let_program_use_vault",
+                  "module": "cingulate",
+                  "values": {
+                    "program": "orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200002,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "id": "el_orchard_2",
+              "kind": "flow_install",
+              "summary": "Install the automation \"garden v2\"",
+              "title": "Install Garden?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "code": "history_install_automation",
+                  "module": "cingulate",
+                  "values": {
+                    "automation": "garden v2"
+                  }
+                },
+                "title": "as_written"
+              }
+            },
+            {
+              "answeredAtMs": 1799827200001,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "id": "el_orchard_1",
+              "kind": "package",
+              "summary": "Install orchard v2",
+              "title": "Install Orchard?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "code": "history_install_package",
+                  "module": "cingulate",
+                  "values": {
+                    "package": "orchard",
+                    "version": "2"
+                  }
+                },
+                "title": "as_written"
+              }
+            },
+            {
+              "answeredAtMs": 1799827200000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Always allowed",
+                "effect": "grant",
+                "id": "always_programs",
+                "label": "Always let these programs run outside the sandbox",
+                "standing": true
+              },
+              "details": [
+                {
+                  "label": "Command",
+                  "value": "printf 'Orchard\\n'"
+                },
+                {
+                  "label": "Folder",
+                  "value": "/orchard"
+                },
+                {
+                  "label": "What for",
+                  "value": "Show the inventory."
+                },
+                {
+                  "label": "Always allowed programs",
+                  "value": "/orchard/bin/inventory"
+                },
+                {
+                  "label": "Project",
+                  "value": "/orchard"
+                },
+                {
+                  "label": "Also in its worktrees",
+                  "value": "/orchard-spring"
+                }
+              ],
+              "id": "el_orchard_0",
+              "kind": "sandbox_escape",
+              "summary": "Run a command outside the sandbox",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_always",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "command",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "what_for",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "always_programs",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "project",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "also_in_worktrees",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_run_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "names": {},
+          "servedAtMs": 1799827200000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "saved answers"
+    }
+  ]
+}

@@ -52,7 +52,19 @@
               },
               "id": "hd_1800028800000_12",
               "kind": "history_deleted",
-              "summary": "History deleted"
+              "summary": "History deleted",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_deleted",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "code": "history_deleted",
+                  "module": "cingulate"
+                }
+              }
             }
           ],
           "names": {},

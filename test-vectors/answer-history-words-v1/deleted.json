@@ -1,0 +1,69 @@
+{
+  "case": "deletion",
+  "steps": [
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "result": {
+          "deleted": 0
+        }
+      },
+      "request": {
+        "method": "consent.history_delete",
+        "params": {
+          "userPresence": "verified"
+        }
+      },
+      "route": "phone",
+      "story": "delete the history"
+    },
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799827200000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person",
+                "verified": true
+              },
+              "choice": {
+                "answer": "Deleted",
+                "effect": "delete",
+                "id": "delete",
+                "label": "Deleted"
+              },
+              "id": "hd_1799827200000_1",
+              "kind": "history_deleted",
+              "summary": "History deleted",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_deleted",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "code": "history_deleted",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "names": {},
+          "servedAtMs": 1799827200000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "after deletion"
+    }
+  ]
+}

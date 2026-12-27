@@ -670,8 +670,8 @@ the same list. An app uses it when `capabilities.provides` contains `answer-hist
 paired phone. Every other route is refused with `elicitation_operator_required`.
 
 From 0.89.0, new history entries also keep the facts behind the English words that
-Approvals writes, so apps can translate them in the future. Approvals doesn't send
-these facts to apps yet. Entries that are too large keep only the English text.
+Approvals writes. Approvals now uses those facts to serve `words` when it can
+describe the whole entry, without changing the saved entry.
 
 ```
 consent.history {limit?: 1..100, before?: "<cursor>",
@@ -681,7 +681,7 @@ consent.history {limit?: 1..100, before?: "<cursor>",
 
 - **Order:** by `answeredAtMs`, newest first. An app that shows several computers
   merges their entries by this time.
-- **Pages:** `limit` is 50 if left out. A page also ends at 256 KiB, but has at
+- **Pages:** `limit` is 50 if left out. A page also ends at 256 KiB, including `words`, but has at
   least one entry if there is an older one. Only `next_before` says that more
   follows; send it as `before` with the same filters. It stays valid after a
   restart, and when entries were deleted. Any other text is refused with
@@ -711,6 +711,44 @@ An entry has these members. One without a value is left out.
 | `picked` | The labels that were selected on a card with lists. |
 | `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". |
 | `shortened` | `true` when long texts were cut. |
+| `words` | The facts for showing the entry in the person's language, if the whole entry can be shown that way. |
+
+### The words of a history entry
+
+No additional feature is needed. Use the same text forms as on cards: a phrase,
+`"as_written"`, or a join (which can include `written` parts). Each phrase names
+its module, including phrases from the service that filed the card. Names in a
+phrase are the same ones as in the served English, looked up when the entry is
+read. A Fonso without a name is called by its id.
+
+Show the whole entry in the person's language, or show the whole English entry.
+When using `words`, show `summary` and `choice.answer`. `details`, `refused` and
+`facts` have one `{label, value}` for every corresponding English row, and
+`picked` has one text for every selected label in the same order. Only show
+`title`, `prompt` and `target.label` in that view if they have words. The English
+view still shows them. `choice.label` remains the button label as it was pressed;
+the word for the finished answer is `choice.answer`. Each text described by
+`words` gives exactly the English beside it when read in English.
+
+Entries stay in English if they predate 0.89.0, have shortened text or a value
+that cannot safely be shown in its form, or name an unknown computer. An entry
+also stays in English if its filer did not supply the needed words, including
+older tool permission requests that did not retain the words for the reason
+and older entries with several picks whose words cannot be matched to the labels.
+Removed permissions, lifted “Don't allow” rules and old macOS permission answers
+stay in English. macOS permission cards are now informational and have no answer.
+
+For example, the words beside `Use "orchard" for example.com` and `Allowed once`:
+
+```json
+{
+  "words": {
+    "summary": {"module":"cingulate", "code":"history_use_secret", "values":{"secret":"orchard", "places":{"names":["example.com"], "total":1}}},
+    "details": [{"label":"as_written", "value":{"module":"cingulate", "code":"sent_to", "values":{"places":{"names":["example.com"], "total":1}}}}],
+    "choice": {"answer":{"module":"cingulate", "code":"answer_once"}}
+  }
+}
+```
 
 `choice.answer` is the word for the row, the same in every app: "Not allowed",
 "Allowed in part", "Allowed once", "Allowed for an hour", "Allowed for a day",

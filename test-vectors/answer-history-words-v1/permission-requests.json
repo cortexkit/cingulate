@@ -1,0 +1,1070 @@
+{
+  "case": "permission-requests",
+  "steps": [
+    {
+      "clockMs": 1799874000000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799874000000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed for this task",
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Allow for this task",
+                "standing": true
+              },
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "example.com"
+                }
+              ],
+              "id": "el_13",
+              "kind": "consent",
+              "prompt": "Use the saved plan?",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Water the garden",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Water the garden",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_for_this_task",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": "as_written",
+                    "value": "as_written"
+                  }
+                ],
+                "prompt": "as_written",
+                "summary": "as_written",
+                "target": {
+                  "label": "as_written"
+                },
+                "title": "as_written"
+              }
+            },
+            {
+              "answeredAtMs": 1799870400000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed for this run",
+                "effect": "grant",
+                "id": "allow_run",
+                "label": "Allow the rest of this run"
+              },
+              "facts": [
+                {
+                  "label": "Site",
+                  "value": "example.com"
+                }
+              ],
+              "id": "el_12",
+              "kind": "consent",
+              "prompt": "Use the saved plan?",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Water the garden",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Water the garden",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_for_this_run",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": "as_written",
+                    "value": "as_written"
+                  }
+                ],
+                "prompt": "as_written",
+                "summary": "as_written",
+                "target": {
+                  "label": "as_written"
+                },
+                "title": "as_written"
+              }
+            },
+            {
+              "answeredAtMs": 1799866800000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed for this worker",
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Until this worker ends, allow reading everything under “Covers”",
+                "standing": true
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "/orchard/inventory"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Prepares the spring plan."
+                },
+                {
+                  "label": "Covers",
+                  "value": "Everything"
+                }
+              ],
+              "id": "acc_11",
+              "kind": "tool_permission",
+              "prompt": "One of Cedar's workers wants to read /orchard/inventory",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar",
+                "viaWorker": true,
+                "workerTitle": "Water the beds"
+              },
+              "summary": "Read /orchard/inventory",
+              "title": "Worker permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_for_this_worker",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "reads_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "everything",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_read_path",
+                  "module": "cingulate",
+                  "values": {
+                    "path": "/orchard/inventory"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799863200000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Runs a command"
+                },
+                {
+                  "label": "Folder",
+                  "value": "/orchard"
+                },
+                {
+                  "code": true,
+                  "label": "Command",
+                  "value": "printf 'Orchard\\n'\nprintf 'Garden\\n'"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                }
+              ],
+              "id": "acc_10",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to run: printf 'Orchard\\n'\nprintf 'Garden\\n'",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Run: printf 'Orchard\\n'…",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "runs_command",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "command",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_run_command_more",
+                  "module": "cingulate",
+                  "values": {
+                    "command": "printf 'Orchard\\n'"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799859600000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Runs a command"
+                },
+                {
+                  "label": "Folder",
+                  "value": "/orchard"
+                },
+                {
+                  "code": true,
+                  "label": "Command",
+                  "value": "printf 'Orchard\\n'"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                }
+              ],
+              "id": "acc_9",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to run: printf 'Orchard\\n'",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Run: printf 'Orchard\\n'",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "runs_command",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "command",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_run_command",
+                  "module": "cingulate",
+                  "values": {
+                    "command": "printf 'Orchard\\n'"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799856000000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                }
+              ],
+              "id": "acc_8",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to change a file, but didn't say which one. Only allow it if you expected this.",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Change a file",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "changes_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_change_unnamed_file",
+                  "module": "cingulate"
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799852400000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "C:\\orchard\\inventory\nD:\\garden\\plan"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/orchard"
+                }
+              ],
+              "id": "acc_7",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to change 2 files or folders: C:\\orchard\\inventory and D:\\garden\\plan",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Change 2 files",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "changes_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_change_files",
+                  "module": "cingulate",
+                  "values": {
+                    "count": 2
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799848800000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "/orchard/inventory\n/orchard/plan"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/orchard"
+                }
+              ],
+              "id": "acc_6",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to change 2 files or folders in /orchard",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Change 2 files under /orchard",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "changes_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_change_files_in",
+                  "module": "cingulate",
+                  "values": {
+                    "count": 2,
+                    "folder": "/orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799845200000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Changes files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "/orchard/inventory"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/orchard"
+                }
+              ],
+              "id": "acc_5",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to change /orchard/inventory",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Change /orchard/inventory",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "changes_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_change_path",
+                  "module": "cingulate",
+                  "values": {
+                    "path": "/orchard/inventory"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799841600000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                }
+              ],
+              "id": "acc_4",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to read a file, but didn't say which one. Only allow it if you expected this.",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Read a file",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "reads_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_read_unnamed_file",
+                  "module": "cingulate"
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799838000000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "C:\\orchard\\inventory\nD:\\garden\\plan"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/orchard"
+                }
+              ],
+              "id": "acc_3",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to read 2 files or folders: C:\\orchard\\inventory and D:\\garden\\plan",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Read 2 files",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "reads_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_read_files",
+                  "module": "cingulate",
+                  "values": {
+                    "count": 2
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799834400000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "/orchard/inventory\n/orchard/plan"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/orchard"
+                }
+              ],
+              "id": "acc_2",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to read 2 files or folders in /orchard",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Read 2 files under /orchard",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "reads_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_read_files_in",
+                  "module": "cingulate",
+                  "values": {
+                    "count": 2,
+                    "folder": "/orchard"
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799830800000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Action",
+                  "value": "Reads files"
+                },
+                {
+                  "label": "Files and folders",
+                  "value": "/orchard/inventory"
+                },
+                {
+                  "label": "Reason",
+                  "value": "Review {agent:agent-cedar} before the garden opens."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/orchard"
+                }
+              ],
+              "id": "acc_1",
+              "kind": "tool_permission",
+              "prompt": "A Fonso wants to read /orchard/inventory",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "agent-cedar"
+              },
+              "summary": "Read /orchard/inventory",
+              "title": "Fonso permission",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "action",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "reads_files",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "files_and_folders",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "reason",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "covers",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "summary": {
+                  "code": "history_read_path",
+                  "module": "cingulate",
+                  "values": {
+                    "path": "/orchard/inventory"
+                  }
+                }
+              }
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar"
+          },
+          "servedAtMs": 1799874000000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "permission requests"
+    }
+  ]
+}

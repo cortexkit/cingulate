@@ -241,7 +241,64 @@
               "kind": "config_plan",
               "label": "This computer's settings"
             },
-            "title": "Settings change approval"
+            "title": "Settings change approval",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_allowed",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "setting",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "setting_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "example-tools",
+                        "name": "example-tools"
+                      },
+                      "setting": "/show_labels"
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "setting",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "setting_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "example-tools",
+                        "name": "example-tools"
+                      },
+                      "project": "garden",
+                      "setting": "/wait"
+                    }
+                  }
+                }
+              ],
+              "summary": {
+                "code": "history_change_settings",
+                "module": "cingulate",
+                "values": {
+                  "modules": {
+                    "names": [
+                      "example-tools"
+                    ],
+                    "total": 1
+                  }
+                }
+              }
+            }
           }
         ],
         "names": {},

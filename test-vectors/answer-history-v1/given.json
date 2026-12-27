@@ -228,7 +228,78 @@
               ],
               "id": "given_1799827205000_6",
               "kind": "permission_given",
-              "summary": "Gmail: read. For Marble, on Studio."
+              "summary": "Gmail: read. For Marble, on Studio.",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_always",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "written": "Gmail"
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_permission",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    },
+                    "computers": 1,
+                    "holder": "fonso",
+                    "is": "named",
+                    "place": "none",
+                    "subject": {
+                      "id": "mail-1",
+                      "name": "Gmail"
+                    },
+                    "what": "read",
+                    "who": "Marble"
+                  }
+                }
+              }
             },
             {
               "about": [
@@ -315,7 +386,78 @@
               ],
               "id": "given_1799827202000_3",
               "kind": "permission_given",
-              "summary": "mail-1: read. For Marble, on Studio."
+              "summary": "mail-1: read. For Marble, on Studio.",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_always",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "written": "mail-1"
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_permission",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    },
+                    "computers": 1,
+                    "holder": "fonso",
+                    "is": "named",
+                    "place": "none",
+                    "subject": {
+                      "id": "mail-1",
+                      "name": "mail-1"
+                    },
+                    "what": "read",
+                    "who": "Marble"
+                  }
+                }
+              }
             },
             {
               "about": [
@@ -348,7 +490,94 @@
               ],
               "id": "given_1799827201000_2",
               "kind": "permission_given",
-              "summary": "2 permissions for 2 Fonsos, on Studio."
+              "summary": "2 permissions for 2 Fonsos, on Studio.",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_always",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "written": "Garden Planner"
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "written": "Garden Notes"
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_permissions",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    },
+                    "computers": 1,
+                    "count": 2,
+                    "fonsos": 2
+                  }
+                }
+              }
             },
             {
               "about": [
@@ -377,7 +606,78 @@
               ],
               "id": "given_1799827200000_1",
               "kind": "permission_given",
-              "summary": "Gmail: read. For Cedar, on Studio."
+              "summary": "Gmail: read. For Cedar, on Studio.",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_always",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": "as_written",
+                    "value": {
+                      "join": "dots",
+                      "of": [
+                        {
+                          "written": "Gmail"
+                        },
+                        {
+                          "code": "can_read",
+                          "module": "cingulate",
+                          "values": {
+                            "what": {
+                              "names": [
+                                "Read"
+                              ],
+                              "total": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "computers",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "computer_names",
+                      "module": "cingulate",
+                      "values": {
+                        "computers": {
+                          "names": [
+                            "Studio"
+                          ],
+                          "total": 1
+                        }
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "code": "history_permission",
+                  "module": "cingulate",
+                  "values": {
+                    "computer": {
+                      "id": "10000000000000000000000000000000",
+                      "name": "Studio"
+                    },
+                    "computers": 1,
+                    "holder": "fonso",
+                    "is": "named",
+                    "place": "none",
+                    "subject": {
+                      "id": "mail-1",
+                      "name": "Gmail"
+                    },
+                    "what": "read",
+                    "who": "Cedar"
+                  }
+                }
+              }
             }
           ],
           "names": {

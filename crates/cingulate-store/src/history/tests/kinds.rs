@@ -275,6 +275,48 @@ fn every_kind_of_card_says_what_it_asked_for() {
                 .as_ref()
                 .map_or(0, |capabilities| capabilities.rows.len()),
         );
+        let history = f
+            .db()
+            .history(HistoryFilter::default(), None, 1)
+            .unwrap()
+            .entries
+            .pop()
+            .unwrap();
+        let (mut agents, mut computers) = Default::default();
+        history.collect_named(&mut agents, &mut computers);
+        let localized = history.show(&HistoryNames {
+            agents: agents.into_iter().map(|id| (id, "Cedar".into())).collect(),
+            computers: computers
+                .into_iter()
+                .map(|id| (id, "Study".into()))
+                .collect(),
+            ..HistoryNames::default()
+        });
+        let no_words = if matches!(
+            card.request.kind.as_str(),
+            "consent" | "flow_install" | "flow_decision" | "package"
+        ) && card.request.words.is_none()
+        {
+            Some("filer did not send words")
+        } else if case.summary.ends_with('…') {
+            Some("shortened summary")
+        } else {
+            None
+        };
+        if let Some(reason) = no_words {
+            assert!(
+                localized.get("words").is_none(),
+                "{reason} [{}] {localized:#}",
+                case.file
+            );
+        } else {
+            assert!(
+                localized.get("words").is_some(),
+                "{} {localized:#}",
+                case.file
+            );
+            super::completeness::words_english::assert_entry(&localized, |_, _, _| None);
+        }
         assert_eq!(entry["title"], card.request.title);
         assert_eq!(entry["prompt"], card.request.prompt);
         assert_eq!(entry["target"], json!(card.request.target));

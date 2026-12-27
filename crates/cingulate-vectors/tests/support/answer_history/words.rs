@@ -1,0 +1,679 @@
+//! Invented saved answers, read through the real history endpoint. Using the
+//! stored form also exercises the codes and value shapes of older releases.
+use super::{completeness, for_cedars_worker, for_fonso, of_worker, permission, Scene, STUDIO};
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+
+pub const CORPUS: &str = "answer-history-words-v1";
+
+const COMPUTER: &str = "{computer:10000000000000000000000000000000}";
+const FONSO: &str = "{agent:agent-cedar}";
+
+fn phrase(code: &str, values: Value) -> Value {
+    if values.is_null() {
+        json!({"c":code})
+    } else {
+        json!({"c":code,"v":values})
+    }
+}
+
+fn fixed(code: &str) -> Value {
+    phrase(code, Value::Null)
+}
+
+fn row(label: &str, english: &str, label_words: Value, value_words: Vec<Value>) -> (Value, Value) {
+    let mut words = json!({});
+    if !label_words.is_null() {
+        words["l"] = label_words;
+    }
+    if !value_words.is_empty() {
+        words["p"] = json!(value_words);
+    }
+    (json!({"label":label,"value":english}), words)
+}
+
+fn field(label: &str, code: &str, english: &str, words: Value) -> (Value, Value) {
+    let parts = (!words.is_null()).then_some(words).into_iter().collect();
+    row(label, english, fixed(code), parts)
+}
+
+fn entry(kind: &str, english: &str, words: Value) -> Value {
+    json!({"v":1,"kind":kind,"summary":english,"requester":"garden",
+        "choice":{"id":"allow","label":"Allow","effect":"grant"},
+        "answered_by":{"kind":"person"},"said":{"summary":words}})
+}
+
+fn rows(entry: &mut Value, member: &str, rows: Vec<(Value, Value)>) {
+    let (english, words): (Vec<_>, Vec<_>) = rows.into_iter().unzip();
+    entry[member] = json!(english);
+    entry["said"][member] = json!(words);
+}
+
+fn secret_samples() -> Vec<Value> {
+    let mut result = Vec::new();
+    for (summary, facts, detail, spoken, duration, duration_code, duration_english) in [
+        (
+            "Use \"orchard\" for example.com",
+            phrase(
+                "use_secret",
+                json!({"secret":"orchard","places":["example.com"]}),
+            ),
+            "Sent only to example.com",
+            vec![phrase("sent_to", json!({"places":["example.com"]}))],
+            "once",
+            "once",
+            "Once",
+        ),
+        (
+            "Sign in to example.com with \"orchard\"",
+            phrase(
+                "sign_in_with",
+                json!({"secret":"orchard","places":["example.com"]}),
+            ),
+            "Sign in with this login · Sent only to https://example.com",
+            vec![
+                fixed("sign_in"),
+                phrase("sent_to", json!({"places":["https://example.com"]})),
+            ],
+            "hour",
+            "hour",
+            "For an hour",
+        ),
+        (
+            "Use \"orchard\" for sudo",
+            phrase("use_secret_for_sudo", json!({"secret":"orchard"})),
+            concat!(
+                "Used by sudo on ",
+                "{computer:10000000000000000000000000000000}"
+            ),
+            vec![phrase("sudo_on", json!({"computer":{"id":STUDIO}}))],
+            "session",
+            "day",
+            "For a day",
+        ),
+        (
+            "Use \"orchard\" for SSH to cedar@example.com",
+            phrase(
+                "use_secret_for_ssh",
+                json!({"secret":"orchard","user":"cedar","host":"example.com"}),
+            ),
+            "Used by SSH for cedar@example.com:22",
+            vec![phrase(
+                "ssh_for",
+                json!({"user":"cedar","host":"example.com","port":22}),
+            )],
+            "permanent",
+            "until_revoked",
+            "Until you revoke it",
+        ),
+    ] {
+        let mut sample = entry("secret_use", summary, facts);
+        sample["choice"]["duration"] = json!(duration);
+        rows(
+            &mut sample,
+            "details",
+            vec![
+                row("orchard", detail, Value::Null, spoken),
+                field(
+                    "How long",
+                    "how_long",
+                    duration_english,
+                    fixed(duration_code),
+                ),
+            ],
+        );
+        result.push(sample);
+    }
+    let mut partial = entry(
+        "secret_use",
+        "Use 2 saved secrets",
+        phrase("use_secrets", json!({"count":2})),
+    );
+    partial["choice"]["partial"] = json!(true);
+    for (key, secret, name) in [
+        ("details", "orchard", "example.com"),
+        ("refused", "garden", "garden.example.com"),
+    ] {
+        rows(
+            &mut partial,
+            key,
+            vec![row(
+                secret,
+                &format!("Sent only to {name}"),
+                Value::Null,
+                vec![phrase("sent_to", json!({"places":[name]}))],
+            )],
+        );
+    }
+    result.push(partial);
+    result
+}
+
+fn settings_samples() -> Vec<Value> {
+    let module = json!({"id":"orchard","name":"Orchard"});
+    let mut settings = entry(
+        "config_plan",
+        "Change settings of Orchard",
+        phrase("change_settings", json!({"modules":[module]})),
+    );
+    let mut details = vec![field(
+        "Setting",
+        "setting",
+        "Safety level",
+        fixed("safety_level"),
+    )];
+    for (code, english) in [
+        ("all_settings", "all settings"),
+        ("module_declares", "what the module declares"),
+        ("reviewed_program", "the reviewed program"),
+        (
+            "settings_file_only",
+            "settings file changed; no setting changed",
+        ),
+        ("program_changed", "its program changed"),
+    ] {
+        details.push(field(
+            "Setting",
+            "setting",
+            &format!("Orchard: {english}"),
+            phrase(code, json!({"module":module})),
+        ));
+    }
+    details.extend([
+        field(
+            "Setting",
+            "setting",
+            "Orchard: Interval (project orchard)",
+            phrase(
+                "setting",
+                json!({"module":module,"title":"Interval","path":"interval","project":"orchard"}),
+            ),
+        ),
+        field(
+            "Setting",
+            "setting",
+            "Orchard: program /orchard/bin/water",
+            phrase(
+                "program",
+                json!({"module":module,"program":"/orchard/bin/water"}),
+            ),
+        ),
+        field("Goes back to version", "back_to_version", "12", Value::Null),
+    ]);
+    for (code, english) in [
+        ("file_changes", "Changes settings.json in /orchard"),
+        (
+            "file_accepted",
+            "Accepts settings.json in /orchard as it is now",
+        ),
+        (
+            "file_deletion_accepted",
+            "Accepts that settings.json in /orchard was deleted",
+        ),
+    ] {
+        details.push(field(
+            "Settings file",
+            "settings_file",
+            english,
+            phrase(code, json!({"file":"settings.json","folder":"/orchard"})),
+        ));
+    }
+    rows(&mut settings, "details", details);
+    let mut service = entry(
+        "config_plan",
+        "Change settings of the CortexKit service",
+        fixed("change_service_settings"),
+    );
+    rows(
+        &mut service,
+        "details",
+        vec![field(
+            "Setting",
+            "setting",
+            "the CortexKit service",
+            fixed("service_settings"),
+        )],
+    );
+    vec![settings, service]
+}
+
+fn permission_samples() -> Vec<Value> {
+    let computers = || {
+        field(
+            "Computers",
+            "computers",
+            COMPUTER,
+            phrase("computers", json!({"computers":[{"id":STUDIO}]})),
+        )
+    };
+    let actions =
+        |effect: &str, name: &str| phrase(effect, json!({"what":[{"id":"action","name":name}]}));
+    let mut rows_for_many = Vec::new();
+    for (label, holder, place, resource, effect, action, suffix, extra) in [
+        (
+            FONSO,
+            phrase("holder_fonso", json!({"fonso":{"id":"agent-cedar"}})),
+            "in",
+            "orchard",
+            "can_read",
+            "Read notes",
+            " · Covers the Fonso and all its workers",
+            vec![fixed("covers_workers")],
+        ),
+        (
+            "orchard",
+            phrase("holder_project", json!({"project":"orchard"})),
+            "on",
+            "example.com",
+            "can_change",
+            "Change notes",
+            "",
+            vec![],
+        ),
+        (
+            "garden",
+            phrase("holder_automation", json!({"automation":"garden"})),
+            "to",
+            "cedar@example.com",
+            "can_send",
+            "Send notes",
+            " · Version 2 on {computer:10000000000000000000000000000000}",
+            vec![phrase(
+                "automation_version",
+                json!({"version":2,"computer":{"id":STUDIO}}),
+            )],
+        ),
+        (
+            "toolbox",
+            phrase("holder_package", json!({"package":"toolbox"})),
+            "in",
+            "orchard",
+            "can_read",
+            "Read notes",
+            "",
+            vec![],
+        ),
+        (
+            "This computer",
+            fixed("holder_computer"),
+            "in",
+            "orchard",
+            "can_change",
+            "Change notes",
+            "",
+            vec![],
+        ),
+    ] {
+        let verb = effect.split_once('_').unwrap().1;
+        let subject = phrase(
+            "subject",
+            json!({"kind":"ability","subject":{"id":"notes","name":"Notes"},"place":place,"resource":{"id":resource,"name":resource}}),
+        );
+        let mut words = vec![subject, actions(effect, action)];
+        words.extend(extra);
+        rows_for_many.push(row(
+            label,
+            &format!("Notes {place} {resource} · Can {verb}: {action}{suffix}"),
+            holder,
+            words,
+        ));
+    }
+    rows_for_many.push(computers());
+    let mut many = entry(
+        "grant",
+        &format!("5 permissions, on {COMPUTER}."),
+        phrase(
+            "permissions",
+            json!({"count":5,"computers":[{"id":STUDIO}]}),
+        ),
+    );
+    rows(&mut many, "details", rows_for_many);
+    many["facts"] = json!([{"label":"Can read","value":"Read notes"},{"label":"Can change","value":"Change notes"},{"label":"Can send","value":"Send notes"}]);
+    let mut one = entry(
+        "grant",
+        &format!("Secret orchard, sent only to example.com. For {FONSO}, on {COMPUTER}."),
+        fixed("one_permission"),
+    );
+    rows(&mut one,"details",vec![
+        row(FONSO,"Secret orchard · Can send: Use this secret · Sent only to example.com · Covers only this Fonso, not its workers",
+            phrase("holder_fonso",json!({"fonso":{"id":"agent-cedar"}})),vec![phrase("subject",json!({"kind":"secret","subject":{"id":"orchard","name":"orchard"}})),actions("can_send","Use this secret"),phrase("sent_to",json!({"places":["example.com"]})),fixed("covers_fonso_only")]),
+        computers(),
+    ]);
+    vec![many, one]
+}
+
+fn other_samples() -> Vec<Value> {
+    let mut sandbox = entry(
+        "sandbox_escape",
+        "Run a command outside the sandbox",
+        fixed("run_outside_sandbox"),
+    );
+    sandbox["choice"] = json!({"id":"always_programs","label":"Always let these programs run outside the sandbox","effect":"grant"});
+    rows(
+        &mut sandbox,
+        "details",
+        vec![
+            field("Command", "command", "printf 'Orchard\\n'", Value::Null),
+            field("Folder", "folder", "/orchard", Value::Null),
+            field("What for", "what_for", "Show the inventory.", Value::Null),
+            field(
+                "Always allowed programs",
+                "always_programs",
+                "/orchard/bin/inventory",
+                Value::Null,
+            ),
+            field("Project", "project", "/orchard", Value::Null),
+            field(
+                "Also in its worktrees",
+                "also_in_worktrees",
+                "/orchard-spring",
+                Value::Null,
+            ),
+        ],
+    );
+    let mut package = entry(
+        "package",
+        "Install orchard v2",
+        phrase("install_package", json!({"package":"orchard","version":2})),
+    );
+    let mut automation = entry(
+        "flow_install",
+        "Install the automation \"garden v2\"",
+        phrase("install_automation", json!({"automation":"garden v2"})),
+    );
+    for (sample, title) in [
+        (&mut package, "Install Orchard?"),
+        (&mut automation, "Install Garden?"),
+    ] {
+        sample["title"] = json!(title);
+        sample["said"]["card"] = json!({"title":"as_written"});
+    }
+    let mut enroll = entry(
+        "vault_access",
+        "Let the new program orchard use the vault",
+        phrase("let_program_use_vault", json!({"program":"orchard"})),
+    );
+    rows(
+        &mut enroll,
+        "details",
+        vec![
+            field(
+                "New program",
+                "new_program",
+                "orchard (Orchard)",
+                Value::Null,
+            ),
+            row(
+                "orchard",
+                "read garden",
+                Value::Null,
+                vec![phrase("may_read_entry", json!({"entry":"garden"}))],
+            ),
+            row(
+                "orchard",
+                "read every entry of inventory",
+                Value::Null,
+                vec![phrase("may_read_category", json!({"category":"inventory"}))],
+            ),
+            row(
+                "orchard",
+                "see that garden exists",
+                Value::Null,
+                vec![phrase("may_see_entry", json!({"entry":"garden"}))],
+            ),
+            row(
+                "orchard",
+                "see every entry of inventory",
+                Value::Null,
+                vec![phrase("may_see_category", json!({"category":"inventory"}))],
+            ),
+        ],
+    );
+    let mut access = entry(
+        "vault_access",
+        "Give orchard more access to the vault",
+        phrase("give_program_more_access", json!({"program":"orchard"})),
+    );
+    access["choice"] = json!({"id":"decline","label":"Don't allow","effect":"decline"});
+    rows(
+        &mut access,
+        "details",
+        vec![row(
+            "orchard",
+            "read garden",
+            Value::Null,
+            vec![phrase("may_read_entry", json!({"entry":"garden"}))],
+        )],
+    );
+    let recovery = entry(
+        "vault_recovery_passkey",
+        &format!("Make a recovery passkey file for {COMPUTER}"),
+        phrase("recovery_file", json!({"computer":{"id":STUDIO}})),
+    );
+    // The filing route for this request is only available on macOS, but its
+    // answers can be restored and read on any computer.
+    let mut macos = entry(
+        "macos_permission",
+        "Let Garden access /orchard",
+        phrase(
+            "let_program_use_folder",
+            json!({"program":"Garden","folder":"/orchard"}),
+        ),
+    );
+    macos["title"] = json!("macOS permission");
+    macos["prompt"] = json!("Garden needs macOS permission to access /orchard");
+    macos["choice"] = json!({"id":"deny","label":"Don't allow","effect":"decline"});
+    rows(
+        &mut macos,
+        "facts",
+        vec![
+            field("Folder", "folder", "/orchard", Value::Null),
+            field(
+                "Reason",
+                "reason",
+                "Choose Orchard in Settings.",
+                Value::Null,
+            ),
+        ],
+    );
+    vec![
+        sandbox, package, automation, enroll, access, recovery, macos,
+    ]
+}
+
+async fn from_archive() -> Value {
+    let mut scene = Scene::start().await;
+    let samples: Vec<_> = other_samples()
+        .into_iter()
+        .chain(secret_samples())
+        .chain(settings_samples())
+        .chain(permission_samples())
+        .collect();
+    let db = scene.f.sql();
+    for (i, sample) in samples.iter().enumerate() {
+        db.execute("INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES(?1,?2,1,?3)",
+            rusqlite::params![format!("el_orchard_{i}"),super::DAY_1 + i as i64,sample.to_string()]).unwrap();
+    }
+    drop(db);
+    scene.read("saved answers", "phone", json!({})).await;
+    json!({"case":"saved-answers","steps":scene.steps})
+}
+
+async fn permission_requests() -> Value {
+    let mut scene = Scene::start().await;
+    let asker = for_fonso("aft", Some("agent-cedar"));
+    let mut hour = 1;
+    for (operation, paths, command) in [
+        ("read", vec!["/orchard/inventory"], None),
+        ("read", vec!["/orchard/inventory", "/orchard/plan"], None),
+        (
+            "read",
+            vec![r"C:\orchard\inventory", r"D:\garden\plan"],
+            None,
+        ),
+        ("read", vec![], None),
+        ("write", vec!["/orchard/inventory"], None),
+        ("write", vec!["/orchard/inventory", "/orchard/plan"], None),
+        (
+            "write",
+            vec![r"C:\orchard\inventory", r"D:\garden\plan"],
+            None,
+        ),
+        ("write", vec![], None),
+        ("exec", vec!["/orchard"], Some("printf 'Orchard\\n'")),
+        (
+            "exec",
+            vec!["/orchard"],
+            Some("printf 'Orchard\\n'\nprintf 'Garden\\n'"),
+        ),
+    ] {
+        let mut filing = permission(&format!("garden-{hour}"), operation, "/orchard", command);
+        filing["paths"] = json!(paths);
+        filing["words"] = json!({"reason":"as_written"});
+        filing["reason"] = json!("Review {agent:agent-cedar} before the garden opens.");
+        let id = scene.file(1, hour, &asker, filing).await;
+        scene.answer("computer", &id, "allow_once", json!({})).await;
+        hour += 1;
+    }
+    let mut worker = of_worker("worker-garden", "read", "/orchard/inventory");
+    worker["words"] = json!({"reason":"as_written"});
+    worker["pattern"] = json!("*");
+    let id = scene.file(1, hour, &for_cedars_worker("aft"), worker).await;
+    scene.cedar_answers(&id, "escalate").await;
+    scene
+        .answer("computer", &id, "allow_scope", json!({}))
+        .await;
+
+    for (offset, id, label) in [
+        (1, "allow_run", "Allow the rest of this run"),
+        (2, "allow_scope", "Allow for this task"),
+    ] {
+        let mut card = super::browser("Water the garden", "Use the saved plan?", "example.com");
+        card["options"][0] = json!({"id":id,"label":label,"effect":"grant"});
+        card["words"] = json!({"title":"as_written","prompt":"as_written","target":{"label":"as_written"},
+            "facts":[{"label":"as_written","value":"as_written"}],"options":{(id):{"label":"as_written"},"deny":{"label":"as_written"}}});
+        let filed = scene
+            .file(
+                1,
+                hour + offset,
+                &for_fonso("cerebellum", Some("agent-cedar")),
+                card,
+            )
+            .await;
+        scene.answer("computer", &filed, id, json!({})).await;
+    }
+    let reply = scene.read("permission requests", "phone", json!({})).await;
+    assert!(reply
+        .to_string()
+        .contains("Review {agent:agent-cedar} before the garden opens."));
+    scene.finish("permission-requests")
+}
+
+fn phrases(value: &Value, found: &mut BTreeSet<String>) {
+    match value {
+        Value::Array(values) => values.iter().for_each(|value| phrases(value, found)),
+        Value::Object(object) => {
+            if value["module"] == "cingulate" {
+                found.insert(value["code"].as_str().unwrap().to_owned());
+            } else {
+                object.values().for_each(|value| phrases(value, found));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Each published new code has to occur in an actual reply, not only in the
+/// archived input. Rendering the replies checks the values as well as the codes.
+pub async fn generate() -> Vec<(String, Vec<u8>)> {
+    let deletion = {
+        let mut scene = Scene::start().await;
+        scene
+            .call(
+                "delete the history",
+                "phone",
+                "consent.history_delete",
+                json!({"userPresence":"verified"}),
+            )
+            .await;
+        scene.read("after deletion", "phone", json!({})).await;
+        scene.finish("deletion")
+    };
+    let cases = [
+        ("saved-answers.json", from_archive().await),
+        ("permission-requests.json", permission_requests().await),
+        ("removed.json", super::removed().await),
+        ("lifted.json", super::given::case().await),
+        ("deleted.json", deletion),
+    ];
+    let mut found = BTreeSet::new();
+    for (_, case) in &cases {
+        for entry in case["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|step| step["reply"]["result"]["entries"].as_array())
+            .flatten()
+        {
+            let english_only = match entry["kind"].as_str().unwrap() {
+                "permission_removed" => Some("removed permission"),
+                "denial_lifted" => Some("lifted rule"),
+                "macos_permission" => Some("macOS card, no longer answered here"),
+                _ => None,
+            };
+            if let Some(reason) = english_only {
+                assert!(
+                    entry.get("words").is_none(),
+                    "{reason} must stay in English"
+                );
+            } else {
+                assert!(
+                    entry["words"].is_object(),
+                    "{}: {entry:#}",
+                    entry["summary"]
+                );
+                completeness::words_english::assert_entry(entry, |_, _, _| None);
+                phrases(&entry["words"], &mut found);
+            }
+        }
+    }
+    let previous: Value = serde_json::from_str(include_str!(
+        "../../../../ck-cingulate/tests/causes-last-release.json"
+    ))
+    .unwrap();
+    let released: BTreeSet<_> = previous["phrases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["code"].as_str().unwrap())
+        .collect();
+    let published: Value = serde_json::from_str(&ck_cingulate::causes::list().to_json()).unwrap();
+    let new: BTreeSet<_> = published["phrases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        // History uses titles for its summaries, values for answers and values
+        // and labels for its rows. The live card questions and buttons are not
+        // part of this set, even when they were added after the release.
+        .filter(|phrase| {
+            let code = phrase["code"].as_str().unwrap();
+            code.starts_with("history_") || matches!(phrase["as"].as_str(), Some("label" | "value"))
+        })
+        .map(|p| p["code"].as_str().unwrap())
+        .filter(|code| !released.contains(code))
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        new.difference(&found).collect::<Vec<_>>(),
+        Vec::<&String>::new(),
+        "new codes without a history sample"
+    );
+    cases
+        .into_iter()
+        .map(|(name, case)| {
+            let mut bytes = serde_json::to_vec_pretty(&case).unwrap();
+            bytes.push(b'\n');
+            (name.to_owned(), bytes)
+        })
+        .collect()
+}
