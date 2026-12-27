@@ -97,12 +97,26 @@ impl StoreHealth {
         }
     }
 
-    pub(super) fn report(&self) -> HealthReport {
-        let status = match self.open {
+    fn status(&self) -> HealthStatus {
+        match self.open {
             true if self.failed_ticks < FAILED_TICKS => HealthStatus::Ok,
             false if !self.handover => HealthStatus::Failing,
             _ => HealthStatus::Degraded,
-        };
+        }
+    }
+
+    /// The reasons behind the report, for an app.
+    pub(super) fn causes(&self) -> Vec<Cause> {
+        match &self.cause {
+            Some(cause) if self.status() != HealthStatus::Ok => {
+                crate::causes::store(cause.clone()).into_vec()
+            }
+            _ => vec![],
+        }
+    }
+
+    pub(super) fn report(&self) -> HealthReport {
+        let status = self.status();
         let trouble = self.trouble.filter(|_| status != HealthStatus::Ok);
         HealthReport {
             status,

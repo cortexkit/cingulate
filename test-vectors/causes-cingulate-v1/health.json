@@ -1,0 +1,102 @@
+[
+  {
+    "case": "healthy",
+    "reply": {
+      "metrics": {
+        "bus_connected": 0,
+        "bus_dropped": 0,
+        "bus_pending": 0,
+        "bus_published": 0
+      },
+      "op": "health.check",
+      "status": "ok"
+    }
+  },
+  {
+    "case": "database",
+    "reply": {
+      "causes": [
+        {
+          "code": "approvals_unavailable",
+          "group": "disk"
+        },
+        {
+          "code": "database_damaged",
+          "group": "disk",
+          "module": "cortexkit-store",
+          "values": {
+            "module": {
+              "id": "cingulate"
+            }
+          }
+        }
+      ],
+      "detail": "consent store is not open: damaged; a person has to repair this",
+      "metrics": {
+        "bus_connected": 0,
+        "bus_dropped": 0,
+        "bus_pending": 0,
+        "bus_published": 0
+      },
+      "op": "health.check",
+      "status": "failing",
+      "summary": "Approvals' database is damaged, so nothing can be approved. The Approvals page in CortexKit's guide says how to start with a new one. Your permissions stay."
+    }
+  },
+  {
+    "case": "settings",
+    "reply": {
+      "causes": [
+        {
+          "code": "settings_unreadable",
+          "group": "settings"
+        }
+      ],
+      "detail": "settings not read: timeout",
+      "metrics": {
+        "bus_connected": 0,
+        "bus_dropped": 0,
+        "bus_pending": 0,
+        "bus_published": 0
+      },
+      "op": "health.check",
+      "status": "degraded",
+      "summary": "Approvals can't read its settings, so everyday approvals ask you to verify it's you until it can. If this doesn't go away, run `ck module restart cingulate`"
+    }
+  },
+  {
+    "case": "database_and_settings",
+    "reply": {
+      "causes": [
+        {
+          "code": "approvals_unavailable",
+          "group": "disk"
+        },
+        {
+          "code": "database_damaged",
+          "group": "disk",
+          "module": "cortexkit-store",
+          "values": {
+            "module": {
+              "id": "cingulate"
+            }
+          }
+        },
+        {
+          "code": "settings_unreadable",
+          "group": "settings"
+        }
+      ],
+      "detail": "consent store is not open: damaged; a person has to repair this; settings not read: timeout",
+      "metrics": {
+        "bus_connected": 0,
+        "bus_dropped": 0,
+        "bus_pending": 0,
+        "bus_published": 0
+      },
+      "op": "health.check",
+      "status": "failing",
+      "summary": "Approvals' database is damaged, so nothing can be approved. The Approvals page in CortexKit's guide says how to start with a new one. Your permissions stay."
+    }
+  }
+]

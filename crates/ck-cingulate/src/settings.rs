@@ -9,6 +9,7 @@ use std::{
 };
 
 use cingulate_decode::Refusal;
+use cortexkit_causes::Cause;
 use serde::Serialize;
 use serde_json::{json, Value};
 use subc_client_rs::config::{
@@ -18,7 +19,7 @@ use subc_client_rs::config::{
 };
 use subc_protocol::session::{HealthReport, HealthStatus};
 
-use crate::{Handler, Stamp, DISPLAY_NAME, MODULE_ID};
+use crate::{causes, Handler, Stamp, DISPLAY_NAME, MODULE_ID};
 
 pub(crate) const CAPABILITY: &str = "card-check-setting/v1";
 /// The query for modules that check signed permissions themselves.
@@ -77,10 +78,10 @@ impl Settings {
     }
 
     /// Add to the report that the settings can't be read. A store that fails too is
-    /// the worse news, so its own sentence stays.
-    pub(crate) fn annotate(&self, report: &mut HealthReport) {
+    /// the worse news, so its own sentence stays. Returns the reason for an app.
+    pub(crate) fn annotate(&self, report: &mut HealthReport) -> Option<Cause> {
         let State::Unread(cause) = &self.state else {
-            return;
+            return None;
         };
         if report.status == HealthStatus::Ok {
             report.status = HealthStatus::Degraded;
@@ -91,6 +92,7 @@ impl Settings {
             None => detail,
         });
         report.summary.get_or_insert_with(|| UNREAD.into());
+        Some(causes::entry(causes::SETTINGS_UNREADABLE))
     }
 }
 

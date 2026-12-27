@@ -6,11 +6,11 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - Approvals keeps the facts behind new history entries so they can be translated later.
 - When something fails, Approvals also says why as a code from a published list (`causes-cingulate.json`), so that an app
-  can say it in the person's language. The findings of `ck doctor` have such codes, too. Nothing that it said before
-  has changed.
+  can say it in the person's language. The findings of `ck doctor` and the health report have such codes, too. Nothing
+  that Approvals said before has changed.
 - When a module doesn't remove a permission or can't show its list, the Permissions page gets the module's own
-  reasons in the same form. Before, only a code came through, or an English sentence. A
-  refusal in an ordinary reply, as Service Connections sends it, counts as a refusal now and no longer as unreadable.
+  reasons in the same form. Before, only a code came through, or an English sentence. A refusal in an ordinary reply,
+  as Service Connections sends it, counts as a refusal now and no longer as unreadable.
 - The history goes on naming a computer that you sold or unpaired. Before, an old answer could say "Unknown computer".
 - Approvals can bring the history of answers back from a backup onto a new computer. An answer given on the old
   computer says so by its name. Cards and notices stay out, so nothing happens a second time because of an old yes.

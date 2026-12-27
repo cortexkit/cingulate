@@ -1,9 +1,9 @@
 # Why Approvals refused a call
 
 `causes-cingulate.json` is the published list of causes, byte for byte as printed by `ck-cingulate --causes`.
-Each other JSON file shows actual replies from Approvals. Two of them, `module-list-unread.json` and
-`module-removals.json`, show what Approvals passes on when another module says why; they are described at the end.
-All others are error replies, and the filename names the cause in `detail.causes`.
+Each other JSON file shows actual replies from Approvals. `health.json` has its answers to `health.check`.
+`module-list-unread.json` and `module-removals.json` show what Approvals passes on when another module says why; they
+are described at the end. All others are error replies, and the filename names the cause in `detail.causes`.
 The outer `code` still tells an app what kind of error it received. The cause tells it what to say in the person's
 language. The English `message` remains useful for troubleshooting.
 
@@ -14,7 +14,7 @@ own list all parts of CortexKit share; its value `module` names the part whose d
 The samples cover opening a damaged, foreign, busy, newer or unavailable database; filing a card when the disk has
 no space; a module list that does not answer; a missing app feature; a single permission that is too large to
 confirm; a batch that is too large to confirm at once; and an attempt to delete the history without verifying that
-it's you. Five causes of the list have no sample, because no error reply has them. `settings_unreadable` is for a future
+it's you. Five causes of the list have no sample, because no error reply has them. `settings_unreadable` comes with the
 health report. `database_open_to_others`, `never_started`, `permissions_expired` and `removals_waiting` come with the
 findings of `ck doctor`.
 

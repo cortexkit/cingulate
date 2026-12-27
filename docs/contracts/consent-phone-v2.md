@@ -517,16 +517,18 @@ has no `detail`. A successful reply that says an answer or a permission was refu
 | `modules_unknown` | `wait` | Approvals could not get the module list it needs for Permissions. |
 | `not_verified` | `permission` | The check that it was you did not complete, so history deletion never started (`started: "no"`). |
 | `permission_too_large` | `limit` | One permission is too long to be confirmed, or it took the place of too many earlier ones. Removing it and allowing it again helps. |
-| `settings_unreadable` | `settings` | Reserved for health reporting when Approvals cannot read its settings; not sent with a refusal. |
+| `settings_unreadable` | `settings` | Approvals cannot read its settings. Only in its health report. |
 | `too_many_permissions` | `limit` | The selected permissions are too large to prepare together. |
 
 `approvals_unavailable` always has a second cause, the reason. It comes from the list of the library
 `cortexkit-store`, which is the same for the databases of all parts: `database_damaged`, `database_foreign`,
 `database_in_use`, `database_newer`, `database_unavailable`, `disk_full` and others. Such an entry has
 `"module": "cortexkit-store"`, and its value `module` says whose database it is. CortexKit's apps
-have the words of each list under the name of its owner, here `cortexkit-store`. The findings of `ck doctor`
-have causes, too: these of the library, and from Approvals' own list `database_open_to_others`,
-`never_started`, `permissions_expired` and `removals_waiting`.
+have the words of each list under the name of its owner, here `cortexkit-store`.
+
+The health report (`health.check`) has `causes` beside `summary`, with every reason that holds and the worst one
+first. The findings of `ck doctor` have causes, too: these of the library, and from Approvals' own list
+`database_open_to_others`, `never_started`, `permissions_expired` and `removals_waiting`.
 
 `ck-cingulate --causes` prints the same `causes-cingulate.json` list that ships with the release.
 
@@ -857,7 +859,7 @@ current card (marker only), which stays pending:
 | Code | Meaning |
 |---|---|
 | `elicitation_preview_required` | The approve has no `previewChallenge`. A reader that missed the marker is refused here too. |
-| `elicitation_card_changed` | The challenge isn't a live one issued to this device for this card and its current preview: another card's (even with identical text), another device's, one replaced by a newer open, or one from before a refile with different content or a restart. Open the card again. |
+| `elicitation_card_changed` | The challenge isn't a live one issued to this device for this card and its current preview: another card's (even with identical text), another device's, one replaced by a newer open, or one from before a restart. A card that was asked again with other content is a new card with an id of its own, so its challenge is another one, too. Open the card again. |
 
 A bad challenge never settles a card and never reopens a settled one.
 `previewChallenge` on a decline, on a card without a temporary preview, or as

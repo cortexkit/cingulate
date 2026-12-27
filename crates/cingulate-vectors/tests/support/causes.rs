@@ -9,7 +9,7 @@ use ck_cingulate::{
 use cortexkit_causes::Causes;
 use rusqlite::Connection;
 use serde_json::{json, Value};
-use subc_client_rs::HandlerOutcome;
+use subc_client_rs::{config::ConfigError, HandlerOutcome, ModuleHandler};
 use subc_protocol::ModuleHelloAckBody;
 
 use crate::{
@@ -176,6 +176,28 @@ pub fn codes(detail: &Value) -> Vec<String> {
     causes.iter().map(|cause| cause.code.clone()).collect()
 }
 
+/// `health.check` with one reason after the other.
+async fn health() -> Value {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("cards.sqlite");
+    std::fs::write(&path, b"not a database").unwrap();
+    let damaged = start(&path).await;
+    let settings_only = Fixture::open(None).await;
+    let mut recorded = Vec::new();
+    for (case, handler) in [
+        ("healthy", &settings_only.handler),
+        ("database", &damaged),
+        ("settings", &settings_only.handler),
+        ("database_and_settings", &damaged),
+    ] {
+        if case.contains("settings") {
+            handler.on_config_error(ConfigError::Timeout).await;
+        }
+        recorded.push(json!({"case":case,"reply":handler.health_answer().await}));
+    }
+    json!(recorded)
+}
+
 const MODULE: &str = "example-module";
 
 /// What a module says when it can't open its database: its own cause without its name,
@@ -308,6 +330,7 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         files.push((format!("{name}.json"), bytes));
     }
     for (name, recorded) in [
+        ("health.json", health().await),
         ("module-list-unread.json", unread_list().await),
         ("module-removals.json", removals().await),
     ] {

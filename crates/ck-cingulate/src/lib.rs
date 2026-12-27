@@ -20,6 +20,7 @@ use cingulate_store::{
     ConsentStore, ElicitationRecord, PersonCheck, PresenceProof, State, StorageDescriptor,
     PREFRONTAL_PRINCIPAL,
 };
+use cortexkit_causes::Causes;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -33,7 +34,7 @@ use subc_protocol::{
         ManifestProvenance, ModuleManifest, OperationDelivery, ProviderRole,
     },
     provider_declarations::ProviderDeclarations,
-    session::HealthReport,
+    session::{HealthAnswer, HealthReport},
     ModuleHelloAckBody, Principal,
 };
 use tokio::sync::{watch, Mutex};
@@ -1559,12 +1560,21 @@ impl Handler {
     }
 
     pub fn health_report(&self) -> HealthReport {
+        self.measured_health().0
+    }
+
+    /// The report, and for an app every reason that holds, the worst one first.
+    fn measured_health(&self) -> (HealthReport, Option<Causes>) {
+        let (store, mut reasons) = {
+            let health = self.store_health();
+            (health.report(), health.causes())
+        };
         let mut report = HealthReport {
             metrics: Some(self.inner.bus_metrics.json()),
-            ..self.store_health().report()
+            ..store
         };
-        self.settings().annotate(&mut report);
-        report
+        reasons.extend(self.settings().annotate(&mut report));
+        (report, Causes::new(reasons).ok())
     }
 
     pub async fn hello_ack(&self, ack: &ModuleHelloAckBody) {
@@ -3728,8 +3738,9 @@ impl ModuleHandler for Handler {
     async fn on_route_gone(&self, handle: &RouteHandle) {
         self.inner.routes.lock().expect("route lock").remove(handle);
     }
-    async fn health(&self) -> HealthReport {
-        self.health_report()
+    async fn health_answer(&self) -> HealthAnswer {
+        let (report, causes) = self.measured_health();
+        HealthAnswer::new(report).with_causes(causes)
     }
     async fn on_draining(&self, _reason: RouteCloseReason, _deadline: SystemTime) {
         self.stop_watches();

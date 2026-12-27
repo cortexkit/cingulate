@@ -55,7 +55,7 @@ const REMOVALS_WAITING: Definition = Definition::new(
     "A module has not confirmed a removal of permissions for more than six days, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
 )
 .with_values(&[Value::thing("module", "module"), Value::new("count", ValueType::Count)]);
-const SETTINGS_UNREADABLE: Definition = Definition::new(
+pub(super) const SETTINGS_UNREADABLE: Definition = Definition::new(
     "settings_unreadable",
     "settings",
     "Approvals could not read its settings and will ask you to verify it is you for everyday approvals. Check that the settings file can be read.",

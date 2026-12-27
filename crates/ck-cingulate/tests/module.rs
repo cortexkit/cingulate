@@ -10,7 +10,7 @@ use ck_cingulate::{AwaitHook, Clock, Handler, Options, ResolvedAgent, Resolver, 
 use rusqlite::{types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
 use subc_client_rs::{
-    config::{ConfigStatus, ConfigView, Layer},
+    config::{ConfigError, ConfigStatus, ConfigView, Layer},
     HandlerOutcome, ModuleHandler, RouteBindRequest, RouteHandle,
 };
 use subc_protocol::{
@@ -1028,6 +1028,15 @@ async fn a_store_that_could_not_be_opened_opens_when_the_cause_is_gone() {
     f.request(&direct(), body()).await;
 }
 
+/// The codes that the service gets beside the report.
+async fn health_codes(handler: &Handler) -> Vec<String> {
+    let answer = serde_json::to_value(handler.health_answer().await).unwrap();
+    let causes = answer["causes"].as_array().into_iter().flatten();
+    causes
+        .map(|cause| cause["code"].as_str().unwrap().to_owned())
+        .collect()
+}
+
 #[tokio::test]
 async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
     let newer = Fixture::unopened();
@@ -1042,9 +1051,19 @@ async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
         .unwrap();
     let damaged = Fixture::unopened();
     std::fs::write(&damaged.path, "not a database\n".repeat(1000)).unwrap();
-    for (f, code, help) in [
-        (newer, "newer_than_program", "`ck upgrade`"),
-        (damaged, "damaged", "start with a new one"),
+    for (f, code, cause, help) in [
+        (
+            newer,
+            "newer_than_program",
+            "database_newer",
+            "`ck upgrade`",
+        ),
+        (
+            damaged,
+            "damaged",
+            "database_damaged",
+            "start with a new one",
+        ),
     ] {
         f.handler.hello_ack(&f.ack(None)).await;
         let report = f.handler.health_report();
@@ -1054,6 +1073,10 @@ async fn a_newer_or_damaged_store_says_what_the_person_has_to_do() {
             format!("consent store is not open: {code}; a person has to repair this")
         );
         assert!(report.summary.unwrap().contains(help));
+        assert_eq!(
+            health_codes(&f.handler).await,
+            ["approvals_unavailable", cause]
+        );
         tokio::task::yield_now().await;
         assert!(f.clock.sleeps.borrow().is_empty(), "not tried again");
     }
@@ -1084,8 +1107,16 @@ async fn a_store_that_stops_working_shows_in_the_health_report_until_it_works_ag
     for _ in 0..2 {
         assert!(f.handler.timer_tick().await.is_err());
         assert_eq!(f.handler.health_report().status, HealthStatus::Ok);
+        assert!(health_codes(&f.handler).await.is_empty());
     }
     assert!(f.handler.timer_tick().await.is_err());
+    let codes = health_codes(&f.handler).await;
+    assert_eq!(codes, ["approvals_unavailable", "database_unavailable"]);
+    f.handler.on_config_error(ConfigError::Timeout).await;
+    let codes = health_codes(&f.handler).await;
+    assert_eq!(codes.last().unwrap(), "settings_unreadable");
+    assert_eq!(codes.len(), 3);
+    card_check::set(&f.handler, "tap").await;
     let report = f.handler.health_report();
     assert_eq!(report.status, HealthStatus::Degraded);
     assert_eq!(
