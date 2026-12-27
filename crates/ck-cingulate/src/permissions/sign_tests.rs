@@ -1925,6 +1925,40 @@ async fn permissions_that_do_not_count_yet_say_so_to_every_app() {
     }
 }
 
+/// The facts behind a row's texts, `words`, reach every app as the service sent them,
+/// for each of the sentences that Service Connections has for a permission.
+#[tokio::test]
+async fn the_words_of_a_row_reach_every_app() {
+    let list: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/service-permission-words-v1/list.json"
+    ))
+    .unwrap();
+    let rows = list["result"]["grants"].as_array().unwrap();
+    assert_eq!(
+        rows.iter().filter(|row| row.get("words").is_some()).count(),
+        92
+    );
+    let page = Page::new();
+    for row in rows {
+        page.list("plexus", row.clone());
+    }
+    for features in [&[][..], &[sign::FEATURE][..]] {
+        let shown = rows_of(&page.page(features).await);
+        // A permission that waits for a check is only for an app that can say so.
+        let rows: Vec<_> = rows
+            .iter()
+            .filter(|row| !features.is_empty() || row.get("waiting").is_none())
+            .collect();
+        assert_eq!(shown.len(), rows.len());
+        for row in rows {
+            let shown = shown.iter().find(|shown| shown["id"] == row["id"]).unwrap();
+            for member in ["words", "subject_label", "scope_label", "problem"] {
+                assert_eq!(shown.get(member), row.get(member), "{shown}");
+            }
+        }
+    }
+}
+
 /// A plugin and one of its tools that the person allowed with a tap on another computer,
 /// as Service Connections serves them, from the waiting rows to the confirmed ones.
 #[tokio::test]

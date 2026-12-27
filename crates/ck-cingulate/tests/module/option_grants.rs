@@ -404,13 +404,13 @@ async fn a_lasting_choice_of_service_connections_is_signed_and_read_back() {
             include_str!("../fixtures/service-shared-always-allow-v1/card-tool.json"),
             "always_action",
             "Mail",
-            "Always allow Cedar to do this on this computer",
+            "Always allow Cedar to use this tool on this computer",
         ),
         (
             include_str!("../fixtures/service-shared-always-allow-v1/card-email.json"),
             "always_exact",
             "Mail (me@example.com)",
-            "Always allow emails to anna@example.com on this computer",
+            "Always allow Cedar to email anna@example.com on this computer",
         ),
     ] {
         let filing: Value = serde_json::from_str(filing).unwrap();

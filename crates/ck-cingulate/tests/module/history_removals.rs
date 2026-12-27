@@ -366,18 +366,18 @@ async fn recorded_removal_reports_read_well_in_the_history() {
             ("Revoked: Can use Notes.", off, "All computers"),
             ("Revoked: Can use Docs, and 1 more", server, "This computer"),
             (
-                "Revoked: Cedar may use “Files” for Write note",
+                "Revoked: Cedar may use “Write note” in Files without asking",
                 "Accepting a change to the tool server",
                 "This computer"
             ),
             ("Revoked: Can use Notes.", terminal, "This computer"),
             (
-                "Revoked: Cedar may use “Notebook” for any action",
+                "Revoked: Cedar may use all tools in Notebook without asking",
                 terminal,
                 "This computer"
             ),
             (
-                "Removed a \"Don't allow\": Cedar may not use “Sites” for any action — site01.example.com, and 65 more",
+                "Removed a \"Don't allow\": Cedar may not use any tool in Sites for site01.example.com, and 65 more",
                 server,
                 "This computer"
             ),
