@@ -11,10 +11,11 @@ reply with a sample. A refusal never comes under `result`: it arrives as the cal
 `{code, message}`, and the samples show it under `error` or as a file with `refusal` in
 its name.
 
-**Versions.** A git tag such as `served-time-v1.1` fixes the exact bytes of one folder.
-On `main` a folder can move on after its tag, so pin the tag and not the folder.
+**Versions.** A release's tag, for example `v0.91.0`, fixes the exact bytes of every folder.
+Up to 0.90.0 each folder that changed also got a tag of its own, such as `served-time-v1.1`;
+these tags stay. On `main` a folder can change after a release, so pin a tag and not `main`.
 
-**Commands in a folder's `README.md`.** They are as of the folder's tag. Since then the tests
+**Commands in a folder's `README.md`.** They are as of the day the folder was recorded. Since then the tests
 of `cingulate-vectors` moved into a few programs, one for each area, so on `main` a command
 with `--test <old name>` ends with "no test target named". The old name is now a module:
 look for `<old name>.rs` below `crates/cingulate-vectors/tests/`. Its folder is the
