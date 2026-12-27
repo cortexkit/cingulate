@@ -2514,6 +2514,19 @@ app that may read the card gets them in list, get and watch and in answer replie
 See the [requester contract](consent-requester-v2.md#what-changes-in-words-0780) and
 the [samples](../../test-vectors/config-plan-texts-v1/README.md).
 
+### A change that projects take over
+
+A change for the whole computer often has a second row for each project that has no
+value of its own there. You may show such a pair once and name the projects beside it.
+A row with a `project_id` only repeats another row in `changes` if all of this holds:
+
+- That row has no `project_id`, and `module_id`, `path`, `old`, `new` and `apply` are the same.
+- `old_source` and `new_source` of the project's row are neither `project` nor `workspace`.
+- Its `fieldDirections` and `changedBy` say the same, where the card has them.
+
+Otherwise show the row by itself. Sign and compare the plan with all its rows as always:
+this is only about how the card looks.
+
 ### Who changed a setting, and what the two answers do (0.89.0)
 
 The service lists `config-plan-authors/v1` in `capabilities.provides` when it can
