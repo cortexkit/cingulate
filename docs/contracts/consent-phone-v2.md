@@ -129,7 +129,8 @@ Cards and lists can carry an optional `words` object beside the English text.
 No client feature is needed. The keys inside `words` keep their filing names,
 including `local_label` and `item_noun`, not camelCase. The
 [requester contract](consent-requester-v2.md#the-facts-of-a-cards-texts-0890)
-describes the text forms. Hidden choices and fields leave no entry behind. If an
+describes the text forms. A phrase without `module` belongs to the module that filed
+the card, which is `requesterLabel` without `reserved:`. Hidden choices and fields leave no entry behind. If an
 app gets a choice's local label as `label`, it gets the facts of that local label
 as `label` too.
 

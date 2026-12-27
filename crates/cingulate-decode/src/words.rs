@@ -229,7 +229,7 @@ fn check_coverage(shape: &Value, words: Option<&mut Value>, path: &str) -> Resul
                 return Err(incomplete(&format!("{path}[{}]", len.min(expected.len()))));
             }
         }
-        (Value::Bool(_), Some(words)) => text(words, path, 0)?,
+        (Value::Bool(_), Some(words)) => text(words, path)?,
         (Value::Bool(true), None) => return Err(incomplete(path)),
         (Value::Null, Some(words)) => {
             let phrases = words

@@ -478,8 +478,10 @@ amount or time limit, stands in the values, not in the choice of phrase.
 A text in `words` can be:
 
 - `{"code":"daily_limit","values":{…},"module":"spending"}`: a phrase. `values`
-  and `module` are optional. See the [rules for codes, modules and values](https://docs.rs/cortexkit-causes/0.1.2/cortexkit_causes/).
+  and `module` are optional. See the [rules for codes, modules and values](https://docs.rs/cortexkit-causes/0.1.3/cortexkit_causes/).
   A thing must have a `name` as well as an `id`. Don't send `group` or `started`.
+  Without `module` the code is one of yours. Name the module if the phrase comes
+  from another one.
 - `"as_written"`: show the matching English text as it stands, for example a name
   or address.
 - `{"join":"sentences","of":[…]}`: join 1 to 32 texts. Use `sentences`, `paragraphs`,
@@ -500,11 +502,12 @@ Cover every text on the card and no others. An empty text needs no entry.
 | `explanation`, `changes` | `label` only. The author's text stays as written, as do the preview and source bodies. |
 | `preview_notes` | Optional list of 1 to 8 phrases about a preview. Allowed only with `preview` or `transient_preview`. Keep the same information in the English preview. |
 
-Keep `words` within 262,144 bytes of JSON. The whole filing still has its own
-size limit. Unknown members, bad text forms and `words` on other card kinds are
+Keep `words` within 262,144 bytes of JSON; the whole request may have 1,310,720.
+Unknown members, bad text forms and `words` on other card kinds are
 refused. A missing or extra text is refused with `elicitation_invalid_request`,
 `reason: "words_incomplete"` and the path in the message. Leave out `words` if
-you can't cover the whole card. Where Approvals rewrites the question itself,
+you can't cover the whole card. A refused filing leaves no card, so file it once
+more without `words` if it had them: a card in English is better than none. Where Approvals rewrites the question itself,
 as for a remote request, it leaves out `words` and keeps the card in English.
 
 Other `words` under the same `dedup_key` make a new card with a new id. The

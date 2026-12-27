@@ -1,8 +1,8 @@
-//! The spending questions as their module files them, with the facts of their texts.
+//! Questions as other modules file them, with the facts of their texts.
 
 use super::*;
 
-const FILINGS: [&str; 15] = [
+const SPENDING: [&str; 15] = [
     include_str!("../fixtures/service-spending-words-v1/fleet.json"),
     include_str!("../fixtures/service-spending-words-v1/fonso.json"),
     include_str!("../fixtures/service-spending-words-v1/project.json"),
@@ -20,19 +20,32 @@ const FILINGS: [&str; 15] = [
     include_str!("../fixtures/service-spending-words-v1/used-up.json"),
 ];
 
-fn filings() -> impl Iterator<Item = Value> {
-    FILINGS.into_iter().map(|recorded| {
+/// Each filing with the module that sends it.
+fn filings() -> Vec<(Stamp, Value)> {
+    let module = |id| flow_card_requester(id, false);
+    let spending = SPENDING.into_iter().map(|recorded| {
         let recorded: Value = serde_json::from_str(recorded).unwrap();
         assert_eq!(recorded["method"], "consent.request");
-        recorded["params"].clone()
-    })
+        (module("astrocyte"), recorded["params"].clone())
+    });
+    let returned: Vec<Value> = serde_json::from_str(include_str!(
+        "../fixtures/service-returned-computer-words-v1/cases.json"
+    ))
+    .unwrap();
+    let returned = returned
+        .iter()
+        .filter_map(|case| case.get("request"))
+        .filter(|filing| filing.get("words").is_some())
+        .map(|filing| (module("callosum"), filing.clone()));
+    let all: Vec<_> = spending.chain(returned).collect();
+    assert_eq!(all.len(), 20);
+    all
 }
 
 #[tokio::test]
 async fn apps_get_the_filed_words_and_the_module_reads_its_card_without_them() {
     let f = Fixture::open(None).await;
-    let module = flow_card_requester("astrocyte", false);
-    for filing in filings() {
+    for (module, filing) in filings() {
         let id = f.request(&module, filing.clone()).await;
         let card = ok(
             &f.handler,
@@ -56,8 +69,7 @@ async fn apps_get_the_filed_words_and_the_module_reads_its_card_without_them() {
 #[tokio::test]
 async fn after_a_lost_reply_the_same_filing_finds_its_card_and_english_only_makes_a_new_one() {
     let f = Fixture::open(None).await;
-    let module = flow_card_requester("astrocyte", false);
-    for filing in filings() {
+    for (module, filing) in filings() {
         let id = f.request(&module, filing.clone()).await;
         assert_eq!(f.request(&module, filing.clone()).await, id);
 

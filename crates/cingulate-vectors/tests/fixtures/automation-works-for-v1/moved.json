@@ -24,7 +24,7 @@
         },
         {
           "label": "Notifies",
-          "value": "A Fonso in its audience\nThe room rm_sample\nOther Agent, by a mention in the room rm_sample"
+          "value": "Sample Agent\nThe room rm_sample\nOther Agent, by a mention in the room rm_sample"
         }
       ]
     },

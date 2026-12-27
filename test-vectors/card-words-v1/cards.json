@@ -157,8 +157,7 @@
                 "label": "as_written"
               },
               "title": {
-                "code": "send_email",
-                "values": {}
+                "code": "send_email"
               }
             }
           },
@@ -605,12 +604,13 @@
                 "label": "as_written"
               },
               "title": {
-                "code": "confirm_amount_over_limit",
+                "code": "over_limit",
                 "values": {
                   "amount": {
                     "currency": "USD",
                     "nanos": 2500000000
-                  }
+                  },
+                  "period": "day"
                 }
               }
             }
@@ -1563,8 +1563,7 @@
             "label": "as_written"
           },
           "title": {
-            "code": "send_email",
-            "values": {}
+            "code": "send_email"
           }
         }
       }
@@ -1662,8 +1661,7 @@
             "label": "as_written"
           },
           "title": {
-            "code": "send_email",
-            "values": {}
+            "code": "send_email"
           }
         }
       }
@@ -2052,7 +2050,7 @@
     "reply": {
       "error": {
         "code": "elicitation_invalid_request",
-        "message": "words.title.join is invalid"
+        "message": "words.title is invalid"
       }
     },
     "request": {
@@ -2171,7 +2169,7 @@
     "reply": {
       "error": {
         "code": "elicitation_invalid_request",
-        "message": "words.title.values.plugin.name is invalid"
+        "message": "words.title is invalid"
       }
     },
     "request": {
@@ -2729,12 +2727,13 @@
             "label": "as_written"
           },
           "title": {
-            "code": "confirm_amount_over_limit",
+            "code": "over_limit",
             "values": {
               "amount": {
                 "currency": "USD",
                 "nanos": 2500000000
-              }
+              },
+              "period": "day"
             }
           }
         }
@@ -2852,12 +2851,13 @@
             "label": "as_written"
           },
           "title": {
-            "code": "confirm_amount_over_limit",
+            "code": "over_limit",
             "values": {
               "amount": {
                 "currency": "USD",
                 "nanos": 2500000000
-              }
+              },
+              "period": "day"
             }
           }
         }

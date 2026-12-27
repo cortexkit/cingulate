@@ -12,7 +12,7 @@ base64 = "0.22"
 cingulate-decode = { path = "../cingulate-decode" }
 cingulate-grant = { version = "0.6.0", path = "../cingulate-grant" }
 cingulate-statements = { version = "0.3", path = "../cingulate-statements" }
-cortexkit-causes = "=0.1.2"
+cortexkit-causes = "=0.1.3"
 cortexkit-lease = "=0.1.16"
 cortexkit-store = { version = "=0.5.11", features = ["sqlite"] }
 cortexkit-store-types = "=0.2.4"

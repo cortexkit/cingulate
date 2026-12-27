@@ -21,7 +21,7 @@ ck-cingulate restore --undo <undo folder> [--run <id>] --json
 The folder is a prepared `engram-restore/v1` handoff for `cingulate`. The `cingulate/store` entry names the
 folder containing the backup's `store.db`. The command does not change the backup. A check counts the answers
 without changing the history. This version refuses calls with `--run` until it can ask the CortexKit service
-to confirm the run. The [shared restore contract](https://docs.rs/crate/cortexkit-restore/0.1.0/source/CONTRACT.md)
+to confirm the run. The [shared restore contract](https://docs.rs/crate/cortexkit-restore/0.1.4/source/CONTRACT.md)
 defines the handoff, the call, the answers and what the service must confirm.
 
 `--here` says what a restore would find on this computer and changes nothing. While Approvals runs, a local

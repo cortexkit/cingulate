@@ -61,7 +61,7 @@ fn an_empty_text_can_leave_its_words_out() {
 fn a_thing_without_a_name_is_refused() {
     let mut body = card();
     body["words"]["title"]["values"] = json!({"site": {"id":"example.com"}});
-    refused(body, "words.title.values.site.name", "envelope_invalid");
+    refused(body, "words.title is invalid", "envelope_invalid");
 }
 
 #[test]
@@ -73,8 +73,29 @@ fn unknown_text_inside_of_is_refused() {
     ] {
         let mut body = card();
         body["words"]["prompt"] = json!({"join":"sentences", "of":[{"code":"read"}, unknown]});
-        refused(body, "words.prompt.of[1]", "envelope_invalid");
+        refused(body, "words.prompt is invalid", "envelope_invalid");
     }
+}
+
+#[test]
+fn the_rules_of_a_text_hold_inside_a_join_too() {
+    let nested = |part: Value| {
+        let mut body = card();
+        body["words"]["prompt"] = json!({"join":"sentences", "of":[part, {"code":"read"}]});
+        body
+    };
+    let unknown_join = json!({"join":"stars", "of":[{"code":"read"}]});
+    refused(
+        nested(unknown_join),
+        "words.prompt is invalid",
+        "envelope_invalid",
+    );
+    // Facts without a value may be left out or be empty.
+    let request = ConsentRequest::decode(nested(json!({"code":"open", "values":{}}))).unwrap();
+    assert_eq!(
+        request.words.unwrap()["prompt"]["of"][0],
+        json!({"code":"open"})
+    );
 }
 
 #[test]
@@ -85,7 +106,7 @@ fn joins_and_written_parts_have_the_common_text_bounds() {
     body["words"]["prompt"] = json!({"join":"sentences", "of": [join.clone()]});
     assert!(ConsentRequest::decode(body.clone()).is_ok());
     body["words"]["prompt"]["of"][0]["of"][0] = join;
-    refused(body, "words.prompt.of[0].of[0]", "envelope_invalid");
+    refused(body, "words.prompt is invalid", "envelope_invalid");
     for of in [
         json!([]),
         json!(vec![json!({"code":"read"}); 33]),
@@ -94,7 +115,7 @@ fn joins_and_written_parts_have_the_common_text_bounds() {
     ] {
         let mut body = card();
         body["words"]["prompt"] = json!({"join":"lines", "of":of});
-        refused(body, "words.prompt.of", "envelope_invalid");
+        refused(body, "words.prompt is invalid", "envelope_invalid");
     }
 }
 
@@ -107,7 +128,11 @@ fn preview_notes_are_phrases_and_need_a_preview() {
     body["words"]["transient_preview"] = json!({"label":{"code":"draft"}});
     assert!(ConsentRequest::decode_filing(body.clone()).is_ok());
     body["words"]["preview_notes"] = json!(["as_written"]);
-    refused(body, "words.preview_notes[0]", "envelope_invalid");
+    refused(
+        body,
+        "words.preview_notes[0] is invalid",
+        "envelope_invalid",
+    );
 }
 
 #[test]

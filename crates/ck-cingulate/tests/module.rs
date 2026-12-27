@@ -34,6 +34,8 @@ mod card_size;
 mod card_target;
 #[path = "module/federated.rs"]
 mod federated;
+#[path = "module/filed_words.rs"]
+mod filed_words;
 #[path = "module/flow_install_grants.rs"]
 mod flow_install_grants;
 #[path = "module/history.rs"]
@@ -50,8 +52,6 @@ mod served_time;
 mod service_previews;
 #[path = "module/sign_in.rs"]
 mod sign_in;
-#[path = "module/spending_words.rs"]
-mod spending_words;
 #[path = "module/transient_preview.rs"]
 mod transient_preview;
 

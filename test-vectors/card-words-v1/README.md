@@ -8,7 +8,7 @@ the check on the send choice doesn't get that choice. The command keeps its
 English note, which Approvals writes. The module's own read of the calendar
 card (`picks-requester-get`) has no `words`.
 
-The spending request is filed again with different facts for the title; it
+The spending request is filed again with another phrase for the same title; it
 gets a new id. Five filings show what is refused: too few facts, one too many,
 an unknown join, a thing without a name and `words` on a command outside the sandbox.
 

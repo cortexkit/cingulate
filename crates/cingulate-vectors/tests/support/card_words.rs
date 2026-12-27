@@ -224,7 +224,9 @@ pub async fn recorded() -> BTreeMap<String, Value> {
         }
     }
     let mut changed = spending();
-    changed["words"]["title"]["code"] = json!("confirm_amount_over_limit");
+    // The same English from another phrase, as after an update of the module.
+    changed["words"]["title"]["code"] = json!("over_limit");
+    changed["words"]["title"]["values"]["period"] = json!("day");
     let repeat = exchange(&f, &owner(), "consent.request", changed).await;
     let id = result(&repeat)["elicitation_id"]
         .as_str()
