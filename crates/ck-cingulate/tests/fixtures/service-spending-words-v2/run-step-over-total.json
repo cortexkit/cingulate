@@ -7,7 +7,7 @@
     "expires_in_ms": 86400000,
     "facts": [
       {
-        "label": "Monthly limit",
+        "label": "Overall monthly limit",
         "value": "$5.00"
       },
       {
@@ -29,6 +29,10 @@
       {
         "label": "Extra for this step only",
         "value": "$9.00"
+      },
+      {
+        "label": "Approval ceiling this month",
+        "value": "$16.00"
       }
     ],
     "kind": "consent",
@@ -47,7 +51,7 @@
         "label": "Don't allow"
       }
     ],
-    "prompt": "Your $5.00 monthly limit is used up. The next step could cost $8.00. Including the earlier reservation, this would add $9.00 to the total. Allow only this step, $9.00 above the current total of $7.00 this month?",
+    "prompt": "Your monthly limit is $5.00. This month's total is already $7.00, including reservations. The next step could cost $8.00. Counting the earlier reservation for this work, the total would rise by $9.00. Allow this step up to $9.00 above $7.00?",
     "requester_ref": "example-run-step-over-total",
     "require_presence": true,
     "scope": {
@@ -59,14 +63,18 @@
       "kind": "spend",
       "label": "Spending Tracker"
     },
-    "title": "Allow $9.00 extra for this step?",
+    "title": "Allow this step up to $9.00 above $7.00?",
     "urgency": "normal",
     "words": {
       "facts": [
         {
           "label": {
-            "code": "monthly_limit",
-            "module": "astrocyte"
+            "code": "other_limit",
+            "module": "astrocyte",
+            "values": {
+              "period": "month",
+              "scope": "overall"
+            }
           },
           "value": {
             "code": "amount",
@@ -158,6 +166,25 @@
               }
             }
           }
+        },
+        {
+          "label": {
+            "code": "approval_ceiling",
+            "module": "astrocyte",
+            "values": {
+              "period": "month"
+            }
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 16000000000
+              }
+            }
+          }
         }
       ],
       "options": {
@@ -178,7 +205,7 @@
         "join": "sentences",
         "of": [
           {
-            "code": "limit_used",
+            "code": "limit_amount",
             "module": "astrocyte",
             "values": {
               "limit": {
@@ -187,6 +214,17 @@
               },
               "period": "month",
               "scope": "overall"
+            }
+          },
+          {
+            "code": "already_counted",
+            "module": "astrocyte",
+            "values": {
+              "period": "month",
+              "total": {
+                "currency": "USD",
+                "nanos": 7000000000
+              }
             }
           },
           {
@@ -200,7 +238,7 @@
             }
           },
           {
-            "code": "add_with_reservation",
+            "code": "restored_reservation",
             "module": "astrocyte",
             "values": {
               "amount": {
@@ -210,14 +248,13 @@
             }
           },
           {
-            "code": "step_above_total",
+            "code": "step_from_total",
             "module": "astrocyte",
             "values": {
               "extra": {
                 "currency": "USD",
                 "nanos": 9000000000
               },
-              "period": "month",
               "total": {
                 "currency": "USD",
                 "nanos": 7000000000
@@ -233,12 +270,16 @@
         }
       },
       "title": {
-        "code": "step_title",
+        "code": "step_from_total",
         "module": "astrocyte",
         "values": {
           "extra": {
             "currency": "USD",
             "nanos": 9000000000
+          },
+          "total": {
+            "currency": "USD",
+            "nanos": 7000000000
           }
         }
       }

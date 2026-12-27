@@ -1,42 +1,50 @@
 {
   "method": "consent.request",
   "params": {
-    "args_digest": "example-restored-run",
-    "dedup_key": "example-restored-run",
+    "args_digest": "example-run-over",
+    "dedup_key": "example-run-over",
     "default": "deny",
     "expires_in_ms": 86400000,
     "facts": [
       {
-        "label": "Daily limit",
-        "value": "$10.00"
+        "label": "Overall daily limit",
+        "value": "$5.00"
       },
       {
         "label": "Paid today",
-        "value": "$0.00"
+        "value": "$1.00"
       },
       {
         "label": "Reserved",
-        "value": "$5.00"
+        "value": "$6.00"
       },
       {
         "label": "Estimated, price pending",
         "value": "$0.00"
       },
       {
-        "label": "Estimated request cost",
+        "label": "Estimated step cost",
+        "value": "$0.08"
+      },
+      {
+        "label": "Extra for this run only",
         "value": "$1.00"
+      },
+      {
+        "label": "Approval ceiling today",
+        "value": "$8.00"
       }
     ],
     "kind": "consent",
     "late_execution": "execute",
     "material_damage": true,
-    "no_answer": "The spend stays blocked while it exceeds the limit.",
+    "no_answer": "The request stays blocked without approval.",
     "on_expiry": "deny",
     "options": [
       {
         "effect": "grant",
-        "id": "allow_once",
-        "label": "Allow once"
+        "id": "allow_run",
+        "label": "Allow up to $1.00 above $7.00"
       },
       {
         "effect": "decline",
@@ -44,11 +52,11 @@
         "label": "Don't allow"
       }
     ],
-    "prompt": "Your $10.00 daily limit has $5.00 left after reservations. This request could cost $1.00. Including the earlier reservation, this would add $8.00 to the total. Allow it once?",
-    "requester_ref": "example-restored-run",
+    "prompt": "Your daily limit is $5.00. Today's total is already $7.00, including reservations. The next step could cost $0.08. Allow this run up to $1.00 above $7.00?",
+    "requester_ref": "example-run-over",
     "require_presence": true,
     "scope": {
-      "agent_id": "example-fonso",
+      "agent_id": "sage",
       "limit": "overall",
       "spend_kind": "limit"
     },
@@ -56,14 +64,18 @@
       "kind": "spend",
       "label": "Spending Tracker"
     },
-    "title": "Spending limit",
+    "title": "Allow this run up to $1.00 above $7.00?",
     "urgency": "normal",
     "words": {
       "facts": [
         {
           "label": {
-            "code": "daily_limit",
-            "module": "astrocyte"
+            "code": "other_limit",
+            "module": "astrocyte",
+            "values": {
+              "period": "day",
+              "scope": "overall"
+            }
           },
           "value": {
             "code": "amount",
@@ -71,7 +83,7 @@
             "values": {
               "amount": {
                 "currency": "USD",
-                "nanos": 10000000000
+                "nanos": 5000000000
               }
             }
           }
@@ -87,7 +99,7 @@
             "values": {
               "amount": {
                 "currency": "USD",
-                "nanos": 0
+                "nanos": 1000000000
               }
             }
           }
@@ -103,7 +115,7 @@
             "values": {
               "amount": {
                 "currency": "USD",
-                "nanos": 5000000000
+                "nanos": 6000000000
               }
             }
           }
@@ -126,7 +138,23 @@
         },
         {
           "label": {
-            "code": "estimated_request",
+            "code": "estimated_step",
+            "module": "astrocyte"
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 80000000
+              }
+            }
+          }
+        },
+        {
+          "label": {
+            "code": "extra_run",
             "module": "astrocyte"
           },
           "value": {
@@ -139,17 +167,46 @@
               }
             }
           }
+        },
+        {
+          "label": {
+            "code": "approval_ceiling",
+            "module": "astrocyte",
+            "values": {
+              "period": "day"
+            }
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 8000000000
+              }
+            }
+          }
         }
       ],
       "no_answer": {
-        "code": "blocked_over",
+        "code": "blocked_request",
         "module": "astrocyte"
       },
       "options": {
-        "allow_once": {
+        "allow_run": {
           "label": {
-            "code": "allow_once",
-            "module": "astrocyte"
+            "code": "allow_from_total",
+            "module": "astrocyte",
+            "values": {
+              "extra": {
+                "currency": "USD",
+                "nanos": 1000000000
+              },
+              "total": {
+                "currency": "USD",
+                "nanos": 7000000000
+              }
+            }
           }
         },
         "deny": {
@@ -163,44 +220,51 @@
         "join": "sentences",
         "of": [
           {
-            "code": "limit_remaining",
+            "code": "limit_amount",
             "module": "astrocyte",
             "values": {
-              "left": {
-                "currency": "USD",
-                "nanos": 5000000000
-              },
               "limit": {
                 "currency": "USD",
-                "nanos": 10000000000
+                "nanos": 5000000000
               },
               "period": "day",
               "scope": "overall"
             }
           },
           {
-            "code": "request_cost",
+            "code": "already_counted",
+            "module": "astrocyte",
+            "values": {
+              "period": "day",
+              "total": {
+                "currency": "USD",
+                "nanos": 7000000000
+              }
+            }
+          },
+          {
+            "code": "step_cost",
             "module": "astrocyte",
             "values": {
               "amount": {
+                "currency": "USD",
+                "nanos": 80000000
+              }
+            }
+          },
+          {
+            "code": "run_from_total",
+            "module": "astrocyte",
+            "values": {
+              "extra": {
                 "currency": "USD",
                 "nanos": 1000000000
-              }
-            }
-          },
-          {
-            "code": "add_with_reservation",
-            "module": "astrocyte",
-            "values": {
-              "amount": {
+              },
+              "total": {
                 "currency": "USD",
-                "nanos": 8000000000
+                "nanos": 7000000000
               }
             }
-          },
-          {
-            "code": "ask_once",
-            "module": "astrocyte"
           }
         ]
       },
@@ -211,8 +275,18 @@
         }
       },
       "title": {
-        "code": "spending_limit",
-        "module": "astrocyte"
+        "code": "run_from_total",
+        "module": "astrocyte",
+        "values": {
+          "extra": {
+            "currency": "USD",
+            "nanos": 1000000000
+          },
+          "total": {
+            "currency": "USD",
+            "nanos": 7000000000
+          }
+        }
       }
     }
   }

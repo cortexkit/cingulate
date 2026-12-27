@@ -7,7 +7,7 @@
     "expires_in_ms": 86400000,
     "facts": [
       {
-        "label": "Daily limit",
+        "label": "Sign-in daily limit",
         "value": "$5.00"
       },
       {
@@ -42,7 +42,7 @@
     "kind": "consent",
     "late_execution": "execute",
     "material_damage": true,
-    "no_answer": "The spend stays blocked while it exceeds the limit.",
+    "no_answer": "The request stays blocked without approval.",
     "on_expiry": "deny",
     "options": [
       {
@@ -56,7 +56,7 @@
         "label": "Don't allow"
       }
     ],
-    "prompt": "This sign-in's $5.00 daily limit has $3.00 left after reservations. This request could cost $4.00. This Fonso's $2.00 monthly limit is used up. This project's $4.00 daily limit has $2.00 left after reservations. Your $5.00 monthly limit has $1.50 left after reservations. Allow it once?",
+    "prompt": "This sign-in's $5.00 daily limit has $3.00 left, counting reservations. This request could cost $4.00. This Fonso's $2.00 monthly limit is used up. This project's $4.00 daily limit has $2.00 left, counting reservations. Your $5.00 monthly limit has $1.50 left, counting reservations. Allow it once?",
     "requester_ref": "example-several-limits",
     "require_presence": true,
     "scope": {
@@ -69,14 +69,18 @@
       "kind": "spend",
       "label": "Spending Tracker"
     },
-    "title": "Spending limit",
+    "title": "Allow this request to exceed a spending limit?",
     "urgency": "normal",
     "words": {
       "facts": [
         {
           "label": {
-            "code": "daily_limit",
-            "module": "astrocyte"
+            "code": "other_limit",
+            "module": "astrocyte",
+            "values": {
+              "period": "day",
+              "scope": "sign_in"
+            }
           },
           "value": {
             "code": "amount",
@@ -239,7 +243,7 @@
         }
       ],
       "no_answer": {
-        "code": "blocked_over",
+        "code": "blocked_request",
         "module": "astrocyte"
       },
       "options": {
@@ -342,7 +346,7 @@
         }
       },
       "title": {
-        "code": "spending_limit",
+        "code": "request_title",
         "module": "astrocyte"
       }
     }

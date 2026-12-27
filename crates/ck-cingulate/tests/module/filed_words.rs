@@ -5,21 +5,21 @@ use std::collections::BTreeMap;
 use super::*;
 
 const SPENDING: [&str; 15] = [
-    include_str!("../fixtures/service-spending-words-v1/fleet.json"),
-    include_str!("../fixtures/service-spending-words-v1/fonso.json"),
-    include_str!("../fixtures/service-spending-words-v1/project.json"),
-    include_str!("../fixtures/service-spending-words-v1/remaining.json"),
-    include_str!("../fixtures/service-spending-words-v1/restored-run.json"),
-    include_str!("../fixtures/service-spending-words-v1/run-once.json"),
-    include_str!("../fixtures/service-spending-words-v1/run-over.json"),
-    include_str!("../fixtures/service-spending-words-v1/run-remaining.json"),
-    include_str!("../fixtures/service-spending-words-v1/run-step-over-total.json"),
-    include_str!("../fixtures/service-spending-words-v1/search.json"),
-    include_str!("../fixtures/service-spending-words-v1/several-limits.json"),
-    include_str!("../fixtures/service-spending-words-v1/sign-in.json"),
-    include_str!("../fixtures/service-spending-words-v1/unpriced-increase.json"),
-    include_str!("../fixtures/service-spending-words-v1/unpriced.json"),
-    include_str!("../fixtures/service-spending-words-v1/used-up.json"),
+    include_str!("../fixtures/service-spending-words-v2/fleet.json"),
+    include_str!("../fixtures/service-spending-words-v2/fonso.json"),
+    include_str!("../fixtures/service-spending-words-v2/project.json"),
+    include_str!("../fixtures/service-spending-words-v2/remaining.json"),
+    include_str!("../fixtures/service-spending-words-v2/restored-run.json"),
+    include_str!("../fixtures/service-spending-words-v2/run-once.json"),
+    include_str!("../fixtures/service-spending-words-v2/run-over.json"),
+    include_str!("../fixtures/service-spending-words-v2/run-remaining.json"),
+    include_str!("../fixtures/service-spending-words-v2/run-step-over-total.json"),
+    include_str!("../fixtures/service-spending-words-v2/search.json"),
+    include_str!("../fixtures/service-spending-words-v2/several-limits.json"),
+    include_str!("../fixtures/service-spending-words-v2/sign-in.json"),
+    include_str!("../fixtures/service-spending-words-v2/unpriced-increase.json"),
+    include_str!("../fixtures/service-spending-words-v2/unpriced.json"),
+    include_str!("../fixtures/service-spending-words-v2/used-up.json"),
 ];
 
 /// An app that shows everything on these cards, but can't sign a permission.
