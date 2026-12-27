@@ -6,6 +6,8 @@
 
 #[path = "support/apple_mail_send_card.rs"]
 mod apple_mail_send_card;
+#[path = "support/automation_cards.rs"]
+mod automation_cards;
 #[path = "support/basal_flow_install_cards.rs"]
 mod basal_flow_install_cards;
 #[allow(dead_code)]
