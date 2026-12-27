@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.90.0 (ck-cingulate), 0.19.61 (cingulate-vectors)
+
 - Cards for files and commands say more exactly what you give: "Always allow reading everything in orchard", "Until this
   worker ends, allow …", "Always let these programs run outside the sandbox in this project". A worker without a name of
   its own is "One of Cedar's workers". For translations: in a card's `words`, every changed text has a new `code`, and an
