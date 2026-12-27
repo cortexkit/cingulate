@@ -11,6 +11,8 @@ mod config_plan;
 mod config_plan_authors;
 #[path = "support/config_plan_desktop.rs"]
 mod config_plan_desktop;
+#[path = "support/config_plan_filed.rs"]
+mod config_plan_filed;
 #[path = "support/config_plan_files.rs"]
 mod config_plan_files;
 #[allow(dead_code)]
@@ -40,6 +42,7 @@ mod config_and_sandbox {
     mod config_plan;
     mod config_plan_authors;
     mod config_plan_desktop;
+    mod config_plan_filed;
     mod config_plan_files;
     mod config_plan_local;
     mod config_plan_texts;

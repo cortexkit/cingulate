@@ -777,6 +777,16 @@ fn config_plan_authors_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn config_plan_filed_manifest_covers_exact_bytes() {
+    let name = "config-plan-filed-v1";
+    pin(
+        name,
+        "2af31f9c15a1c02980769542e3b22ad0c7a67408c1397b045df9c2a13444edf5",
+    );
+    coverage(name, 5);
+}
+
+#[test]
 fn consent_app_features_manifest_covers_exact_bytes() {
     let name = "consent-app-features-v1";
     pin(

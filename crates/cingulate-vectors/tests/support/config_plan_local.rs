@@ -42,13 +42,18 @@ pub fn dedup_filing() -> Value {
 /// that can read config-plan filings. Each watch starts at the empty cursor and
 /// is closed after its initial item, so the recording contains no live updates.
 pub async fn pending_operator_reads(f: &support::Fixture, id: &str) -> Value {
+    operator_reads_with(f, id, &["config-plan"]).await
+}
+
+/// The same reads by an app that declares `features`.
+pub async fn operator_reads_with(f: &support::Fixture, id: &str, features: &[&str]) -> Value {
     let mut reads = Vec::new();
     for (route, stamp) in [
         ("phone", config_plan::phone()),
         ("paired_desktop", config_plan_desktop::desktop()),
         ("local_desktop", config_plan_desktop::local_desktop()),
     ] {
-        let params = json!({"clientFeatures":["config-plan"]});
+        let params = json!({"clientFeatures":features});
         let listed = f.ok(&stamp, "consent.list_pending", params.clone()).await;
         assert_eq!(listed["records"].as_array().unwrap().len(), 1);
         assert_eq!(listed["records"][0]["elicitationId"], id);
@@ -57,7 +62,7 @@ pub async fn pending_operator_reads(f: &support::Fixture, id: &str) -> Value {
             "reply":{"result":listed},
         }));
 
-        let params = config_plan::get(id);
+        let params = json!({"elicitationId":id,"clientFeatures":features});
         let record = f.ok(&stamp, "consent.get", params.clone()).await;
         assert_eq!(record["elicitationId"], id);
         reads.push(json!({
@@ -67,7 +72,7 @@ pub async fn pending_operator_reads(f: &support::Fixture, id: &str) -> Value {
 
         let params = json!({
             "cursor":{"instance":watch_pending::INSTANCE,"version":0},
-            "clientFeatures":["config-plan"],
+            "clientFeatures":features,
         });
         let mut watch = watch_pending::Watch::open(&f.handler, &stamp, params.clone());
         let item = watch.next_value().await;

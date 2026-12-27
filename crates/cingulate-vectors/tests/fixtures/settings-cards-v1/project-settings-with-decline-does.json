@@ -1,0 +1,102 @@
+{
+  "answer_words": {
+    "approve": "Use the new settings",
+    "decline": "Keep the approved ones",
+    "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+  },
+  "binding": {
+    "base_revision": "5",
+    "correlation": "09e557637740dcf0ae0366ff3d8d3d12",
+    "input_vector": {
+      "inputs": {
+        "module:\"a\"": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        },
+        "project_tuple:[\"a\",\"A\"]": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        },
+        "settings-files": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        },
+        "subc.jsonc": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        }
+      }
+    },
+    "plan_digest": "sha256:1f3ffa2c2eec71f3b88271e950b72f6d1519643971661b83338c99ab601999af"
+  },
+  "changed_by": [
+    {
+      "authors": [
+        {
+          "agent_id": "agent_11111111111111111111111111111111",
+          "by": "tool"
+        }
+      ],
+      "module_id": "a",
+      "path": "/lines",
+      "project_id": "A"
+    }
+  ],
+  "config_plan": {
+    "affected_projects": [
+      "A"
+    ],
+    "apply": {
+      "modules": [],
+      "operation": "change",
+      "review": null,
+      "rollback_to": null
+    },
+    "base_revision": "5",
+    "changes": [
+      {
+        "apply": "live",
+        "module_id": "a",
+        "new": 200,
+        "new_source": "project",
+        "old": 100,
+        "old_source": "project",
+        "path": "/lines",
+        "project_id": "A"
+      }
+    ],
+    "files": [
+      {
+        "file": ".cortexkit/a.jsonc",
+        "folder": "/home/example/repos/project",
+        "module_id": "a",
+        "operation": "adopt",
+        "scope": "project",
+        "scope_id": "A"
+      }
+    ],
+    "plan_digest": "sha256:1f3ffa2c2eec71f3b88271e950b72f6d1519643971661b83338c99ab601999af"
+  },
+  "decline_does": "leaves_the_file",
+  "dedup_key": "38150a084bc59cb42aa754cd9cf5331c",
+  "field_directions": [
+    {
+      "direction": "unknown",
+      "module_id": "a",
+      "path": "/lines",
+      "project_id": "A"
+    }
+  ],
+  "field_texts": [
+    {
+      "from": "100",
+      "module_id": "a",
+      "module_name": "a",
+      "path": "/lines",
+      "project_id": "A",
+      "title": "Lines",
+      "to": "200"
+    }
+  ],
+  "kind": "config_plan"
+}
