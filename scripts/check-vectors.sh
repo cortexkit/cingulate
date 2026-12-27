@@ -15,6 +15,7 @@ cargo build -q -p cingulate-vectors --examples --locked
 
 for example in \
   generate_vectors \
+  generate_card_words_vectors \
   generate_deny_payload_vectors \
   generate_fleet_setting_list_vectors \
   generate_fleet_setting_publish_vectors \

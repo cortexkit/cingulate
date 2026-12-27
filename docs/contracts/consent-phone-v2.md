@@ -65,6 +65,7 @@ offer every choice it was served:
   don't refuse a card because they differ from the text that the app makes itself.
   Draw your own reading of the signed content. Data with one form, such as a
   digest, an ID or `expiresAtMs`, still has to agree with it where this contract says so.
+- [`words`](#the-facts-of-a-cards-texts-0890) can be ignored. The English text is complete.
 
 Four members predate this rule and go to every app. An app must know them:
 
@@ -119,6 +120,27 @@ item, and the `elicitation` in a `consent.answer` reply, for every kind and stat
 
 Without the feature, replies are unchanged. A filing module's own reads never carry
 it. See the [served samples](../../test-vectors/served-time-v1/README.md).
+
+## The facts of a card's texts (0.89.0)
+
+Cards and lists can carry an optional `words` object beside the English text.
+No client feature is needed. The keys inside `words` keep their filing names,
+including `local_label` and `item_noun`, not camelCase. The
+[requester contract](consent-requester-v2.md#the-facts-of-a-cards-texts-0890)
+describes the text forms. Hidden choices and fields leave no entry behind. If an
+app gets a choice's local label as `label`, it gets the facts of that local label
+as `label` too.
+
+Show **the whole card in the person's language, or the whole card in English**.
+Never mix languages in the card or substitute a general sentence. Use the English
+if any phrase or value can't be read in the person's language. Mark it as English
+for screen readers. A name, command or other text marked `as_written` is shown as
+it stands, set apart. The frame around the card can stay in the person's language.
+
+An app decides by `id` and `effect`, never by `words`. What a yes allows is in the
+values. Other `words` make a new card. Where a text can change under the same id
+(`noAnswer`, picks with a new digest, the texts of a sign-in card), its words change
+with it.
 
 ## Structured flow-card content
 

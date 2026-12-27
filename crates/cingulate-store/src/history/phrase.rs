@@ -100,10 +100,12 @@ pub(super) struct Said<'a> {
     refused: Vec<&'a Line>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     facts: Vec<&'a Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    card: Option<&'a Value>,
 }
 
 impl<'a> Said<'a> {
-    pub(super) fn of(entry: &'a Entry) -> Option<Self> {
+    pub(super) fn of(entry: &'a Entry, keep_card: bool) -> Option<Self> {
         fn lines(pairs: &[Pair]) -> Vec<&Line> {
             if pairs.iter().any(|pair| !pair.phrases.is_empty()) {
                 pairs.iter().map(|pair| &pair.phrases).collect()
@@ -116,11 +118,13 @@ impl<'a> Said<'a> {
             details: lines(&entry.details),
             refused: lines(&entry.refused),
             facts: lines(&entry.facts),
+            card: entry.card_words.as_ref().filter(|_| keep_card),
         };
         (said.summary.is_some()
             || !said.details.is_empty()
             || !said.refused.is_empty()
-            || !said.facts.is_empty())
+            || !said.facts.is_empty()
+            || said.card.is_some())
         .then_some(said)
     }
 }

@@ -20,6 +20,9 @@ mod card_picks;
 mod card_settled;
 #[path = "support/card_text.rs"]
 mod card_text;
+#[allow(dead_code)]
+#[path = "support/card_words.rs"]
+mod card_words;
 #[path = "support/cerebellum_agent_permission.rs"]
 mod cerebellum_agent_permission;
 #[path = "support/consent_app_features.rs"]
@@ -36,8 +39,14 @@ mod consent_sign_in;
 mod consent_sign_in_v2;
 #[path = "support/explanations.rs"]
 mod explanations;
+#[allow(dead_code)]
+#[path = "support/list_signature.rs"]
+mod list_signature;
 #[path = "support/no_expiry.rs"]
 mod no_expiry;
+#[allow(dead_code)]
+#[path = "support/option_grant_input.rs"]
+mod option_grant_input;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
@@ -72,6 +81,7 @@ mod cards {
     mod card_check_setting;
     mod card_pick_layers;
     mod card_settled;
+    mod card_words;
     mod cerebellum_agent_permission;
     mod consent;
     mod consent_app_features;

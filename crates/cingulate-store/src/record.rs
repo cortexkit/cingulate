@@ -291,7 +291,7 @@ impl ElicitationRecord {
             .expect("request object")
         {
             match key.as_str() {
-                "binding" | "requester_ref" | "single_use" | "preview_complete" => {}
+                "binding" | "requester_ref" | "single_use" | "preview_complete" | "words" => {}
                 // Apps read who asks from `subject`, as on every card.
                 "asked_by" if phone => {}
                 "preview_digest" if phone => {}
@@ -380,7 +380,33 @@ impl ElicitationRecord {
                 );
             }
         }
+        if phone {
+            self.project_phone_words(&mut value, false);
+        } else if let Some(words) = &self.request.words {
+            cingulate_decode::words::project(&mut value, words, |_| false);
+        }
         value
+    }
+
+    /// Call after the app's options and temporary preview marker have been set.
+    /// Options that weren't offered must not leave their words on the card.
+    pub fn project_phone_words(&self, card: &mut Value, can_sign: bool) {
+        if let Some(words) = &self.request.words {
+            cingulate_decode::words::project(card, words, |id| {
+                self.request
+                    .options
+                    .iter()
+                    .find(|option| option.id == id)
+                    .is_some_and(|option| {
+                        option.local_label.is_some()
+                            && if self.took(option) {
+                                self.took_local_label()
+                            } else {
+                                !can_sign
+                            }
+                    })
+            });
+        }
     }
 
     /// Only record and subject keys change spelling; scope, preview, bindings
@@ -534,11 +560,13 @@ impl ElicitationRecord {
     /// record that was read for its requester or for an app.
     pub(crate) fn taken_label<'a>(&self, option: &'a ConsentOption) -> &'a str {
         match &option.local_label {
-            Some(label) if !self.signed_option_label && self.option_grant_containers.is_none() => {
-                label
-            }
+            Some(label) if self.took_local_label() => label,
             _ => &option.label,
         }
+    }
+
+    pub(crate) fn took_local_label(&self) -> bool {
+        !self.signed_option_label && self.option_grant_containers.is_none()
     }
 
     /// The exact `session.notice` body for a settled detached card, or `None`
@@ -647,4 +675,24 @@ fn snake_object(value: Value) -> Value {
         })
         .collect();
     Value::Object(fields)
+}
+
+/// Compare the words with the same exceptions as their English. Even if every
+/// entry is ignored, the presence of `words` itself is still card content.
+pub(super) fn omit_refreshable_words(
+    request: &mut ConsentRequest,
+    changed_digest: bool,
+    both_sign_in: bool,
+) {
+    if let Some(words) = request.words.as_mut().and_then(Value::as_object_mut) {
+        words.remove("no_answer");
+        if changed_digest {
+            words.remove("picks");
+        }
+        if both_sign_in {
+            for key in ["title", "prompt", "facts", "sign_in"] {
+                words.remove(key);
+            }
+        }
+    }
 }

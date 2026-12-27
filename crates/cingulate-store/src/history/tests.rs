@@ -14,6 +14,7 @@ use crate::{
 };
 
 mod about;
+mod card_words;
 mod completeness;
 mod delete;
 mod kinds;
@@ -682,7 +683,7 @@ fn facts_over_the_limit_leave_the_whole_english_entry() {
         ..Entry::default()
     };
     let text = json(&entry);
-    let facts = serde_json::to_string(&Said::of(&entry).unwrap()).unwrap();
+    let facts = serde_json::to_string(&Said::of(&entry, false).unwrap()).unwrap();
     assert!((7 * 1024..LONGEST_ENTRY).contains(&text.len()));
     assert!(text.len() + facts.len() > LONGEST_WITH_FACTS);
     assert_eq!(fit(entry).unwrap(), text);

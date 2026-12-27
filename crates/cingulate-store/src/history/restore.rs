@@ -139,8 +139,14 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
             }
         }
     }
-    if let Some(said) = entry.get_mut("said") {
-        name_computers(said, computer);
+    if let Some(said) = entry.get_mut("said").and_then(Value::as_object_mut) {
+        // A filed name is part of what the person read, not a placeholder for
+        // the computer that the history is brought back from.
+        for (key, value) in said.iter_mut() {
+            if key != "card" {
+                name_computers(value, computer);
+            }
+        }
         if let Some(Value::Array(details)) = said.get_mut("details") {
             for detail in details {
                 if detail["l"]["c"] == "removed_on" {
@@ -183,5 +189,30 @@ fn name_computers(value: &mut Value, computer: &OldComputer<'_>) {
             }
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restoring_names_changes_composed_phrases_but_not_filed_names() {
+        let computer = OldComputer {
+            id: "sample-id",
+            device: "sample-device".into(),
+            name: "Restored name",
+        };
+        let mut entry = json!({"said":{
+            "summary":{"c":"computer","v":{"computer":{"id":"sample-id"}}},
+            "card":{"title":{"code":"name","values":{"computer":{"id":"sample-id","name":"Filed name"}}}}
+        }}).as_object().unwrap().clone();
+        let card = entry["said"]["card"].clone();
+        translate(&mut entry, &computer);
+        assert_eq!(entry["said"]["card"], card);
+        assert_eq!(
+            entry["said"]["summary"]["v"]["computer"]["name"],
+            "Restored name"
+        );
     }
 }

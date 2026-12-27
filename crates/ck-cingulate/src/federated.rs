@@ -251,6 +251,9 @@ pub(crate) fn prepare(
     let (subject, _) = display(facts.remote_claim.as_ref())?;
     let name = &facts.peer_name;
     let action = request.prompt.trim();
+    // The filed words describe only the action, not the computer and the claim
+    // from the route that the person must see beside it.
+    request.words = None;
     request.prompt = if facts.remote_claim.is_none() {
         format!("A program on “{name}” (no Fonso named) wants to {action}")
     } else {

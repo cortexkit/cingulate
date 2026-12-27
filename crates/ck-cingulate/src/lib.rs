@@ -449,6 +449,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent/v1".into(),
                 "agent-run-scopes/v1".into(),
                 "consent-card-text/v1".into(),
+                "card-words/v1".into(),
                 "consent-card-explanations/v1".into(),
                 "consent-option-group/v1".into(),
                 "consent-single-use/v1".into(),
@@ -1210,6 +1211,11 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
             message: error.message,
             detail: causes.add_to_detail(None),
         },
+        None if error.reason == Some("words_incomplete") => HandlerOutcome::ErrorWithDetail {
+            code: error.code.into(),
+            message: error.message,
+            detail: json!({"reason": "words_incomplete"}),
+        },
         None => HandlerOutcome::Error {
             code: error.code.into(),
             message: error.message,
@@ -1409,7 +1415,7 @@ impl Shown {
     }
 }
 
-fn surface_options(mut value: Value, shown: Shown) -> Value {
+fn surface_options(mut value: Value, shown: Shown, record: &ElicitationRecord) -> Value {
     // Older versions leave the member out, also when a paired computer is asked for
     // every command whatever the card says. An app that finds `false` here knows that
     // a tap is enough.
@@ -1444,6 +1450,7 @@ fn surface_options(mut value: Value, shown: Shown) -> Value {
                 && (shown.option_presence || option.get("require_presence").is_none())
         });
     }
+    record.project_phone_words(&mut value, shown.option_grants);
     value
 }
 /// Replace the members this app can't show with their names under
@@ -1902,7 +1909,7 @@ impl Handler {
         let mut reply = json!({
             "ok": false,
             "code": refusal.code(),
-            "elicitation": surface_options(card, shown),
+            "elicitation": surface_options(card, shown, record),
         });
         if let cingulate_store::CardAnswerRefusal::PickInvalid { section } = refusal {
             reply["message"] = json!({"section": section});
@@ -3033,6 +3040,7 @@ impl Handler {
                             &secret_use_names,
                         ),
                         shown,
+                        &record,
                     );
                     signature_list::mark(&mut value, &record, &list_modules, shown);
                     value
@@ -3325,7 +3333,7 @@ impl Handler {
                                     let mut value =
                                         secret_use::project(value, &record, &secret_use_names);
                                     signature_list::mark(&mut value, &record, &list_modules, shown);
-                                    surface_options(value, shown)
+                                    surface_options(value, shown, &record)
                                 }
                                 Listed::Ask(record) => Self::access_phone_wire(
                                     &record,
@@ -3551,7 +3559,7 @@ impl Handler {
                             json!({"ok":false,"code":"statement_reused"})
                         }
                         AnswerOutcome::Conflict(record) => {
-                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown,)})
+                            json!({"ok":false,"code":"conflict","elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown, &record)})
                         }
                         AnswerOutcome::CardRefused { record, refusal }
                             if stamp.card_visible(&record, &params) =>
@@ -3582,10 +3590,10 @@ impl Handler {
                             {
                                 self.inner.fleet_records.wake();
                             }
-                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown,)})
+                            json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown, &record)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
-                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown,)})
+                            json!({"ok":true,"alreadyAnswered":true,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown, &record)})
                         }
                     }
                 }

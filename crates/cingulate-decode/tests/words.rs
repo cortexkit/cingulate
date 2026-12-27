@@ -1,0 +1,111 @@
+use cingulate_decode::{ConsentRequest, Refusal};
+use serde_json::{json, Value};
+
+fn card() -> Value {
+    json!({
+        "kind": "consent", "title": "Read a page?", "prompt": "Read the example.com page?",
+        "target": {"kind": "site", "label": "example.com"},
+        "options": [{"id": "no", "label": "Don't read", "effect": "decline"}],
+        "default": "no", "urgency": "normal", "on_expiry": "deny", "late_execution": "notify_only",
+        "material_damage": false, "scope": {}, "facts": [{"label": "Page", "value": "Home"}],
+        "words": {"title": {"code": "read_page"}, "prompt": "as_written",
+            "target": {"label": "as_written"}, "options": {"no": {"label": {"code": "dont_read"}}},
+            "facts": [{"label": {"code": "page"}, "value": "as_written"}]}
+    })
+}
+
+fn refused(body: Value, path: &str, reason: &str) -> Refusal {
+    let refusal = ConsentRequest::decode(body).unwrap_err();
+    assert_eq!(refusal.code, "elicitation_invalid_request");
+    assert_eq!(refusal.reason, Some(reason));
+    assert!(refusal.message.starts_with(path), "{refusal}");
+    refusal
+}
+
+#[test]
+fn text_without_words_is_refused_at_the_text_path() {
+    let mut body = card();
+    assert!(ConsentRequest::decode(body.clone()).is_ok());
+    body["words"]["facts"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("value");
+    refused(body, "words.facts[0].value", "words_incomplete");
+}
+
+#[test]
+fn words_without_text_are_refused_at_the_extra_path() {
+    let mut body = card();
+    body["words"]["facts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"label":"as_written","value":"as_written"}));
+    refused(body, "words.facts[1]", "words_incomplete");
+    let mut body = card();
+    body["words"]["options"]["no"]["detail"] = json!("as_written");
+    refused(body, "words.options.no.detail", "words_incomplete");
+}
+
+#[test]
+fn an_empty_text_can_leave_its_words_out() {
+    let mut body = card();
+    body["facts"][0]["value"] = json!("");
+    body["words"]["facts"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("value");
+    ConsentRequest::decode(body).unwrap();
+}
+
+#[test]
+fn a_thing_without_a_name_is_refused() {
+    let mut body = card();
+    body["words"]["title"]["values"] = json!({"site": {"id":"example.com"}});
+    refused(body, "words.title.values.site.name", "envelope_invalid");
+}
+
+#[test]
+fn unknown_text_inside_of_is_refused() {
+    for unknown in [
+        json!({"literal": "this isn't written"}),
+        json!("as_written"),
+        json!({"code":"read","group":"other"}),
+    ] {
+        let mut body = card();
+        body["words"]["prompt"] = json!({"join":"sentences", "of":[{"code":"read"}, unknown]});
+        refused(body, "words.prompt.of[1]", "envelope_invalid");
+    }
+}
+
+#[test]
+fn joins_and_written_parts_have_the_common_text_bounds() {
+    let mut body = card();
+    let part = json!({"written": "é".repeat(400)});
+    let join = json!({"join":"commas", "of": vec![part; 32]});
+    body["words"]["prompt"] = json!({"join":"sentences", "of": [join.clone()]});
+    assert!(ConsentRequest::decode(body.clone()).is_ok());
+    body["words"]["prompt"]["of"][0]["of"][0] = join;
+    refused(body, "words.prompt.of[0].of[0]", "envelope_invalid");
+    for of in [
+        json!([]),
+        json!(vec![json!({"code":"read"}); 33]),
+        json!([{"written":"line\nbreak"}]),
+        json!([{"written":"é".repeat(401)}]),
+    ] {
+        let mut body = card();
+        body["words"]["prompt"] = json!({"join":"lines", "of":of});
+        refused(body, "words.prompt.of", "envelope_invalid");
+    }
+}
+
+#[test]
+fn preview_notes_are_phrases_and_need_a_preview() {
+    let mut body = card();
+    body["words"]["preview_notes"] = json!([{"code":"preview_was_cut"}]);
+    refused(body.clone(), "words.preview_notes", "words_incomplete");
+    body["transient_preview"] = json!({"label":"Draft", "text":"Body"});
+    body["words"]["transient_preview"] = json!({"label":{"code":"draft"}});
+    assert!(ConsentRequest::decode_filing(body.clone()).is_ok());
+    body["words"]["preview_notes"] = json!(["as_written"]);
+    refused(body, "words.preview_notes[0]", "envelope_invalid");
+}

@@ -27,6 +27,7 @@ use serde_json::{json, Value};
 use crate::{unreadable, AccessRecord, ElicitationRecord, Result, State};
 
 mod about;
+mod card_words;
 mod delete;
 mod details;
 pub(crate) mod given;
@@ -87,6 +88,8 @@ struct Entry {
     answered_by: AnsweredBy,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     shortened: bool,
+    #[serde(skip)]
+    card_words: Option<Value>,
 }
 
 /// One line of an entry: what it is, and what it says.
@@ -367,6 +370,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
         details: asked.details,
         refused: asked.refused,
         picked: details::picked(record),
+        card_words: card_words::retained(record, option),
         ..bare.clone()
     });
     Some(Row {
@@ -543,13 +547,22 @@ fn json(entry: &Entry) -> String {
 
 fn with_facts(mut text: String, entry: &Entry) -> String {
     const MEMBER: &str = ",\"said\":";
-    if let Some(said) = Said::of(entry) {
-        let said = serde_json::to_string(&said).expect("history phrase serialization");
-        if text.len() + MEMBER.len() + said.len() <= LONGEST_WITH_FACTS {
+    // The card's facts can be large on their own. Keep the facts of the
+    // history's own words even when the card's won't fit beside them.
+    for keep_card in [entry.card_words.is_some(), false] {
+        let Some(said) = Said::of(entry, keep_card) else {
+            break;
+        };
+        let said_json = serde_json::to_string(&said).expect("history phrase serialization");
+        if text.len() + MEMBER.len() + said_json.len() <= LONGEST_WITH_FACTS {
             text.pop(); // Put the member inside the entry's closing brace.
             text.push_str(MEMBER);
-            text.push_str(&said);
+            text.push_str(&said_json);
             text.push('}');
+            break;
+        }
+        if !keep_card {
+            break;
         }
     }
     text
@@ -563,6 +576,8 @@ fn fit(mut entry: Entry) -> Option<String> {
     if whole.len() <= LONGEST_ENTRY {
         return Some(with_facts(whole, &entry));
     }
+    // The facts of an uncut text cannot describe the text after shortening it.
+    entry.card_words = None;
     entry.shortened = true;
     fn values(facts: &mut [Pair]) -> Vec<&mut String> {
         facts.iter_mut().map(|fact| &mut fact.value).collect()

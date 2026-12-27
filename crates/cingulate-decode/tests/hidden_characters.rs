@@ -548,7 +548,55 @@ fn a_text_at_its_length_limit_with_a_replaced_character_is_accepted() {
     );
 }
 
+fn consent_with_words() -> Value {
+    let mut body = rich_consent_body();
+    body["words"] = json!({
+        "title": {"code":"read_page", "module":"sample-module", "values":{
+            "sender":{"id":"example-id", "name":"a\u{202e}b"},
+            "name":"a\u{202e}b", "people":{"names":["a\u{202e}b"], "total":2},
+            "reason":{"text":"a\u{202e}b", "from":"a\u{202e}b"},
+            "price":{"nanos":5500000000u64,"currency":"USD"},
+            "where":{"choices":["local"],"total":1}, "count":2
+        }},
+        "prompt":{"join":"sentences", "of":[{"written":"a\u{202e}b"}]},
+        "target":{"label":"as_written"}, "no_answer":"as_written",
+        "options":{"allow_once":{"label":"as_written","detail":"as_written"},
+            "deny":{"label":"as_written","detail":"as_written"}, "allow_always":{"label":"as_written"}},
+        "facts":[{"label":"as_written","value":"as_written"}],
+        "preview":{"label":"as_written"}, "preview_notes":[{"code":"preview_was_cut"}],
+        "inputs":{"password":{"label":"as_written"}},
+        "picks":{"calendars":{"label":"as_written","item_noun":"as_written","rows":{
+            "work":{"label":"as_written","name":"as_written","detail":"as_written"}, "shifts":{"label":"as_written"}
+        }}}
+    });
+    body
+}
+
+#[test]
+fn words_clean_every_visible_value_and_written_part() {
+    let body = consent_with_words();
+    let mut expected = body["words"].clone();
+    for path in [
+        "/title/values/sender/name",
+        "/title/values/name",
+        "/title/values/people/names/0",
+        "/title/values/reason/text",
+        "/title/values/reason/from",
+        "/prompt/of/0/written",
+    ] {
+        *expected.pointer_mut(path).unwrap() = json!("a\u{fffd}b");
+    }
+    let words = ConsentRequest::decode(body).unwrap().words.unwrap();
+    // Codes, modules, join tokens, value names, IDs, choices and currency are
+    // data; the strings used to draw a phrase get the display replacement.
+    assert_eq!(words, expected);
+}
+
 const EXCLUDED_SUBTREES: &[(&str, &str)] = &[
+    (
+        "words",
+        "the phrase strings are checked by words_clean_every_visible_value_and_written_part",
+    ),
     (
         "config_plan",
         "dedicated config_plan kind body; not an ordinary filing",
@@ -766,7 +814,7 @@ fn every_serialized_string_member_is_classified() {
         rich_package_body(),
         flow_install_body(),
         flow_decision_body(),
-        rich_consent_body(),
+        consent_with_words(),
     ] {
         let decoded = ConsentRequest::decode(body).unwrap();
         let Value::Object(map) = serde_json::to_value(decoded).unwrap() else {

@@ -1073,10 +1073,7 @@ impl ConsentStore {
                     // also be sent as a late-answer notice.
                     old.detached = false;
                     old.session_ended = false;
-                    card_size::check(
-                        [old.phone(None), old.requester_read_wire(None)],
-                        option_grants::served_bytes(&old.request)?,
-                    )?;
+                    card_size::check_record(&old)?;
                     save(tx, &old)?;
                     refresh_person_notice(tx, &old)?;
                     return Ok(CreateResult {
@@ -1157,10 +1154,7 @@ impl ConsentStore {
                 tap_signs: false,
             };
             record.follow_everyday_check(self.everyday_check());
-            card_size::check(
-                [record.phone(None), record.requester_read_wire(None)],
-                option_grants::served_bytes(&record.request)?,
-            )?;
+            card_size::check_record(&record)?;
             // Columns for removed kinds keep their defaults in the schema.
             tx.execute(
                 "INSERT INTO elicitation_records \
@@ -2618,6 +2612,11 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     }
     let mut previous = old.request.clone();
     let mut next = request.clone();
+    let both_sign_in = previous.sign_in.is_some() && next.sign_in.is_some();
+    let changed_digest = previous.picks_digest != next.picks_digest;
+    for request in [&mut previous, &mut next] {
+        record::omit_refreshable_words(request, changed_digest, both_sign_in);
+    }
     for option in previous.options.iter_mut().chain(&mut next.options) {
         option.grant = None;
     }
@@ -2665,7 +2664,6 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // they haven't read. A card with a sign-in button has no answer that allows
     // something, so its text can follow what the service asks for next, and so
     // can the agent that it names.
-    let both_sign_in = previous.sign_in.is_some() && next.sign_in.is_some();
     if both_sign_in {
         previous.title.clone_from(&next.title);
         previous.prompt.clone_from(&next.prompt);

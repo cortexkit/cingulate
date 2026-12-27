@@ -155,6 +155,40 @@ async fn stamped_names_are_stored_and_rendered_beside_ids() {
 }
 
 #[tokio::test]
+async fn remote_cards_leave_out_words_when_approvals_writes_the_question() {
+    let fixture = Fixture::open(None).await;
+    let stamp = subject(facts(None));
+    let mut body = request();
+    let options: serde_json::Map<String, Value> = body["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|option| {
+            (
+                option["id"].as_str().unwrap().into(),
+                json!({"label":"as_written"}),
+            )
+        })
+        .collect();
+    body["words"] = json!({"title":{"code":"read_mail"},"prompt":"as_written",
+        "target":{"label":"as_written"},"options":options});
+    let id = fixture.request(&stamp, body).await;
+    let card = ok(
+        &fixture.handler,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId":id}),
+    )
+    .await;
+    assert_eq!(
+        card["prompt"],
+        "A program on “Juniper” (no Fonso named) wants to read your mail."
+    );
+    assert!(card.get("words").is_none());
+    assert_eq!(card["facts"][0]["label"], "Paired computer");
+}
+
+#[tokio::test]
 async fn remote_name_changes_preserve_card_ownership_and_grant_keys() {
     let fixture = Fixture::open(None).await;
     for original in named_claims(Some("Original name")) {

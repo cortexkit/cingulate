@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Approval cards can carry the facts behind their English texts, so that an app can show the whole card in the person's
+  language. New optional member `words` of `consent.request` and of the served card, new capability `card-words/v1`.
 - Approvals keeps the facts behind new history entries so they can be translated later.
 - When something fails, Approvals also says why as a code from a published list (`causes-cingulate.json`), so that an app
   can say it in the person's language. The findings of `ck doctor` and the health report have such codes, too. Nothing

@@ -27,6 +27,7 @@ pub mod sign_in;
 pub mod transient_preview;
 mod vault_access;
 mod vault_recovery_passkey;
+pub mod words;
 pub use access::{validate_note, AccessRequest};
 pub use config_field_texts::{ConfigFieldDirection, ConfigFieldText};
 pub use config_plan::{
@@ -295,6 +296,8 @@ pub struct ConsentRequest {
         deserialize_with = "flow_card_structure::present"
     )]
     pub capabilities: Option<Capabilities>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words: Option<Value>,
     pub kind: String,
     pub title: String,
     pub prompt: String,
@@ -560,13 +563,20 @@ impl ConsentRequest {
     /// Decode a filing and return its temporary preview separately. The
     /// returned request carries its digest and completeness, never its label or text.
     pub fn decode_filing(mut body: Value) -> Result<(Self, Option<TransientPreview>), Refusal> {
+        let words = words::take(&mut body)?;
         sign_in::validate_fields(&body)?;
-        let transient = TransientPreview::take(&mut body)?;
+        let mut transient = TransientPreview::take(&mut body)?;
         let complete = transient.as_ref().is_some_and(|preview| preview.complete);
         transient_preview::validate_once(&body, complete)?;
         let mut request = Self::decode_body(body)?;
         request.preview_digest = transient.as_ref().map(TransientPreview::digest);
         request.preview_complete = complete;
+        if let Some(words) = words {
+            request.words = Some(words::decode(&request, transient.as_ref(), words)?);
+            if let Some(preview) = &mut transient {
+                preview.label = hidden_characters::replace_sentence_hidden(&preview.label);
+            }
+        }
         Ok((request, transient))
     }
 

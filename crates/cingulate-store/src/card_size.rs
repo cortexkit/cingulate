@@ -10,6 +10,19 @@ use crate::*;
 /// The largest card in bytes of JSON, as an app or its requester reads it.
 pub const MAX_SERVED_CARD_BYTES: usize = 2 * 1024 * 1024;
 
+pub(crate) fn check_record(record: &ElicitationRecord) -> Result<()> {
+    let phone = record.phone(None);
+    let mut requester = record.requester_read_wire(None);
+    let mut added = option_grants::served_bytes(&record.request)?;
+    if let (Some(words), Some(_)) = (&record.request.words, &record.request.preview_digest) {
+        // The requester doesn't see the temporary preview. Allow for all its
+        // words and its marker when an app can open it.
+        requester["words"] = words.clone();
+        added += cingulate_decode::transient_preview::LABEL_MAX_CHARS * 4 + 128;
+    }
+    check([phone, requester], added)
+}
+
 /// Refuse a card that would be too large in one of its served forms. `signing` is
 /// what permissions add to a form that these don't show.
 pub(crate) fn check(served: [Value; 2], signing: usize) -> Result<()> {
