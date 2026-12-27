@@ -1777,8 +1777,10 @@ new id stands on the card already, the option is missing or differs, or the card
 a prepared hour.
 
 Declare `grant-hour` in `clientFeatures`. Approvals advertises `grant-hour/v1`. Without
-the feature, list, watch and get serve the card unchanged, and only Decline works. The
-vault files such a card only when every app that the person uses declares it.
+the feature, list, watch and get serve the card unchanged, and Approvals takes only
+Decline. Alfonso Desktop up to 0.2.2 shows no button at all then, because it refuses a
+card with a member that it doesn't know. So the vault files such a card only when every
+app that the person uses declares the feature.
 
 [Samples](../../test-vectors/grant-hour-v1/README.md) on all three routes.
 
