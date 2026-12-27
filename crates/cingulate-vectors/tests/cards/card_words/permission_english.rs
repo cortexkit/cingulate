@@ -94,7 +94,8 @@ fn english(phrase: &Value) -> String {
                     assert_eq!(*count, values["paths"]["total"]);
                     assert!(paths.len() <= 20);
                     let paths: Vec<_> = paths.iter().map(|path| path.as_str().unwrap()).collect();
-                    format!("{count} files or folders: {}", paths.join(", "))
+                    let (last, first) = paths.split_last().unwrap();
+                    format!("{count} files or folders: {} and {last}", first.join(", "))
                 }
                 _ => panic!("unknown prompt {phrase}"),
             };

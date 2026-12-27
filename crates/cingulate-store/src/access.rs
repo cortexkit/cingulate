@@ -643,7 +643,7 @@ impl AccessRecord {
                     values["path"] = json!(path);
                     (path.clone(), "wants_to_read", "wants_to_change")
                 }
-                _ => {
+                [first @ .., last] => {
                     let count = paths.len();
                     values["count"] = json!(count);
                     match common_folder(paths) {
@@ -658,7 +658,10 @@ impl AccessRecord {
                         None => {
                             values["paths"] = json!({"names":paths,"total":count});
                             (
-                                format!("{count} files or folders: {}", paths.join(", ")),
+                                format!(
+                                    "{count} files or folders: {} and {last}",
+                                    first.join(", ")
+                                ),
                                 "wants_to_read_these",
                                 "wants_to_change_these",
                             )
@@ -1460,11 +1463,11 @@ mod phone_tests {
             ),
             (
                 json!([r"C:\a.txt", r"D:\a.txt"]),
-                r"2 files or folders: C:\a.txt, D:\a.txt",
+                r"2 files or folders: C:\a.txt and D:\a.txt",
             ),
             (
-                json!(["/a/b.txt", r"C:\a.txt"]),
-                r"2 files or folders: /a/b.txt, C:\a.txt",
+                json!(["/a/b.txt", r"C:\a.txt", r"D:\a.txt"]),
+                r"3 files or folders: /a/b.txt, C:\a.txt and D:\a.txt",
             ),
         ] {
             let phone = tool("read", paths, None).wire(true, None);

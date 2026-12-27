@@ -4106,7 +4106,7 @@
           "D:\\inventory.txt"
         ],
         "pattern": "*",
-        "prompt": "Cedar wants to read 2 files or folders: C:\\orchard\\plan.md, D:\\inventory.txt",
+        "prompt": "Cedar wants to read 2 files or folders: C:\\orchard\\plan.md and D:\\inventory.txt",
         "reason": "Read the inventory.",
         "requesterLabel": "reserved:aft",
         "requesterName": "Agent Foundational Toolkit",
