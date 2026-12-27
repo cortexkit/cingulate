@@ -152,7 +152,7 @@ fn consent_key() -> SigningKey {
     SigningKey::from_slice(&[7; 32]).unwrap()
 }
 
-fn fleet_signature(envelope: &Value) -> Value {
+pub fn fleet_signature(envelope: &Value) -> Value {
     let bytes = URL_SAFE_NO_PAD.decode(envelope.as_str().unwrap()).unwrap();
     let signature: Signature = consent_key().sign(&bytes);
     json!(URL_SAFE_NO_PAD.encode(signature.to_der()))

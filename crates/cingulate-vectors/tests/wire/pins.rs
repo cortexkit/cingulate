@@ -831,9 +831,9 @@ fn secret_hour_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "secret-hour-v1";
     pin(
         name,
-        "78b3e09023c5688652bd2a9000cece5ddff557e2655cdc76d9b5674622d48fe2",
+        "e894fbd1b3593fc270f6b73dc1297d3f463345ab57664c1fa7cc8e2e73f035ed",
     );
-    coverage(name, 4);
+    coverage(name, 5);
 }
 
 #[test]

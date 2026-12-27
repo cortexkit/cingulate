@@ -45,7 +45,7 @@ fn features(sign_in: bool) -> Value {
     json!(features)
 }
 
-fn login_statement() -> Value {
+pub fn login_statement() -> Value {
     let [_, _, (_, mut statement, _)] = flat_fleet_statements();
     statement["secret"]["name"] = json!("example-login");
     statement["sign_in"] = json!(true);
@@ -67,7 +67,7 @@ fn action(id: &str, label: &str, digest: &str) -> Value {
     json!({"id":id,"effect":"send","label":label,"definition_digest":digest})
 }
 
-fn sign_in() -> Value {
+pub fn sign_in() -> Value {
     action(
         "sign_in",
         "Sign in with this login",
@@ -85,7 +85,7 @@ pub fn only_use() -> Value {
 
 /// The payload as the vault writes it. The library that would refuse the wrong
 /// ones isn't asked here, so that the refusals come from Approvals.
-fn payload(
+pub fn payload(
     statement: &Value,
     actions: Value,
     grant_id: &str,
@@ -120,14 +120,19 @@ pub fn alternative(
     expires_at_ms: Option<i64>,
 ) -> Value {
     let payload = payload(statement, actions, grant_id, workers, expires_at_ms);
+    delivered_until(NOW + 600_000, &payload, grant_id)
+}
+
+/// A payload with the record that has to reach the other computers until then.
+pub fn delivered_until(deliver_until_ms: i64, payload: &[u8], grant_id: &str) -> Value {
     let record = Record::Grant(Grant {
         id: grant_id.into(),
         fleet_id: "12".repeat(16),
         issuer: "claustrum".into(),
         computers: Computers::Listed(vec![machine_id()]),
-        payload_digest: format!("{:x}", Sha256::digest(&payload)),
+        payload_digest: format!("{:x}", Sha256::digest(payload)),
         issued_at_ms: NOW as u64,
-        deliver_until_ms: NOW as u64 + 600_000,
+        deliver_until_ms: deliver_until_ms as u64,
     });
     json!({
         "record_b64url":URL_SAFE_NO_PAD.encode(record.canonical_bytes().unwrap()),
