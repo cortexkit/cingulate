@@ -44,6 +44,11 @@ impl StoreHealth {
             .unwrap_or_else(|| StoreError::Backend("not opened yet".into()).cause(crate::MODULE_ID))
     }
 
+    /// Whether the store isn't open yet, but can be in a moment.
+    pub(super) fn may_still_open(&self) -> bool {
+        !self.open && self.trouble.is_none_or(StoreTrouble::may_pass)
+    }
+
     pub(super) fn is_damaged(&self) -> bool {
         self.trouble == Some(StoreTrouble::Damaged)
     }

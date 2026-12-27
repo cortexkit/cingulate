@@ -431,9 +431,11 @@ impl Live {
             .ok_or(Refusal::NoDestination)?;
         let home = undo::resolve(home).map_err(|_| Refusal::NoDestination)?;
         let path = module_store_path(&home).ok_or(Refusal::NoDestination)?;
+        // The service's names for this store. The store keeps them, and Approvals refuses
+        // to open one that has others.
         let descriptor = StorageDescriptor {
             module_id: MODULE_ID.into(),
-            storage_namespace: "main".into(),
+            storage_namespace: "default".into(),
             isolation: Isolation::Module,
             backend: StorageBackend::Sqlite {
                 path: path.to_str().ok_or(Refusal::NoDestination)?.into(),

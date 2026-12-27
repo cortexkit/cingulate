@@ -459,3 +459,33 @@ async fn the_running_program_says_what_a_restore_would_find() {
         );
     }
 }
+
+#[tokio::test]
+async fn a_refusal_says_why_the_store_is_not_open() {
+    let setup = Setup::new(false);
+    drop(open(&setup.live));
+    Connection::open(&setup.live)
+        .unwrap()
+        .execute("UPDATE cortexkit_owner SET module_id='orchard'", [])
+        .unwrap();
+    let handler = handler(&setup).await;
+    let bind = RouteBindRequest::new(
+        RouteHandle::detached(7, 11),
+        RouteTarget::ManagementSurface {
+            module_id: "cingulate".into(),
+        },
+        BindIdentity::new("ck", "restore"),
+    );
+    let stamp = Stamp::from_bind(&bind.with_principal(Principal::Direct));
+    let request = br#"{"method":"restore.here","params":{}}"#;
+    let HandlerOutcome::Response(reply) = handler.handle_stamped(&stamp, request).await else {
+        panic!("no reply");
+    };
+    cortexkit_restore::run::HereReply::read(&reply).unwrap();
+    let reply: Value = serde_json::from_slice(&reply).unwrap();
+    assert_eq!(reply["result"]["refused"]["code"], "here_unreadable");
+    let causes = reply["result"]["causes"].as_array().unwrap();
+    assert_eq!(causes.len(), 1, "{reply}");
+    assert_eq!(causes[0]["code"], "database_foreign", "{reply}");
+    assert_eq!(causes[0]["module"], "cortexkit-store", "{reply}");
+}

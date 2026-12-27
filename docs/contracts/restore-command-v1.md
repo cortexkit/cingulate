@@ -34,6 +34,10 @@ this is only their number. If SQLite can't read the store that is here or finds 
 into the undo folder and starts a new store with what the backup has. Without `--replace` it changes nothing
 and refuses with `would_delete`. In all other cases `--replace` makes no difference.
 
+If the running program can't open its store for another reason, `restore.here` is refused with `here_unreadable`,
+and `causes` beside `refused` says why. Before that it waits up to five seconds for a store that is still being
+opened (0.90.0).
+
 Before opening the store for a restore, the command copies its database files to a private undo folder.
 If the handoff names an undo folder for a restore by hand, it must not contain `taken-back/`. If it names none,
 the command uses the first of `undo-cingulate`, `undo-cingulate-2`, and so on that has no `taken-back/`.

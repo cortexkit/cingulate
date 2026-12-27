@@ -157,7 +157,7 @@ fn open(path: &Path) -> ConsentStore {
 fn descriptor(path: &Path) -> StorageDescriptor {
     StorageDescriptor {
         module_id: "cingulate".into(),
-        storage_namespace: "main".into(),
+        storage_namespace: "default".into(),
         isolation: Isolation::Module,
         backend: StorageBackend::Sqlite {
             path: path.to_str().unwrap().into(),
@@ -239,6 +239,18 @@ fn restore_cli_uses_fixture_members_and_another_users_folder() {
     assert_eq!(wrong.status.code(), Some(2));
     assert!(wrong.stdout.is_empty());
     assert!(!wrong.stderr.is_empty());
+}
+
+/// The restore can come before Approvals ever ran here. It then makes the store, and
+/// Approvals opens only one that has the names which the service gives it.
+#[test]
+fn approvals_opens_the_store_that_a_restore_made() {
+    let setup = Setup::new(false);
+    entry(&setup.source, "one", "{}");
+    assert!(!setup.live.exists());
+    setup.place(0);
+    drop(open(&setup.live));
+    assert_eq!(ids(&setup.live), ["one"]);
 }
 
 #[test]

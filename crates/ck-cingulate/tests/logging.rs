@@ -117,11 +117,10 @@ impl TestDaemon {
         daemon::request(&self.consumer, route, method, params).await
     }
 
-    // Opens a plain local route, waits until Approvals reports healthy (its store
-    // is open), then triggers a refusal, which Approvals logs at INFO.
-    async fn connect_and_trigger_refusal_log(&self) -> RouteHandle {
+    // Opens a plain local route as soon as Approvals is there.
+    async fn open_route(&self) -> RouteHandle {
         let deadline = tokio::time::Instant::now() + STARTUP_BUDGET;
-        let route = loop {
+        loop {
             let attempt = tokio::time::timeout(
                 DEADLINE,
                 self.consumer.open_route(
@@ -132,7 +131,7 @@ impl TestDaemon {
             )
             .await;
             match attempt {
-                Ok(Ok(route)) => break route,
+                Ok(Ok(route)) => return route,
                 Ok(Err(error)) => {
                     assert!(
                         tokio::time::Instant::now() < deadline,
@@ -147,8 +146,14 @@ impl TestDaemon {
                 }
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
-        };
+        }
+    }
 
+    // Waits until Approvals reports healthy (its store is open), then triggers a
+    // refusal, which Approvals logs at INFO.
+    async fn connect_and_trigger_refusal_log(&self) -> RouteHandle {
+        let deadline = tokio::time::Instant::now() + STARTUP_BUDGET;
+        let route = self.open_route().await;
         loop {
             let last_health = match self.request(&route, "health.check", json!({})).await {
                 // The daemon in this test delivers no settings, and Approvals has
@@ -459,6 +464,43 @@ async fn supervised_start_writes_parseable_owner_only_log() {
         root.join("xdg-state/cortexkit")
     };
     assert!(state.join("cingulate/went-back.json").is_file());
+}
+
+/// `ck restore --plan` asks as soon as the program is there, and the store can still be
+/// held by the program that ran before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_restore_question_right_after_the_start_waits_for_the_store() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().to_path_buf();
+    let data_home = root.join("data");
+    fs::create_dir(&data_home).unwrap();
+    let place = cingulate_store::storage_descriptor(None, data_home.to_str().unwrap());
+    let held = cingulate_store::ConsentStore::open(&place, 1).unwrap();
+
+    let nonce = "test-launch-cingulate-restore";
+    let daemon = TestDaemon::start(&root, nonce).await;
+    let mut module = RunningModule::spawn(
+        &root,
+        &data_home,
+        &daemon.connection_path,
+        nonce,
+        Some("cingulate"),
+    );
+    let route = daemon.open_route().await;
+    let ask = daemon.request(&route, "restore.here", json!({}));
+    let release = async {
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        drop(held);
+    };
+    let (reply, ()) = tokio::join!(ask, release);
+    assert_eq!(
+        reply.unwrap(),
+        json!({"here_now": [{"what": "answers", "count": 0}]}),
+        "{}",
+        module.stderr_text()
+    );
+    module.kill();
+    daemon.stop().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

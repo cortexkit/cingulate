@@ -114,7 +114,7 @@ fn cut_off_after_marker_can_be_undone_and_retried() {
 fn sqlite_descriptor(path: &Path) -> StorageDescriptor {
     StorageDescriptor {
         module_id: MODULE_ID.into(),
-        storage_namespace: "main".into(),
+        storage_namespace: "default".into(),
         isolation: Isolation::Module,
         backend: StorageBackend::Sqlite {
             path: path.to_str().unwrap().into(),
