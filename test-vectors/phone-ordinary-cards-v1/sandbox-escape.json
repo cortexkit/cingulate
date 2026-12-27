@@ -556,7 +556,7 @@
             {
               "effect": "grant",
               "id": "always_programs",
-              "label": "Always let these programs run outside the sandbox in this project"
+              "label": "Always allow these programs for this project"
             }
           ],
           "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
@@ -597,7 +597,7 @@
             "options": {
               "always_programs": {
                 "label": {
-                  "code": "always_let_programs_run_outside",
+                  "code": "always_allow_programs",
                   "module": "cingulate"
                 }
               },
@@ -778,7 +778,7 @@
               {
                 "effect": "grant",
                 "id": "always_programs",
-                "label": "Always let these programs run outside the sandbox in this project"
+                "label": "Always allow these programs for this project"
               }
             ],
             "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
@@ -819,7 +819,7 @@
               "options": {
                 "always_programs": {
                   "label": {
-                    "code": "always_let_programs_run_outside",
+                    "code": "always_allow_programs",
                     "module": "cingulate"
                   }
                 },
@@ -903,7 +903,7 @@
             {
               "effect": "grant",
               "id": "always_programs",
-              "label": "Always let these programs run outside the sandbox in this project"
+              "label": "Always allow these programs for this project"
             }
           ],
           "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",

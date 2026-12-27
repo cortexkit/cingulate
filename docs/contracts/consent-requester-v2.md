@@ -1862,7 +1862,8 @@ card is unchanged.
 The additional choice `always_programs` (effect `grant`) follows the
 [same approval rules as `run_once`](consent-phone-v2.md#always-allow-these-programs-0430)
 and also covers one run of the recorded command. `decline` stays the default.
-Since 0.90.0, its label is "Always let these programs run outside the sandbox in this project".
+Its label is "Always allow these programs for this project"; an app can get a
+[clearer one](consent-phone-v2.md#always-allow-these-programs-0430) since 0.90.0.
 When `worktrees` is present, the operator must send `includeWorktrees` as a
 boolean with this choice; otherwise the field is forbidden. `consent.get`,
 `consent.await` and `consent.answers` return `answered_choice_id: "always_programs"`

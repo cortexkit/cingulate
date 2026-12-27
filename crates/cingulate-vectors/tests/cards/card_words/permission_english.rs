@@ -40,13 +40,18 @@ fn english(phrase: &Value) -> String {
     if let Some(value) = history::value(code, values) {
         return value;
     }
+    let worker = code.strip_prefix("a_worker_");
+    let code = worker.unwrap_or(code);
     let actor = || {
+        if worker.is_some() {
+            assert!(values.get("who").is_none() && values.get("asker").is_none());
+            return format!("One of {}'s workers", get("lead"));
+        }
         let who = get("who");
         assert_eq!(values.get("asker").is_some(), who == "named");
-        assert_eq!(values.get("lead").is_some(), who == "worker_of");
+        assert!(values.get("lead").is_none());
         match who {
             "named" => get("asker").to_owned(),
-            "worker_of" => format!("One of {}'s workers", get("lead")),
             "unnamed" => "A Fonso".into(),
             "session" => "A quick session".into(),
             _ => panic!("bad who: {phrase}"),
@@ -64,6 +69,7 @@ fn english(phrase: &Value) -> String {
         "shell_command" => "Shell command",
         "run_once" => "Run once",
         "do_not_run" => "Don't run",
+        "always_allow_programs" => "Always allow these programs for this project",
         "always_let_programs_run_outside" => "Always let these programs run outside the sandbox in this project",
         "command_not_read_in_full" => "AFT couldn't read every part of this command, so it may use files that aren't shown here.",
         _ => "",
@@ -342,7 +348,7 @@ async fn permission_words_recreate_english_for_every_file_scope_and_actor() {
                     .unwrap()
                     .iter()
                     .find(|fact| fact["label"] == "Covers");
-                if operation == "exec" {
+                if operation == "exec" || paths.is_empty() {
                     assert!(covers.is_none(), "{key}");
                 } else if matches!(pattern, "*" | "**") {
                     assert_eq!(covers.unwrap()["value"], "Everything", "{key}");
@@ -377,13 +383,19 @@ async fn changed_permission_labels_get_new_codes_and_unchanged_labels_keep_their
             "always_allow_reading_covered",
         ),
         (
+            // Public desktop apps compare this label word for word.
             "sandbox-always-app",
+            "Always allow these programs for this project",
+            "always_allow_programs",
+        ),
+        (
+            "sandbox-always-label-app",
             "Always let these programs run outside the sandbox in this project",
             "always_let_programs_run_outside",
         ),
     ] {
         let card = result(&cases[name]);
-        let id = if name == "sandbox-always-app" {
+        let id = if name.starts_with("sandbox-always") {
             "always_programs"
         } else {
             "allow_scope"
@@ -431,10 +443,9 @@ async fn permission_words_follow_worker_scope_and_late_names() {
         "One of Cedar's workers wants to read /example/orchard/inventory.txt"
     );
     assert_eq!(
-        named_lead["words"]["prompt"]["values"],
-        json!({
-            "who":"worker_of", "lead":"Cedar", "path":"/example/orchard/inventory.txt"
-        })
+        named_lead["words"]["prompt"],
+        json!({"module":"cingulate", "code":"a_worker_wants_to_read",
+            "values":{"lead":"Cedar", "path":"/example/orchard/inventory.txt"}})
     );
 }
 

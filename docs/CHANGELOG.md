@@ -7,9 +7,14 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 ## 0.90.0 (ck-cingulate), 0.19.61 (cingulate-vectors)
 
 - Cards for files and commands say more exactly what you give: "Always allow reading everything in orchard", "Until this
-  worker ends, allow …", "Always let these programs run outside the sandbox in this project". A worker without a name of
-  its own is "One of Cedar's workers". For translations: in a card's `words`, every changed text has a new `code`, and an
-  unchanged one keeps its own.
+  worker ends, allow …". A worker without a name of its own is "One of Cedar's workers". For translations: in a card's
+  `words`, every changed text has a new `code`, and an unchanged one keeps its own. `causes-cingulate.json` keeps the old
+  ones as `retired`.
+- Permission cards show "Covers" only beside a lasting answer. Elsewhere it looked as if "Allow once" gave more than this
+  one request.
+- The lasting answer for programs outside the sandbox can say "Always let these programs run outside the sandbox in this
+  project". Only an app that declares `sandbox-escape-always-label` gets it: Alfonso 0.2.1 and older compare the older label
+  word for word.
 - A command inside the sandbox and a request that names no file offer only "Allow once" and "Don't allow". Nothing
   remembered a lasting answer to them. `allow_scope` from the person is refused with `elicitation_choice_not_offered`, also
   on cards that were open before the update; a lead can still send it for its worker, and it counts once.

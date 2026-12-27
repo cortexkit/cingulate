@@ -920,7 +920,7 @@ async fn always_programs_are_hidden_from_legacy_operator_get_list_watch_and_answ
     assert_eq!(old["options"].as_array().unwrap().len(), 2);
     assert_eq!(new["options"].as_array().unwrap().len(), 3);
     assert!(new["options"].as_array().unwrap().contains(&json!({
-        "id":"always_programs", "label":"Always let these programs run outside the sandbox in this project", "effect":"grant"
+        "id":"always_programs", "label":"Always allow these programs for this project", "effect":"grant"
     })));
     assert_eq!(new["default"], "decline");
 

@@ -124,7 +124,9 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 
 - A "Project" line with `project_root`.
 - A "Programs" list, one fixed-width path per line, never shortened.
-- The option "Always let these programs run outside the sandbox in this project" (0.90.0).
+- The option "Always allow these programs for this project", or "Always let these programs run
+  outside the sandbox in this project" for an app that declares `sandbox-escape-always-label`
+  (0.90.0).
 - Under the option, as its only warning: "The Fonso can make these programs run any code, through
   their options or the project's build files, with your full access."
   The card body is unchanged; surfaces show this fixed text themselves.
@@ -157,8 +159,9 @@ as is. The one path of a command is the folder it runs in and is labelled `Folde
 A request that names no file says "Cedar wants to read a file, but didn't say which
 one. Only allow it if you expected this." For a write request it says "change".
 
-If the pattern equals the only path, the card omits `Covers`, and so does every
-card for a command (0.90.0), because its answers cover just that run. Otherwise `Covers`
+`Covers` says what the lasting answer allows. Since 0.90.0 a card without one omits it: cards
+for a command, for a request that names no file, and in a quick session. It's also omitted
+if the pattern equals the only path. Otherwise `Covers`
 shows `<dir>/**` as "<dir> and everything in it" and, since 0.90.0, `*` and `**` as
 "Everything". For a [Windows folder](consent-requester-v2.md#absolute-paths-0760),
 `C:\Users\zoe\garden\**` is shown as "C:\Users\zoe\garden and everything in it" and

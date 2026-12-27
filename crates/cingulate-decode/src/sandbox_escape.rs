@@ -166,8 +166,8 @@ impl SandboxEscape {
             options.push((
                 "always_programs",
                 CardText::fixed(
-                    "Always let these programs run outside the sandbox in this project",
-                    "always_let_programs_run_outside",
+                    "Always allow these programs for this project",
+                    "always_allow_programs",
                 ),
                 "grant",
             ));
@@ -186,6 +186,25 @@ impl SandboxEscape {
             ),
             target: CardText::fixed("Shell command", "shell_command"),
             options,
+        }
+    }
+
+    /// Give a served card the clearer label of its lasting answer. Public desktop apps
+    /// compare the older one and take a card with another label for one that they
+    /// don't know, so only an app that asks for it may get this one.
+    pub fn use_clear_label(card: &mut Value) {
+        let label = CardText::fixed(
+            "Always let these programs run outside the sandbox in this project",
+            "always_let_programs_run_outside",
+        );
+        let options = card.get_mut("options").and_then(Value::as_array_mut);
+        for option in options.into_iter().flatten() {
+            if option["id"] == "always_programs" {
+                option["label"] = json!(label.text);
+            }
+        }
+        if let Some(words) = card.pointer_mut("/words/options/always_programs/label") {
+            *words = json!(label.phrase);
         }
     }
 

@@ -140,8 +140,8 @@ Approvals adds `words` for apps on `tool_permission`, `macos_permission` and
 and appear only when the note does. Show a card without `words` in English,
 including when the service that filed it didn't describe its own texts.
 
-Since 0.90.0, a worker's question can use `who: "worker_of"` with the lead's
-display name in `lead` and no `asker` value. Changed permission-card wording uses
+Since 0.90.0, the question of a worker without a name of its own has a code that begins
+with `a_worker_`, with its lead's display name in `lead`. Changed permission-card wording uses
 new phrase codes; unchanged wording keeps its codes. The current definitions
 are in `ck-cingulate --causes`.
 
@@ -1307,9 +1307,15 @@ Declare `sandbox-escape-always` in `clientFeatures` alongside
 `consent.watch_pending` and `consent.answer`. For cards filed with
 [`always_programs`](consent-requester-v2.md#always-allow-these-programs-0430),
 these readers receive `sandboxEscape.always_programs` and the
-`always_programs` option (effect `grant`), labelled "Always let these programs run
-outside the sandbox in this project" since 0.90.0. Other sandbox-escape renderers still
-receive the card with only `run_once` and `decline`. `decline` stays the default.
+`always_programs` option (effect `grant`), labelled "Always allow these programs for this
+project". Other sandbox-escape renderers still receive the card with only `run_once` and
+`decline`. `decline` stays the default.
+
+Declare `sandbox-escape-always-label` as well (0.90.0) to get the clearer label "Always let
+these programs run outside the sandbox in this project", with its own phrase in `words`.
+Declare it only if the app shows the label as served and decides by `id` and `effect`: the
+label can change again. Public desktop apps compare the older label word for word, so
+without this feature it never changes.
 
 Send `choiceId: "always_programs"` only if offered. It is an unknown choice
 without the feature. When `sandboxEscape.always_programs.worktrees` is present,

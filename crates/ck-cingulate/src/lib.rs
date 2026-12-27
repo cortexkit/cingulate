@@ -14,7 +14,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SignedBy};
+use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SandboxEscape, SignedBy};
 use cingulate_store::{
     card_requester_name, requester_name, storage_descriptor, AnswerOutcome, ConfigPlanAnswerRoute,
     ConsentStore, ElicitationRecord, PersonCheck, PresenceProof, State, StorageDescriptor,
@@ -1388,6 +1388,7 @@ fn transient_preview_visible(request: &ConsentRequest, params: &Value) -> bool {
 }
 
 const SANDBOX_ESCAPE_ALWAYS: &str = "sandbox-escape-always";
+const SANDBOX_ESCAPE_ALWAYS_LABEL: &str = "sandbox-escape-always-label";
 
 /// Capability and app feature for a choice that asks for "Verify it's you" by itself.
 const OPTION_PRESENCE_CAPABILITY: &str = "option-presence/v1";
@@ -1407,6 +1408,7 @@ const SECRET_HOUR: &str = "secret-hour";
 struct Shown {
     option_group: bool,
     sandbox_escape_always: bool,
+    sandbox_escape_always_label: bool,
     option_presence: bool,
     option_grants: bool,
     config_plan_files: bool,
@@ -1419,6 +1421,7 @@ impl Shown {
         Self {
             option_group,
             sandbox_escape_always: feature_declared(params, SANDBOX_ESCAPE_ALWAYS),
+            sandbox_escape_always_label: feature_declared(params, SANDBOX_ESCAPE_ALWAYS_LABEL),
             option_presence: feature_declared(params, OPTION_PRESENCE),
             option_grants: feature_declared(params, option_grants::FEATURE),
             config_plan_files: feature_declared(params, CONFIG_PLAN_FILES),
@@ -1463,6 +1466,9 @@ fn surface_options(mut value: Value, shown: Shown, record: &ElicitationRecord) -
         });
     }
     record.project_phone_words(&mut value, shown.option_grants);
+    if shown.sandbox_escape_always_label && value["kind"] == "sandbox_escape" {
+        SandboxEscape::use_clear_label(&mut value);
+    }
     value
 }
 /// Replace the members this app can't show with their names under
@@ -3231,6 +3237,9 @@ impl Handler {
                         revision.push_str(":sandbox-escape");
                         if shown.sandbox_escape_always {
                             revision.push_str(":always");
+                            if shown.sandbox_escape_always_label {
+                                revision.push_str("-label");
+                            }
                         }
                     }
                     if stamp.vault_access_visible(&params) {

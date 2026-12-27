@@ -574,9 +574,11 @@ impl AccessRecord {
                 // The pattern restates coverage the paths already show when it
                 // equals the only path, so it is omitted then. Otherwise it is
                 // the covered scope: a folder with everything in it, or the
-                // pattern as filed. A command has no lasting answer that could
-                // cover more than the command itself.
-                if command.is_none() && !(paths.len() == 1 && paths[0] == *pattern) {
+                // pattern as filed. A card without a lasting answer allows only
+                // this one request, so there's nothing for it to cover.
+                if !self.user_choice_not_offered("allow_scope")
+                    && !(paths.len() == 1 && paths[0] == *pattern)
+                {
                     facts.push(match covered_folder(pattern) {
                         Some(dir) => {
                             Pair::labeled("Covers", "covers", format!("{dir} and everything in it"))
@@ -634,7 +636,7 @@ impl AccessRecord {
             lead.filter(|name| self.identity.scope_kind == "worker" && !name.trim().is_empty());
         let (actor, mut values) = match (asker.filter(|name| !name.trim().is_empty()), lead) {
             (Some(name), _) => (name.into(), json!({"who":"named","asker":name})),
-            (None, Some(name)) => (worker_of(name), json!({"who":"worker_of","lead":name})),
+            (None, Some(name)) => (worker_of(name), json!({"lead":name})),
             (None, None) if self.quick_session() => {
                 ("A quick session".into(), json!({"who":"session"}))
             }
@@ -695,6 +697,20 @@ impl AccessRecord {
             (operation, command),
             ("read" | "write", None) | ("exec", Some(_))
         ) {
+            // A public code can't get another choice, so a question that names the lead has a
+            // code of its own.
+            let code = match code {
+                _ if values.get("lead").is_none() => code,
+                "wants_to_read" => "a_worker_wants_to_read",
+                "wants_to_read_in" => "a_worker_wants_to_read_in",
+                "wants_to_read_these" => "a_worker_wants_to_read_these",
+                "wants_to_read_unnamed_file" => "a_worker_wants_to_read_unnamed_file",
+                "wants_to_change" => "a_worker_wants_to_change",
+                "wants_to_change_in" => "a_worker_wants_to_change_in",
+                "wants_to_change_these" => "a_worker_wants_to_change_these",
+                "wants_to_change_unnamed_file" => "a_worker_wants_to_change_unnamed_file",
+                _ => "a_worker_wants_to_run",
+            };
             CardText::with(text, code, values)
         } else {
             CardText::new(text, None)

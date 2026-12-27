@@ -731,7 +731,7 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "acd622afbc9af04831c6e10d30558bc593ac7c556f6b87c9d57098d2e0c637dc",
+        "8a08a24a4912251a1db0978b095ffe252120ff6d2570179eb0808e0c9c91435f",
     );
     coverage(name, 7);
 }
@@ -771,7 +771,7 @@ fn windows_paths_manifest_covers_exact_bytes() {
     let name = "windows-paths-v1";
     pin(
         name,
-        "191ba6b288442029e4eb7e14cb77f64d358e793be3814d892959938c0ed045a7",
+        "adef0a9169395eec4a1c9b0822e344daae25396fd9c5b054b9bba7cba743a7b4",
     );
     coverage(name, 7);
 }

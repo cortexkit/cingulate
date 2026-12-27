@@ -471,6 +471,17 @@ async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
         let app = get(&f, &id, features).await;
         result(&app);
         cases.insert(format!("{name}-app"), app);
+        if name == "sandbox-always" {
+            // An app that shows the label as it comes gets the clearer one.
+            let features = json!([
+                "sandbox-escape-approval",
+                "sandbox-escape-always",
+                "sandbox-escape-always-label"
+            ]);
+            let app = get(&f, &id, features).await;
+            result(&app);
+            cases.insert("sandbox-always-label-app".into(), app);
+        }
         if matches!(name, "file" | "worker" | "worker-folder") {
             named_later.push((name, id));
         }
