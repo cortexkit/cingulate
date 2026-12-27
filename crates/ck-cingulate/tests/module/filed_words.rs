@@ -1,5 +1,7 @@
 //! Questions as other modules file them, with the facts of their texts.
 
+use std::collections::BTreeMap;
+
 use super::*;
 
 const SPENDING: [&str; 15] = [
@@ -20,6 +22,25 @@ const SPENDING: [&str; 15] = [
     include_str!("../fixtures/service-spending-words-v1/used-up.json"),
 ];
 
+/// An app that shows everything on these cards, but can't sign a permission.
+const FEATURES: [&str; 3] = [
+    "transient-preview",
+    "transient-preview-once",
+    "option-presence",
+];
+
+/// The filed words as that app gets them: a choice that would count on all computers after
+/// a signature has the name and the facts of the one for this computer.
+fn for_this_computer(filing: &Value) -> Value {
+    let mut words = filing["words"].clone();
+    for option in words["options"].as_object_mut().unwrap().values_mut() {
+        if let Some(label) = option.as_object_mut().unwrap().remove("local_label") {
+            option["label"] = label;
+        }
+    }
+    words
+}
+
 /// Each filing with the module that sends it.
 fn filings() -> Vec<(Stamp, Value)> {
     let module = |id| flow_card_requester(id, false);
@@ -37,8 +58,21 @@ fn filings() -> Vec<(Stamp, Value)> {
         .filter_map(|case| case.get("request"))
         .filter(|filing| filing.get("words").is_some())
         .map(|filing| (module("callosum"), filing.clone()));
-    let all: Vec<_> = spending.chain(returned).collect();
-    assert_eq!(all.len(), 20);
+    let plugins: BTreeMap<String, Value> = serde_json::from_str(include_str!(
+        "../fixtures/service-connections-words-v1/filings.json"
+    ))
+    .unwrap();
+    let plugins = plugins.into_values().map(|filing| {
+        // A question about more access is the module's own; the others come from a Fonso's call.
+        let filer = if filing.get("sign_in").is_some() {
+            module("plexus")
+        } else {
+            plexus()
+        };
+        (filer, filing)
+    });
+    let all: Vec<_> = spending.chain(returned).chain(plugins).collect();
+    assert_eq!(all.len(), 35);
     all
 }
 
@@ -51,10 +85,15 @@ async fn apps_get_the_filed_words_and_the_module_reads_its_card_without_them() {
             &f.handler,
             &operator(),
             "consent.get",
-            json!({"elicitationId": id}),
+            json!({"elicitationId": id, "clientFeatures": FEATURES}),
         )
         .await;
-        assert_eq!(card["words"], filing["words"], "{}", filing["dedup_key"]);
+        assert_eq!(
+            card["words"],
+            for_this_computer(&filing),
+            "{}",
+            filing["dedup_key"]
+        );
 
         let read = |params: Value| ok(&f.handler, &module, "consent.get", params);
         let by_id = read(json!({"elicitation_id": id})).await;
