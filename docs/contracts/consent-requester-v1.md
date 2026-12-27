@@ -366,6 +366,14 @@ carry `blockUntilMs` / `block_until_ms`, capped at expiry only when the card has
 one. A no-deadline card uses only the caller's wait bound. Dropping/cancelling the
 wait removes its registration. Same owner/not-found refusals as requester get.
 
+A wait that breaks off says nothing about the card. When Approvals restarts, for
+example for an update, the waits end with a lost connection, but the cards stay
+open and the person can still answer them. So wait again with the same id, for as
+long as your own call can go on. Only a `state` other than `pending` or a refusal
+ends the question. If your call can't go on, say so with `consent.withdraw` (or
+`consent.detach`, where a late answer still helps). Otherwise the person answers a
+card that nobody reads any more.
+
 ## `consent.report_execution`
 
 Required params: string `elicitation_id` and string `execution`, one of
