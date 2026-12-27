@@ -115,12 +115,12 @@ fn display(claim: Option<&RemoteClaim>) -> Result<(String, Option<String>), Refu
             ..
         }) => match plain_name(flow_name.as_deref()) {
             Some(name) => (
-                format!("flow “{name}” ({flow_id}) (version {flow_version})"),
-                Some(format!("flow “{name}” ({flow_id}) v{flow_version}")),
+                format!("automation “{name}” ({flow_id}) (version {flow_version})"),
+                Some(format!("automation “{name}” ({flow_id}) v{flow_version}")),
             ),
             None => (
-                format!("flow “{flow_id}” (version {flow_version})"),
-                Some(format!("flow {flow_id} v{flow_version}")),
+                format!("automation “{flow_id}” (version {flow_version})"),
+                Some(format!("automation {flow_id} v{flow_version}")),
             ),
         },
         Some(RemoteClaim::Run {

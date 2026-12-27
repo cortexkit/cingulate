@@ -53,7 +53,7 @@
         "value": "64 Fonsos per run"
       },
       {
-        "label": "Flow",
+        "label": "Automation",
         "value": "workspace-queue"
       },
       {
@@ -129,7 +129,7 @@
       "kind": "flow",
       "label": "workspace-queue v1"
     },
-    "title": "New flow",
+    "title": "New automation",
     "urgency": "normal"
   },
   "provider": "cingulate"

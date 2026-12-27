@@ -115,7 +115,7 @@ peer name for a run; no local `subject.agent_id` or `head_agent_id` is emitted.
 | agent `Sage` | `“Juniper” says Fonso Sage wants to read your mail.` |
 | worker with `on_behalf_of: "Sage"` | `“Juniper” says a worker for Fonso Sage wants to read your mail.` |
 | worker without attribution | `“Juniper” says one of its workers wants to read your mail.` |
-| flow `Morning-digest`, version 3 | `“Juniper” says flow “Morning-digest” (version 3) wants to read your mail.` |
+| flow `Morning-digest`, version 3 | `“Juniper” says automation “Morning-digest” (version 3) wants to read your mail.` |
 | run for `Sage` | `“Juniper” says a run for Fonso Sage wants to read your mail. (this time only)` |
 | no claim | `A program on “Juniper” (no Fonso named) wants to read your mail.` |
 

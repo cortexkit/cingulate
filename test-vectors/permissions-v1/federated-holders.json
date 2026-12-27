@@ -83,7 +83,7 @@
                 "kind": "flow"
               },
               "kind": "federated",
-              "label": "Juniper · flow Morning-digest v3",
+              "label": "Juniper · automation Morning-digest v3",
               "pairing_id": "pairing-invented-1",
               "peer_class": "computer",
               "peer_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -134,7 +134,7 @@
         "status": "ok"
       }
     ],
-    "version": "ee108895e25cbc76c9d3121c6791d47a5a3069ca920a05c2ca9e1cc0930bf7bb"
+    "version": "ea31c4ee9bfd554c0dbaf7ab2efa0e8feadcedd51264c28eb6fec1e8ea61cb67"
   },
   "request": {},
   "route": {

@@ -30,7 +30,7 @@
     {
       "effect": "choose",
       "id": "reenable",
-      "label": "Re-enable the flow"
+      "label": "Re-enable the automation"
     },
     {
       "effect": "decline",

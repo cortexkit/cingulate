@@ -45,7 +45,7 @@
         "value": "a354d6befccff59dd35c46e96d05c5f9e0e158b6b44fba780461d41d07c7fdd9"
       },
       {
-        "label": "Flow",
+        "label": "Automation",
         "value": "operator-queue"
       },
       {
@@ -116,7 +116,7 @@
       "kind": "flow",
       "label": "operator-queue v1"
     },
-    "title": "New flow",
+    "title": "New automation",
     "urgency": "normal"
   },
   "provider": "cingulate"

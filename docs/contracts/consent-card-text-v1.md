@@ -70,7 +70,7 @@ For paired computer `Juniper`, name `Remote Sage` or `Daily digest`, and action
 | agent `Sage` | `“Juniper” says Fonso “Remote Sage” (Sage) wants to read your mail.` | `“Juniper” says Fonso Sage wants to read your mail.` |
 | worker for `Sage` | `“Juniper” says a worker for Fonso “Remote Sage” (Sage) wants to read your mail.` | `“Juniper” says a worker for Fonso Sage wants to read your mail.` |
 | worker without attribution | — | `“Juniper” says one of its workers wants to read your mail.` |
-| flow `Morning-digest`, version 3 | `“Juniper” says flow “Daily digest” (Morning-digest) (version 3) wants to read your mail.` | `“Juniper” says flow “Morning-digest” (version 3) wants to read your mail.` |
+| flow `Morning-digest`, version 3 | `“Juniper” says automation “Daily digest” (Morning-digest) (version 3) wants to read your mail.` | `“Juniper” says automation “Morning-digest” (version 3) wants to read your mail.` |
 | run for `Sage` | `“Juniper” says a run for Fonso “Remote Sage” (Sage) wants to read your mail. (this time only)` | `“Juniper” says a run for Fonso Sage wants to read your mail. (this time only)` |
 | no claim | — | `A program on “Juniper” (no Fonso named) wants to read your mail.` |
 

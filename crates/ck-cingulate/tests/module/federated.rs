@@ -103,7 +103,7 @@ async fn stamped_names_are_stored_and_rendered_beside_ids() {
     let expected = [
         ("“Juniper” says Fonso “Remote Sage” (agent-invented) wants to read your mail.", Some("Juniper · “Remote Sage” (agent-invented)")),
         ("“Juniper” says a worker for Fonso “Remote Sage” (agent-invented) wants to read your mail.", Some("Juniper · worker for “Remote Sage” (agent-invented)")),
-        ("“Juniper” says flow “Remote Sage” (flow-invented) (version 3) wants to read your mail.", Some("Juniper · flow “Remote Sage” (flow-invented) v3")),
+        ("“Juniper” says automation “Remote Sage” (flow-invented) (version 3) wants to read your mail.", Some("Juniper · automation “Remote Sage” (flow-invented) v3")),
         ("“Juniper” says a run for Fonso “Remote Sage” (agent-invented) wants to read your mail. (this time only)", None),
     ];
     for (claim, (prompt, label)) in named_claims(Some("Remote Sage")).into_iter().zip(expected) {
@@ -393,8 +393,8 @@ async fn stamped_subject_and_exact_text_for_every_claim() {
                 "install-invented",
                 "c".repeat(64),
             )),
-            "“Juniper” says flow “Morning-digest” (version 3) wants to read your mail.",
-            Some("Juniper · flow Morning-digest v3"),
+            "“Juniper” says automation “Morning-digest” (version 3) wants to read your mail.",
+            Some("Juniper · automation Morning-digest v3"),
         ),
         (
             Some(RemoteClaim::run("Sage")),

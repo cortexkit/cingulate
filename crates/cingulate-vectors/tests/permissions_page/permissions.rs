@@ -62,7 +62,7 @@ async fn federated_rows_relay_labels_filtering_and_liveness_failure() {
         "Juniper · Sage",
         "Juniper · worker for Sage",
         "Juniper · worker",
-        "Juniper · flow Morning-digest v3",
+        "Juniper · automation Morning-digest v3",
         "Juniper · any program",
         "Juniper · everything on it",
     ];
@@ -89,7 +89,7 @@ async fn federated_rows_relay_labels_filtering_and_liveness_failure() {
         "Juniper · “Remote Sage” (Sage)",
         "Juniper · worker for “Remote Sage” (Sage)",
         "Juniper · worker",
-        "Juniper · flow “Daily digest” (Morning-digest) v3",
+        "Juniper · automation “Daily digest” (Morning-digest) v3",
         "Juniper · any program",
         "Juniper · everything on it",
     ];

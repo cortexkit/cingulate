@@ -888,7 +888,7 @@ fn danger_option_group_manifest_hash_is_pinned() {
 fn permissions_manifest_hash_is_pinned() {
     pin(
         "permissions-v1",
-        "e96f4f3646e01ea2e9f15deb88d8a46d1376dcfd444a764d0fb49b6896f19d50",
+        "3c674ba85f509b1ee67019f083238688fbd4ba1c4a55d0a24f23a01fe4bd7378",
     );
 }
 

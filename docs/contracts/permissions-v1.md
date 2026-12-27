@@ -336,7 +336,7 @@ selectors are distinct holders and a revoke targets only the opaque row id.
 | agent `Sage` | `Juniper · Sage` |
 | worker attributed to `Sage` | `Juniper · worker for Sage` |
 | worker without attribution | `Juniper · worker` |
-| flow `Morning-digest`, version 3 | `Juniper · flow Morning-digest v3` |
+| flow `Morning-digest`, version 3 | `Juniper · automation Morning-digest v3` |
 | claimless | `Juniper · any program` |
 | explicitly chosen `all_claims` | `Juniper · everything on it` |
 | run | No row, no standing-grant label. |
@@ -352,7 +352,7 @@ or an app-maintained lookup table. The id remains beside the quoted name:
 |---|---|
 | agent `Sage`, name `Remote Sage` | `Juniper · “Remote Sage” (Sage)` |
 | worker for `Sage`, agent name `Remote Sage` | `Juniper · worker for “Remote Sage” (Sage)` |
-| flow `Morning-digest`, version 3, name `Daily digest` | `Juniper · flow “Daily digest” (Morning-digest) v3` |
+| flow `Morning-digest`, version 3, name `Daily digest` | `Juniper · automation “Daily digest” (Morning-digest) v3` |
 
 Absent or invalid names preserve the unnamed labels above byte for byte. Names
 follow the [card plain-text rule](consent-card-text-v1.md#federated-caller-names):

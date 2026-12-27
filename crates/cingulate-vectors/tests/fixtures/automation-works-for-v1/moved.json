@@ -49,7 +49,7 @@
         "value": "Sample Agent"
       },
       {
-        "label": "Flow",
+        "label": "Automation",
         "value": "moved-room-queue"
       },
       {
@@ -124,7 +124,7 @@
       "kind": "flow",
       "label": "moved-room-queue v1"
     },
-    "title": "New flow",
+    "title": "New automation",
     "urgency": "normal"
   },
   "provider": "cingulate"
