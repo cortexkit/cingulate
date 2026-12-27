@@ -355,13 +355,14 @@ impl Resolver for Directory {
     }
 }
 
-/// The cards that the vault files with display names beside the signed records.
-pub async fn named_cards() -> Value {
+/// Cards that the vault files, as every app gets them.
+async fn filed_cards(folder: &str, names: &[&str], ending: &str, now_ms: i64) -> Value {
     let mut cases = vec![];
-    for name in ["migration", "proposal", "secrets-switch"] {
+    for name in names {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../ck-cingulate/tests/fixtures/claustrum-grant-subject-names-v1")
-            .join(format!("{name}-consent-request.json"));
+            .join("../ck-cingulate/tests/fixtures")
+            .join(folder)
+            .join(format!("{name}{ending}"));
         let filing: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         let f = Fixture::open_with_resolver(
             Some(PROPOSAL_MACHINE),
@@ -369,7 +370,7 @@ pub async fn named_cards() -> Value {
             Arc::new(Directory),
         )
         .await;
-        f.clock.set(PROPOSAL_NOW);
+        f.clock.set(now_ms);
         f.pin_store_instance(crate::watch_pending::INSTANCE);
         let file = grant_card::capture(
             &f,
@@ -393,6 +394,21 @@ pub async fn named_cards() -> Value {
         cases.push(json!({"case":name,"file":file,"get":get}));
     }
     json!({"kind":CORPUS,"cases":cases})
+}
+
+/// The cards with display names beside the signed records.
+async fn named_cards() -> Value {
+    let names = ["migration", "proposal", "secrets-switch"];
+    let folder = "claustrum-grant-subject-names-v1";
+    filed_cards(folder, &names, "-consent-request.json", PROPOSAL_NOW).await
+}
+
+/// The cards with the action that sets labels on other people's issues.
+async fn issue_label_cards() -> Value {
+    let names = ["7-groups-1-repos", "7-groups-42-repos", "1-groups-3-repos"];
+    let folder = "claustrum-issue-label-cards-v1";
+    // The card with the new group alone is the newest of the three.
+    filed_cards(folder, &names, ".json", 1_794_362_500_123).await
 }
 
 fn permissions_vector(method: &str, request: Value, reply: Value) -> Value {
@@ -473,6 +489,7 @@ pub async fn generate() -> std::collections::BTreeMap<String, Vec<u8>> {
     for (name, cases) in [
         ("cases.json", generate_cases().await),
         ("named-cards.json", named_cards().await),
+        ("issue-label-cards.json", issue_label_cards().await),
     ] {
         let mut bytes = serde_json::to_vec_pretty(&cases).unwrap();
         bytes.push(b'\n');

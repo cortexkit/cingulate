@@ -95,6 +95,7 @@ has `name_source: "directory"`; `agent_example_c` isn't known, so its ID shows.
 |---|---|
 | `cases.json` | Both vault card cases with the frames above. |
 | `named-cards.json` | The three cards with display names. |
+| `issue-label-cards.json` | Three cards with the group "Set labels on other people's issues": all seven groups for one repository and for 42, which almost fills a signed record, and the new group alone for two bots. |
 | `permissions-migrated.json`, `.jcs`, `.sha256` | `permissions.list_all` for the migrated vault row. |
 | `permissions-partly-removed.json`, `.jcs`, `.sha256` | `permissions.list_all` for the partly-removed vault row. |
 | `permissions-second-covering-grant.json`, `.jcs`, `.sha256` | `permissions.list_all` for the second covering-grant vault row. |

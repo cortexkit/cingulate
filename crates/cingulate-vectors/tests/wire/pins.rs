@@ -292,9 +292,9 @@ fn bot_grants_served_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "bot-grants-served-v1";
     pin(
         name,
-        "df3af04e7d3118044335565597445e2bb9ab1d54265d1b026eebdab719c7f8c4",
+        "b83be96018857758a6097e10f1aa4f457088c64a7c660b5a324871e4aa456f1f",
     );
-    coverage(name, 15);
+    coverage(name, 16);
 }
 
 #[test]
