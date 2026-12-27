@@ -7,7 +7,7 @@
         "result": {
           "entries": [
             {
-              "answeredAtMs": 1799827200015,
+              "answeredAtMs": 1799827200016,
               "answeredBy": {
                 "kind": "person"
               },
@@ -27,7 +27,7 @@
                   "value": "Studio"
                 }
               ],
-              "id": "el_orchard_15",
+              "id": "el_orchard_16",
               "kind": "grant",
               "summary": "Secret orchard, sent only to example.com. For Cedar, on Studio.",
               "words": {
@@ -103,7 +103,7 @@
               }
             },
             {
-              "answeredAtMs": 1799827200014,
+              "answeredAtMs": 1799827200015,
               "answeredBy": {
                 "kind": "person"
               },
@@ -153,7 +153,7 @@
                   "value": "Send notes"
                 }
               ],
-              "id": "el_orchard_14",
+              "id": "el_orchard_15",
               "kind": "grant",
               "summary": "5 permissions, on Studio.",
               "words": {
@@ -260,7 +260,7 @@
                               "id": "10000000000000000000000000000000",
                               "name": "Studio"
                             },
-                            "version": 2
+                            "version": "2"
                           }
                         }
                       ]
@@ -298,7 +298,13 @@
                   {
                     "label": {
                       "code": "holder_computer",
-                      "module": "cingulate"
+                      "module": "cingulate",
+                      "values": {
+                        "computer": {
+                          "id": "10000000000000000000000000000000",
+                          "name": "Studio"
+                        }
+                      }
                     },
                     "value": {
                       "join": "dots",
@@ -368,6 +374,36 @@
                     },
                     "computers": 1,
                     "count": 5
+                  }
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200014,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Allowed",
+                "effect": "grant",
+                "id": "allow",
+                "label": "Allow"
+              },
+              "id": "el_orchard_14",
+              "kind": "config_plan",
+              "summary": "Change settings of Orchard, Garden",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "code": "history_change_settings_of_several",
+                  "module": "cingulate",
+                  "values": {
+                    "modules": "Orchard, Garden"
                   }
                 }
               }
@@ -443,7 +479,7 @@
                 },
                 {
                   "label": "Setting",
-                  "value": "Orchard: the reviewed program"
+                  "value": "Orchard: the approved program"
                 },
                 {
                   "label": "Setting",
@@ -467,15 +503,15 @@
                 },
                 {
                   "label": "Settings file",
-                  "value": "Changes settings.json in /orchard"
+                  "value": "Change settings.json in /orchard"
                 },
                 {
                   "label": "Settings file",
-                  "value": "Accepts settings.json in /orchard as it is now"
+                  "value": "Accept settings.json in /orchard as it was then"
                 },
                 {
                   "label": "Settings file",
-                  "value": "Accepts that settings.json in /orchard was deleted"
+                  "value": "Accept that settings.json in /orchard was deleted"
                 }
               ],
               "id": "el_orchard_12",
@@ -668,7 +704,10 @@
                   "code": "history_change_settings",
                   "module": "cingulate",
                   "values": {
-                    "modules": "Orchard"
+                    "module": {
+                      "id": "orchard",
+                      "name": "Orchard"
+                    }
                   }
                 }
               }
@@ -754,7 +793,7 @@
               "details": [
                 {
                   "label": "orchard",
-                  "value": "Used by SSH for cedar@example.com:22"
+                  "value": "Used by SSH for cedar@example.com:2222"
                 },
                 {
                   "label": "How long",
@@ -779,7 +818,7 @@
                       "module": "cingulate",
                       "values": {
                         "host": "example.com",
-                        "port": 22,
+                        "port": "2222",
                         "user": "cedar"
                       }
                     }

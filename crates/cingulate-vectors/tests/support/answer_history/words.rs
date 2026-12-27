@@ -97,10 +97,10 @@ fn secret_samples() -> Vec<Value> {
                 "use_secret_for_ssh",
                 json!({"secret":"orchard","user":"cedar","host":"example.com"}),
             ),
-            "Used by SSH for cedar@example.com:22",
+            "Used by SSH for cedar@example.com:2222",
             vec![phrase(
                 "ssh_for",
-                json!({"user":"cedar","host":"example.com","port":22}),
+                json!({"user":"cedar","host":"example.com","port":2222}),
             )],
             "permanent",
             "until_revoked",
@@ -165,7 +165,7 @@ fn settings_samples() -> Vec<Value> {
     for (code, english) in [
         ("all_settings", "all settings"),
         ("module_declares", "what the module declares"),
-        ("reviewed_program", "the reviewed program"),
+        ("reviewed_program", "the approved program"),
         (
             "settings_file_only",
             "settings file changed; no setting changed",
@@ -201,14 +201,14 @@ fn settings_samples() -> Vec<Value> {
         field("Goes back to version", "back_to_version", "12", Value::Null),
     ]);
     for (code, english) in [
-        ("file_changes", "Changes settings.json in /orchard"),
+        ("file_changes", "Change settings.json in /orchard"),
         (
             "file_accepted",
-            "Accepts settings.json in /orchard as it is now",
+            "Accept settings.json in /orchard as it was then",
         ),
         (
             "file_deletion_accepted",
-            "Accepts that settings.json in /orchard was deleted",
+            "Accept that settings.json in /orchard was deleted",
         ),
     ] {
         details.push(field(
@@ -234,7 +234,13 @@ fn settings_samples() -> Vec<Value> {
             fixed("service_settings"),
         )],
     );
-    vec![settings, service]
+    let garden = json!({"id":"garden","name":"Garden"});
+    let several = entry(
+        "config_plan",
+        "Change settings of Orchard, Garden",
+        phrase("change_settings", json!({"modules":[module,garden]})),
+    );
+    vec![settings, service, several]
 }
 
 fn permission_samples() -> Vec<Value> {

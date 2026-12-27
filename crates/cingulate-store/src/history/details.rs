@@ -267,7 +267,7 @@ fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<P
         let (what, code) = match change.kind {
             ConfigPolicyKind::Declaration => ("what the module declares", "module_declares"),
             ConfigPolicyKind::SubcJsonc => ("the CortexKit service", "service_settings"),
-            ConfigPolicyKind::ReviewedProgram => ("the reviewed program", "reviewed_program"),
+            ConfigPolicyKind::ReviewedProgram => ("the approved program", "reviewed_program"),
             ConfigPolicyKind::LayerFile => (
                 "settings file changed; no setting changed",
                 "settings_file_only",
@@ -303,16 +303,17 @@ fn config_plan(plan: &ConfigPlan, texts: &[ConfigFieldText], details: &mut Vec<P
             );
         }
     }
+    // As what is asked for, because the line also stands beside a no.
     for file in plan.files.iter().flatten() {
         let (name, folder) = (line(&file.file), line(&file.folder));
         let (text, code) = match file.operation {
-            ConfigFileOperation::Write => (format!("Changes {name} in {folder}"), "file_changes"),
+            ConfigFileOperation::Write => (format!("Change {name} in {folder}"), "file_changes"),
             ConfigFileOperation::Adopt => (
-                format!("Accepts {name} in {folder} as it is now"),
+                format!("Accept {name} in {folder} as it was then"),
                 "file_accepted",
             ),
             ConfigFileOperation::Removed => (
-                format!("Accepts that {name} in {folder} was deleted"),
+                format!("Accept that {name} in {folder} was deleted"),
                 "file_deletion_accepted",
             ),
         };

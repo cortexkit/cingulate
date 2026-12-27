@@ -208,11 +208,11 @@ pub(super) fn of_request(request: &AccessRequest) -> Summary {
                 [path] => (format!("{action} {path}"), json!({"path": path})),
                 _ => match common_folder(paths) {
                     Some(folder) => (
-                        format!("{action} {} files under {folder}", paths.len()),
+                        format!("{action} {} files or folders in {folder}", paths.len()),
                         json!({"count": paths.len(), "folder": folder}),
                     ),
                     None => (
-                        format!("{action} {} files", paths.len()),
+                        format!("{action} {} files or folders", paths.len()),
                         json!({"count": paths.len()}),
                     ),
                 },

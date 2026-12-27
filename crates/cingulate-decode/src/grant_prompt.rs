@@ -102,11 +102,17 @@ fn name(holder: &Holder, row: &CardRow, hidden: fn(char) -> bool) -> String {
             workers: Some(true),
             ..
         } => format!("{} and its workers", row.holder.name),
-        // A project is named by its folder, and a folder's name may hold a line
+        // A project can have the name of a Fonso, but everyone who works in it holds the
+        // permission. It's named by its folder, and a folder's name may hold a line
         // break or turn the text around. The payload takes such a path as it is.
-        Holder::Project { .. } => (row.holder.name.chars())
-            .map(|c| if hidden(c) { REPLACEMENT } else { c })
-            .collect(),
+        Holder::Project { .. } => {
+            let name = row.holder.name.chars();
+            let name: String = name
+                .map(|c| if hidden(c) { REPLACEMENT } else { c })
+                .collect();
+            format!("the project {name}")
+        }
+        Holder::Package { .. } => format!("the package {}", row.holder.name),
         _ => row.holder.name.clone(),
     }
 }
@@ -388,7 +394,7 @@ mod tests {
         assert_eq!(card.rows[0].holder.name, "/work/a\u{202e}b\u{2028}c\nd");
         let line = line(&[(payload, card)], false, is_strict_name_hidden);
         assert!(
-            line.contains("For /work/a\u{fffd}b\u{fffd}c\u{fffd}d, on "),
+            line.contains("For the project /work/a\u{fffd}b\u{fffd}c\u{fffd}d, on "),
             "{line}"
         );
     }

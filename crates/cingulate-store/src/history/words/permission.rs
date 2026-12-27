@@ -1,7 +1,8 @@
 use serde_json::{json, Value};
 
 use super::{
-    agent, computer_value, list, listed, named, named_thing, HistoryNames, Spelling, Spoken, EMPTY,
+    agent, as_stored, computer_value, list, listed, named, named_thing, HistoryNames, Spelling,
+    Spoken, EMPTY,
 };
 
 fn text<'a>(values: &'a Value, key: &str) -> Option<&'a str> {
@@ -47,10 +48,12 @@ pub(super) fn label(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
     (english == text).then(|| Spoken::fixed(code, text))
 }
 
-pub(super) fn value(phrase: &Value, known: &HistoryNames) -> Option<Spoken> {
+/// `english` is the whole stored text: a few texts were worded differently up to
+/// 0.90.0, and an entry keeps the words that it was stored with.
+pub(super) fn value(phrase: &Value, english: &str, known: &HistoryNames) -> Option<Spoken> {
     let code = phrase["c"].as_str()?;
     let v = &phrase["v"];
-    let (code, english) = match code {
+    let (code, text) = match code {
         "reads_files" => (code, "Reads files"),
         "changes_files" => (code, "Changes files"),
         "runs_command" => (code, "Runs a command"),
@@ -63,12 +66,12 @@ pub(super) fn value(phrase: &Value, known: &HistoryNames) -> Option<Spoken> {
         "safety_level" => (code, "Safety level"),
         "covers_workers" => (code, "Covers the Fonso and all its workers"),
         "covers_fonso_only" => (code, "Covers only this Fonso, not its workers"),
-        _ => return value_with_facts(code, v, known),
+        _ => return value_with_facts(code, v, english, known),
     };
-    Some(Spoken::fixed(code, english))
+    Some(Spoken::fixed(code, text))
 }
 
-fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoken> {
+fn value_with_facts(code: &str, v: &Value, stored: &str, known: &HistoryNames) -> Option<Spoken> {
     let (code, values, english) = match code {
         "folder_and_everything" => (
             code,
@@ -106,8 +109,9 @@ fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoke
         "ssh_for" => {
             let (user, host, port) = (text(v, "user")?, text(v, "host")?, v["port"].as_u64()?);
             (
+                // A number would be shown with the language's separators, as "2,222".
                 "used_by_ssh_for",
-                v.clone(),
+                json!({"user":user, "host":host, "port":port.to_string()}),
                 format!("Used by SSH for {user}@{host}:{port}"),
             )
         }
@@ -141,7 +145,7 @@ fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoke
             );
             return Some(Spoken::spelled(
                 code,
-                json!({"version":version,"computer":computer}),
+                json!({"version":version.to_string(), "computer":computer}),
                 text,
             ));
         }
@@ -177,28 +181,31 @@ fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoke
         ),
         "file_changes" | "file_accepted" | "file_deletion_accepted" => {
             let (file, folder) = (text(v, "file")?, text(v, "folder")?);
-            let (code, english) = match code {
+            let (code, now, before) = match code {
                 "file_changes" => (
                     "settings_file_changes",
+                    format!("Change {file} in {folder}"),
                     format!("Changes {file} in {folder}"),
                 ),
                 "file_accepted" => (
                     "settings_file_accepted",
+                    format!("Accept {file} in {folder} as it was then"),
                     format!("Accepts {file} in {folder} as it is now"),
                 ),
                 _ => (
                     "settings_file_deletion_accepted",
+                    format!("Accept that {file} in {folder} was deleted"),
                     format!("Accepts that {file} in {folder} was deleted"),
                 ),
             };
-            (code, v.clone(), english)
+            (code, v.clone(), as_stored(stored, now, before))
         }
-        _ => return setting(code, v),
+        _ => return setting(code, v, stored),
     };
     Some(Spoken::phrase(code, values, english))
 }
 
-fn setting(code: &str, v: &Value) -> Option<Spoken> {
+fn setting(code: &str, v: &Value, stored: &str) -> Option<Spoken> {
     let (code, extra, text) = match code {
         "setting" => {
             let setting = v["title"].as_str().or_else(|| v["path"].as_str())?;
@@ -214,7 +221,16 @@ fn setting(code: &str, v: &Value) -> Option<Spoken> {
         "all_settings" => (code, EMPTY, "all settings".into()),
         "module_declares" => (code, EMPTY, "what the module declares".into()),
         "service_settings" => (code, EMPTY, "the CortexKit service".into()),
-        "reviewed_program" => (code, EMPTY, "the reviewed program".into()),
+        "reviewed_program" => {
+            let before = "the reviewed program";
+            let now = "the approved program";
+            let text = if stored.ends_with(before) {
+                before
+            } else {
+                now
+            };
+            (code, EMPTY, text.into())
+        }
         "settings_file_only" => (
             code,
             EMPTY,

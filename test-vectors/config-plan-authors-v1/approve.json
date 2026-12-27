@@ -290,7 +290,10 @@
                 "code": "history_change_settings",
                 "module": "cingulate",
                 "values": {
-                  "modules": "example-tools"
+                  "module": {
+                    "id": "example-tools",
+                    "name": "example-tools"
+                  }
                 }
               }
             }

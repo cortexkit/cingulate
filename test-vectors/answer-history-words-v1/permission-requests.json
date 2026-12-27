@@ -490,7 +490,7 @@
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar"
               },
-              "summary": "Change 2 files",
+              "summary": "Change 2 files or folders",
               "title": "Fonso permission",
               "words": {
                 "choice": {
@@ -579,7 +579,7 @@
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar"
               },
-              "summary": "Change 2 files under /orchard",
+              "summary": "Change 2 files or folders in /orchard",
               "title": "Fonso permission",
               "words": {
                 "choice": {
@@ -822,7 +822,7 @@
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar"
               },
-              "summary": "Read 2 files",
+              "summary": "Read 2 files or folders",
               "title": "Fonso permission",
               "words": {
                 "choice": {
@@ -911,7 +911,7 @@
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar"
               },
-              "summary": "Read 2 files under /orchard",
+              "summary": "Read 2 files or folders in /orchard",
               "title": "Fonso permission",
               "words": {
                 "choice": {

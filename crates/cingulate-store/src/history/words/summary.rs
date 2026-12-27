@@ -1,7 +1,8 @@
 use serde_json::{json, Value};
 
 use super::{
-    agent, computer_value, list, listed, named, named_thing, HistoryNames, Spelling, Spoken, EMPTY,
+    agent, as_stored, computer_value, list, listed, named, named_thing, HistoryNames, Spelling,
+    Spoken, EMPTY,
 };
 
 pub(super) fn of(
@@ -97,6 +98,14 @@ pub(super) fn of(
         }
         "change_settings" => {
             let modules = v["modules"].as_array()?;
+            // An app knows a module's name in the person's language, by its id.
+            if let [module] = modules.as_slice() {
+                return Some(Spoken::phrase(
+                    "history_change_settings",
+                    json!({"module":named_thing(module)?}),
+                    format!("Change settings of {}", named(module)?),
+                ));
+            }
             let mut shown = Vec::new();
             for name in modules.iter().map(named) {
                 let name = name?;
@@ -105,7 +114,7 @@ pub(super) fn of(
                 }
             }
             (
-                "history_change_settings",
+                "history_change_settings_of_several",
                 json!({"modules":listed(&shown)}),
                 format!("Change settings of {}", listed(&shown)),
             )
@@ -131,7 +140,7 @@ pub(super) fn of(
                 )
             }
         }
-        "use_files" => return files(v),
+        "use_files" => return files(v, english),
         "one_permission" => return one_permission(said, english, known),
         "permissions" => return many_permissions(v, known),
         "history_deleted" => (code, EMPTY, "History deleted".into()),
@@ -140,7 +149,7 @@ pub(super) fn of(
     Some(Spoken::phrase(code, values, text))
 }
 
-fn files(v: &Value) -> Option<Spoken> {
+fn files(v: &Value, english: &str) -> Option<Spoken> {
     let (action, path_code, files_in, files, unnamed) = match v["operation"].as_str()? {
         "read" => (
             "Read",
@@ -166,12 +175,20 @@ fn files(v: &Value) -> Option<Spoken> {
             Some(folder) => (
                 files_in,
                 json!({"count":count,"folder":folder}),
-                format!("{action} {count} files under {folder}"),
+                as_stored(
+                    english,
+                    format!("{action} {count} files or folders in {folder}"),
+                    format!("{action} {count} files under {folder}"),
+                ),
             ),
             None if count != 0 => (
                 files,
                 json!({"count":count}),
-                format!("{action} {count} files"),
+                as_stored(
+                    english,
+                    format!("{action} {count} files or folders"),
+                    format!("{action} {count} files"),
+                ),
             ),
             None => (unnamed, EMPTY, format!("{action} a file")),
         }
@@ -344,10 +361,14 @@ fn one_permission(said: &Value, english: &str, known: &HistoryNames) -> Option<S
         code @ ("holder_project" | "holder_automation" | "holder_package") => {
             let kind = code.strip_prefix("holder_")?;
             let name = holder["v"][kind].as_str()?;
-            let text = if kind == "automation" {
-                format!("the automation {name}")
-            } else {
+            // Up to 0.90.0, only an automation was called one.
+            let bare = format!("{prefix}{}. For {name}{}.", usage.original, place.original);
+            let text = if kind != "automation"
+                && (english == bare || english == super::super::summary::short(&bare))
+            {
                 name.to_owned()
+            } else {
+                format!("the {kind} {name}")
             };
             values["holder"] = json!(kind);
             values["who"] = json!(name);

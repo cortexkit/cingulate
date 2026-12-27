@@ -64,6 +64,9 @@ fn read(
             .unwrap()
         }
         "history_change_settings" => {
+            format!("Change settings of {}", thing(&v["module"]))
+        }
+        "history_change_settings_of_several" => {
             format!("Change settings of {}", text(v, "modules"))
         }
         "history_run_command" | "history_run_command_more" => summary(
@@ -110,6 +113,12 @@ fn read(
         "sent_to" => format!("Sent only to {}", text(v, "places")),
         _ => {
             let mut v = v.clone();
+            // The entry stores them as numbers.
+            for number in ["port", "version"] {
+                if let Some(digits) = v[number].as_str() {
+                    v[number] = digits.parse::<u64>().unwrap().into();
+                }
+            }
             let stored = match code {
                 "for_an_hour" => "hour",
                 "for_a_day" => "day",
@@ -176,9 +185,9 @@ fn permission(code: &str, v: &Value) -> String {
         _ => panic!("unknown use {v}"),
     };
     let holder = match text(v, "holder") {
-        "fonso" | "project" | "package" => text(v, "who").into(),
+        "fonso" => text(v, "who").into(),
         "fonso_and_workers" => format!("{} and its workers", text(v, "who")),
-        "automation" => format!("the automation {}", text(v, "who")),
+        kind @ ("project" | "package" | "automation") => format!("the {kind} {}", text(v, "who")),
         "computer" => "the whole computer".into(),
         _ => panic!("unknown holder {v}"),
     };

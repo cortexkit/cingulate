@@ -367,7 +367,7 @@ fn the_summary_of_a_request_says_what_it_would_do() {
         (
             json!({"operation":"write","command":null,
                 "paths":["/Users/zoe/garden/a","/Users/zoe/garden/b","/Users/zoe/garden/c/d"]}),
-            "Change 3 files under /Users/zoe/garden",
+            "Change 3 files or folders in /Users/zoe/garden",
         ),
         (
             json!({"operation":"read","command":null,"paths":[]}),
@@ -376,7 +376,7 @@ fn the_summary_of_a_request_says_what_it_would_do() {
         (
             // Only on Windows can two files have no folder in common.
             json!({"operation":"write","command":null,"paths":["C:\\garden\\a","D:\\garden\\b"]}),
-            "Change 2 files",
+            "Change 2 files or folders",
         ),
     ] {
         let f = Scratch::new();

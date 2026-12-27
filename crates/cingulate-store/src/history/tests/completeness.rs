@@ -98,14 +98,14 @@ fn value(phrase: &Value) -> Option<String> {
         }
         "module_declares" => of_module("what the module declares"),
         "service_settings" => of_module("the CortexKit service"),
-        "reviewed_program" => of_module("the reviewed program"),
+        "reviewed_program" => of_module("the approved program"),
         "settings_file_only" => of_module("settings file changed; no setting changed"),
         "program_changed" => of_module("its program changed"),
         "program" => of_module(&format!("program {}", text(v, "program"))),
-        "file_changes" => format!("Changes {} in {}", file().0, file().1),
-        "file_accepted" => format!("Accepts {} in {} as it is now", file().0, file().1),
+        "file_changes" => format!("Change {} in {}", file().0, file().1),
+        "file_accepted" => format!("Accept {} in {} as it was then", file().0, file().1),
         "file_deletion_accepted" => {
-            format!("Accepts that {} in {} was deleted", file().0, file().1)
+            format!("Accept that {} in {} was deleted", file().0, file().1)
         }
         "may_read_entry" => format!("read {}", text(v, "entry")),
         "may_read_category" => format!("read every entry of {}", text(v, "category")),
@@ -209,8 +209,10 @@ fn summary(phrase: &Value) -> Option<String> {
             match (v["path"].as_str(), &v["count"], v["folder"].as_str()) {
                 (Some(path), _, _) => format!("{action} {path}"),
                 (None, count, _) if count == 0 => format!("{action} a file"),
-                (None, count, Some(folder)) => format!("{action} {count} files under {folder}"),
-                (None, count, None) => format!("{action} {count} files"),
+                (None, count, Some(folder)) => {
+                    format!("{action} {count} files or folders in {folder}")
+                }
+                (None, count, None) => format!("{action} {count} files or folders"),
             }
         }
         "let_program_use_folder" => {

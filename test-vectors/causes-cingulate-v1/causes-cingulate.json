@@ -545,7 +545,7 @@
         },
         {
           "name": "version",
-          "type": "count"
+          "type": "name"
         }
       ]
     },
@@ -738,7 +738,19 @@
     {
       "code": "history_change_settings",
       "as": "title",
-      "about": "A request to change settings. modules are the names of the installed modules whose settings are affected, several with commas.",
+      "about": "A request to change the settings of one installed module, module.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
+    },
+    {
+      "code": "history_change_settings_of_several",
+      "as": "title",
+      "about": "A request to change the settings of several installed modules. modules has their English names, with commas.",
       "values": [
         {
           "name": "modules",
@@ -807,7 +819,7 @@
     {
       "code": "history_permission",
       "as": "title",
-      "about": "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named names one or two actions in named, with a comma; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer; ssh_for names the account, host and port. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.",
+      "about": "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named names one or two actions in named, with a comma; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.",
       "values": [
         {
           "name": "computer",
@@ -830,11 +842,6 @@
             "package",
             "computer"
           ]
-        },
-        {
-          "name": "host",
-          "type": "name",
-          "optional": true
         },
         {
           "name": "is",
@@ -865,11 +872,6 @@
           "optional": true
         },
         {
-          "name": "port",
-          "type": "count",
-          "optional": true
-        },
-        {
           "name": "resource",
           "type": "thing",
           "of": "resource",
@@ -887,11 +889,6 @@
           "optional": true
         },
         {
-          "name": "user",
-          "type": "name",
-          "optional": true
-        },
-        {
           "name": "what",
           "type": "choice",
           "options": [
@@ -906,8 +903,7 @@
             "all_three",
             "sent_only_to",
             "sign_in_to",
-            "sudo_on",
-            "ssh_for"
+            "sudo_on"
           ]
         },
         {
@@ -1103,7 +1099,15 @@
     {
       "code": "holder_computer",
       "as": "label",
-      "about": "The permission is held by this computer rather than by a particular Fonso or automation."
+      "about": "The permission is for a whole computer rather than for a Fonso or an automation. computer is that computer, if it's one: a phone can show the history of another computer than the one that the person thinks of as this one.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer",
+          "optional": true
+        }
+      ]
     },
     {
       "code": "how_long",
@@ -1572,7 +1576,7 @@
         },
         {
           "name": "port",
-          "type": "count"
+          "type": "name"
         },
         {
           "name": "user",

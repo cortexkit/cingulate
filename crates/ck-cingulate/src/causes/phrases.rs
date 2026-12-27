@@ -314,7 +314,9 @@ pub(super) const PHRASES: &[Phrase] = &[
         .with_values(&[name("program")]),
     Phrase::new("history_recovery_file", "title", "A request to make a recovery passkey file for a computer. computer is the computer whose vault can be recovered.")
         .with_values(&[COMPUTER]),
-    Phrase::new("history_change_settings", "title", "A request to change settings. modules are the names of the installed modules whose settings are affected, several with commas.")
+    Phrase::new("history_change_settings", "title", "A request to change the settings of one installed module, module.")
+        .with_values(&[MODULE]),
+    Phrase::new("history_change_settings_of_several", "title", "A request to change the settings of several installed modules. modules has their English names, with commas.")
         .with_values(&[name("modules")]),
     Phrase::new("history_change_service_settings", "title", "A request to change settings of the CortexKit service itself, not settings of an installed module."),
     Phrase::new("history_run_command", "title", "A request to run a command. command is the command as typed.")
@@ -335,12 +337,11 @@ pub(super) const PHRASES: &[Phrase] = &[
         .with_values(&[COUNT]),
     Phrase::new("history_read_unnamed_file", "title", "A request to read a file when the request named no file."),
     Phrase::new("history_change_unnamed_file", "title", "A request to change a file when the request named no file."),
-    Phrase::new("history_permission", "title", "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named names one or two actions in named, with a comma; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer; ssh_for names the account, host and port. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.")
+    Phrase::new("history_permission", "title", "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named names one or two actions in named, with a comma; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.")
         .with_values(&[
             SUBJECT, Value::choice("is", &["named", "secret"]), Value::choice("place", &["none", "in", "to", "on"]), RESOURCE.optional(),
-            Value::choice("what", &["nothing", "named", "read", "change", "send", "read_change", "read_send", "change_send", "all_three", "sent_only_to", "sign_in_to", "sudo_on", "ssh_for"]),
+            Value::choice("what", &["nothing", "named", "read", "change", "send", "read_change", "read_send", "change_send", "all_three", "sent_only_to", "sign_in_to", "sudo_on"]),
             name("named").optional(), PLACES.optional(), Value::thing("sudo_computer", "computer").optional(),
-            name("user").optional(), name("host").optional(), Value::new("port", ValueType::Count).optional(),
             Value::choice("holder", &["fonso", "fonso_and_workers", "project", "automation", "package", "computer"]), name("who").optional(), COMPUTERS, COMPUTER.optional(),
         ]),
     Phrase::new("history_permissions", "title", "Several permissions. count is how many permissions. fonsos and automations count the distinct Fonsos and automations they are for, where those are the only holders. computers counts where they apply; computer names the single computer when the count is one.")
@@ -356,7 +357,7 @@ pub(super) const PHRASES: &[Phrase] = &[
     Phrase::new("used_by_sudo_on", "value", "A password may be used with sudo on computer, the named computer where the command runs.")
         .with_values(&[COMPUTER]),
     Phrase::new("used_by_ssh_for", "value", "A key may be used to connect with SSH. user is the account, host is the address and port is the numeric network port.")
-        .with_values(&[name("user"), name("host"), Value::new("port", ValueType::Count)]),
+        .with_values(&[name("user"), name("host"), name("port")]),
     Phrase::new("may_read_entry", "value", "The program may read one saved entry. entry is its name in the vault.")
         .with_values(&[name("entry")]),
     Phrase::new("may_read_category", "value", "The program may read all saved entries in category, the name of a vault category.")
@@ -388,7 +389,8 @@ pub(super) const PHRASES: &[Phrase] = &[
         .with_values(&[name("file"), FOLDER]),
     Phrase::new("settings_file_deletion_accepted", "value", "The request accepts that a settings file was deleted. file is its name and folder is where it was kept.")
         .with_values(&[name("file"), FOLDER]),
-    Phrase::new("holder_computer", "label", "The permission is held by this computer rather than by a particular Fonso or automation."),
+    Phrase::new("holder_computer", "label", "The permission is for a whole computer rather than for a Fonso or an automation. computer is that computer, if it's one: a phone can show the history of another computer than the one that the person thinks of as this one.")
+        .with_values(&[COMPUTER.optional()]),
     Phrase::new("named_in", "value", "subject is an ability or account; resource is where it may be used, such as a repository or folder.")
         .with_values(&[SUBJECT, RESOURCE]),
     Phrase::new("named_to", "value", "subject is an ability for sending messages; resource is the recipient or destination it is allowed to send to.")
@@ -407,7 +409,7 @@ pub(super) const PHRASES: &[Phrase] = &[
     Phrase::new("can_change_label", "label", "Beside the names of the change actions or action groups a permission allows."),
     Phrase::new("can_send_label", "label", "Beside the names of the send actions or action groups a permission allows."),
     Phrase::new("automation_version", "value", "The permission applies only to version, the automation's numeric version, on computer, the named computer where it is installed.")
-        .with_values(&[Value::new("version", ValueType::Count), COMPUTER]),
+        .with_values(&[name("version"), COMPUTER]),
     Phrase::new("covers_workers", "value", "The permission applies to the Fonso and all of its workers."),
     Phrase::new("covers_fonso_only", "value", "The permission applies to the Fonso alone and excludes its workers."),
     Phrase::new("answer_not_allowed", "value", "The finished answer did not allow the request."),

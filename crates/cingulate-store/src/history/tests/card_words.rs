@@ -150,12 +150,20 @@ fn untranslatable_facts_leave_no_partial_words() {
     missing_name["summary"] =
         json!("Make a recovery passkey file for {computer:10000000000000000000000000000000}");
     missing_name["said"] = json!({"summary":{"c":"recovery_file","v":{"computer":{"id":"10000000000000000000000000000000"}}}});
+    // A cleaned text can stand beside a filed value that wasn't cleaned.
+    let mut hidden_value = base.clone();
+    hidden_value["said"]["card"]["reason"] =
+        json!({"code":"reason","values":{"path":"inv\u{202e}entory"}});
+    let mut another_row = base.clone();
+    another_row["said"]["facts"] = json!([{"l":{"c":"reason"}},{"l":{"c":"command"}}]);
     for (i, (reason, saved)) in [
         ("valid", base),
         ("older permission without filed reason", previous),
         ("hidden character", hidden),
         ("name exceeds phrase bounds", too_long),
         ("unknown computer", missing_name),
+        ("hidden character in a value", hidden_value),
+        ("facts for another row", another_row),
     ]
     .into_iter()
     .enumerate()
@@ -224,6 +232,216 @@ fn older_picks_are_only_served_if_the_words_cannot_switch_places() {
                 (module == "garden" && code == "second_row").then(|| "Garden group".to_owned())
             });
         }
+    }
+}
+
+/// An app writes the name of one module or one computer itself. For several there is no
+/// such value, so it gets the names as a text, or only the words.
+#[test]
+fn one_module_and_one_computer_are_values_and_several_are_not() {
+    let f = Scratch::new();
+    let shown = |i: i64, stored: Value| {
+        f.db().read(|conn| Ok(conn.execute(
+            "INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES(?1,?2,1,?3)",
+            rusqlite::params![format!("el_case_{i}"), i, stored.to_string()],
+        )?)).unwrap();
+        f.db()
+            .history(HistoryFilter::default(), None, 1)
+            .unwrap()
+            .entries
+            .pop()
+            .unwrap()
+            .show(&HistoryNames {
+                computers: [("1".into(), "Studio".into()), ("2".into(), "Laptop".into())].into(),
+                ..HistoryNames::default()
+            })["words"]
+            .clone()
+    };
+    let (orchard, garden) = (
+        json!({"id":"orchard","name":"Orchard"}),
+        json!({"id":"garden","name":"Garden"}),
+    );
+    let settings = |english: &str, modules: Value| {
+        json!({"v":1,"kind":"config_plan","choice":{"id":"approve","effect":"choose"},
+            "answered_by":{"kind":"person"},"summary":english,
+            "said":{"summary":{"c":"change_settings","v":{"modules":modules}}}})
+    };
+    let one = shown(1, settings("Change settings of Orchard", json!([orchard])));
+    assert_eq!(one["summary"]["code"], "history_change_settings");
+    assert_eq!(one["summary"]["values"], json!({"module":orchard}));
+    let two = shown(
+        2,
+        settings(
+            "Change settings of Orchard, Garden",
+            json!([orchard, garden]),
+        ),
+    );
+    assert_eq!(two["summary"]["code"], "history_change_settings_of_several");
+    assert_eq!(
+        two["summary"]["values"],
+        json!({"modules":"Orchard, Garden"})
+    );
+
+    let grant = |ids: &[&str]| {
+        let computers: Vec<_> = ids.iter().map(|id| json!({"id":id})).collect();
+        let english: Vec<_> = ids.iter().map(|id| format!("{{computer:{id}}}")).collect();
+        json!({"v":1,"kind":"grant","choice":{"id":"approve","effect":"grant"},
+        "answered_by":{"kind":"person"},
+        "summary":if ids.len() == 1 {
+            format!("Notes. For the whole computer, on {}.", english[0])
+        } else {
+            format!("Notes. For the whole computer, on {} computers.", ids.len())
+        },
+        "details":[{"label":"This computer","value":"Notes"},
+            {"label":"Computers","value":english.join(", ")}],
+        "said":{"summary":{"c":"one_permission"},"details":[
+            {"l":{"c":"holder_computer"},
+                "p":[{"c":"subject","v":{"kind":"ability","subject":{"id":"notes","name":"Notes"}}}]},
+            {"l":{"c":"computers"},"p":[{"c":"computers","v":{"computers":computers}}]},
+        ]}})
+    };
+    let one = shown(3, grant(&["1"]));
+    assert_eq!(
+        one["details"][0]["label"]["values"],
+        json!({"computer":{"id":"1","name":"Studio"}})
+    );
+    let two = shown(4, grant(&["1", "2"]));
+    assert_eq!(
+        two["details"][0]["label"],
+        json!({"module":"cingulate","code":"holder_computer"})
+    );
+}
+
+/// A Fonso's name is looked up when the history is read. One with a character that
+/// nobody sees is shown as it is, but no phrase vouches for it.
+#[test]
+fn a_name_with_a_hidden_character_leaves_the_entry_english() {
+    let f = Scratch::new();
+    let stored = json!({"v":1,"kind":"grant","choice":{"id":"approve","effect":"grant"},
+        "answered_by":{"kind":"person"},
+        "summary":"2 permissions for 1 Fonso, on 2 computers.",
+        "details":[{"label":"{agent:agent-cedar}","value":"Notes"}],
+        "said":{"summary":{"c":"permissions","v":{"count":2,"fonsos":1,"computers":[{"id":"1"},{"id":"2"}]}},
+            "details":[{"l":{"c":"holder_fonso","v":{"fonso":{"id":"agent-cedar"}}},
+                "p":[{"c":"subject","v":{"kind":"ability","subject":{"id":"notes","name":"Notes"}}}]}]}});
+    f.db().read(|conn| Ok(conn.execute(
+        "INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES('el_case',1,1,?1)",
+        [stored.to_string()],
+    )?)).unwrap();
+    for (name, translated) in [("Cedar", true), ("Ce\u{202e}dar", false)] {
+        let shown = f
+            .db()
+            .history(HistoryFilter::default(), None, 1)
+            .unwrap()
+            .entries
+            .pop()
+            .unwrap()
+            .show(&HistoryNames {
+                agents: [("agent-cedar".into(), name.into())].into(),
+                ..HistoryNames::default()
+            });
+        assert_eq!(shown["details"][0]["label"], name);
+        assert_eq!(shown.get("words").is_some(), translated, "{shown:#}");
+    }
+}
+
+/// Some texts were worded differently up to 0.90.0. Their entries keep the English that
+/// they were stored with, and an app gets the same phrases for both.
+#[test]
+fn an_entry_with_the_older_english_keeps_it_and_has_the_same_words() {
+    let f = Scratch::new();
+    let file = json!({"file":"settings.json","folder":"/garden"});
+    let settings = |rows: [&str; 4]| {
+        let label = |i: usize| if i == 0 { "Setting" } else { "Settings file" };
+        let details: Vec<_> = (rows.iter().enumerate())
+            .map(|(i, english)| json!({"label":label(i),"value":english}))
+            .collect();
+        json!({"v":1,"kind":"config_plan","choice":{"id":"decline","effect":"decline"},
+        "answered_by":{"kind":"person"},"summary":"Change settings of Orchard",
+        "details":details,
+        "said":{"summary":{"c":"change_settings","v":{"modules":[{"id":"orchard","name":"Orchard"}]}},
+            "details":[
+                {"l":{"c":"setting"},"p":[{"c":"reviewed_program","v":{"module":{"id":"orchard","name":"Orchard"}}}]},
+                {"l":{"c":"settings_file"},"p":[{"c":"file_changes","v":file}]},
+                {"l":{"c":"settings_file"},"p":[{"c":"file_accepted","v":file}]},
+                {"l":{"c":"settings_file"},"p":[{"c":"file_deletion_accepted","v":file}]},
+            ]}})
+    };
+    let files = |english: &str, folder: Value| {
+        let mut values = json!({"operation":"change","count":3});
+        if !folder.is_null() {
+            values["folder"] = folder;
+        }
+        json!({"v":1,"kind":"tool_permission","requester":"reserved:aft","summary":english,
+            "choice":{"id":"allow_once","effect":"grant"},"answered_by":{"kind":"person"},
+            "facts":[{"label":"Reason","value":"Water the garden."}],
+            "said":{"summary":{"c":"use_files","v":values},"facts":[{"l":{"c":"reason"}}],
+                "card":{"reason":"as_written"}}})
+    };
+    let grant = |kind: &str, english: &str| {
+        let code = format!("holder_{kind}");
+        json!({"v":1,"kind":"grant","choice":{"id":"approve","effect":"grant"},
+        "answered_by":{"kind":"person"},"summary":english,
+        "details":[{"label":"garden","value":"Notes"},{"label":"Computers","value":"{computer:1}, {computer:2}"}],
+        "said":{"summary":{"c":"one_permission"},"details":[
+            {"l":{"c":code,"v":{kind:"garden"}},
+                "p":[{"c":"subject","v":{"kind":"ability","subject":{"id":"notes","name":"Notes"}}}]},
+            {"l":{"c":"computers"},"p":[{"c":"computers","v":{"computers":[{"id":"1"},{"id":"2"}]}}]},
+        ]}})
+    };
+    let pairs = [
+        (
+            settings([
+                "Orchard: the reviewed program",
+                "Changes settings.json in /garden",
+                "Accepts settings.json in /garden as it is now",
+                "Accepts that settings.json in /garden was deleted",
+            ]),
+            settings([
+                "Orchard: the approved program",
+                "Change settings.json in /garden",
+                "Accept settings.json in /garden as it was then",
+                "Accept that settings.json in /garden was deleted",
+            ]),
+        ),
+        (
+            files("Change 3 files under /garden", json!("/garden")),
+            files("Change 3 files or folders in /garden", json!("/garden")),
+        ),
+        (
+            files("Change 3 files", Value::Null),
+            files("Change 3 files or folders", Value::Null),
+        ),
+        (
+            grant("project", "Notes. For garden, on 2 computers."),
+            grant("project", "Notes. For the project garden, on 2 computers."),
+        ),
+        (
+            grant("package", "Notes. For garden, on 2 computers."),
+            grant("package", "Notes. For the package garden, on 2 computers."),
+        ),
+    ];
+    for (i, (older, newer)) in pairs.into_iter().enumerate() {
+        let shown = [older, newer].map(|stored| {
+            f.db().read(|conn| Ok(conn.execute(
+                "INSERT OR REPLACE INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES('el_case',?1,1,?2)",
+                rusqlite::params![i as i64, stored.to_string()],
+            )?)).unwrap();
+            let page = f.db().history(HistoryFilter::default(), None, 1).unwrap();
+            let shown = page.entries.into_iter().next().unwrap().show(&HistoryNames {
+                computers: [("1".into(), "Studio".into()), ("2".into(), "Laptop".into())].into(),
+                ..HistoryNames::default()
+            });
+            assert_eq!(shown["summary"], stored["summary"]);
+            if stored["kind"] == "config_plan" {
+                assert_eq!(shown["details"], stored["details"]);
+            }
+            shown
+        });
+        let [older, newer] = shown;
+        assert!(older["words"].is_object(), "{older:#}");
+        assert_eq!(older["words"], newer["words"]);
+        super::completeness::words_english::assert_entry(&newer, |_, _, _| None);
     }
 }
 

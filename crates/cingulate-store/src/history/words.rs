@@ -297,7 +297,10 @@ pub(super) fn resolve(entry: &mut Entry, said: &Value, names: &HistoryNames) {
                 {
                     write(&mut row["value"], spelling);
                 }
-            } else if let Some(spoken) = spoken_value(&part["p"], names) {
+            } else if let Some(spoken) = row["value"]
+                .as_str()
+                .and_then(|value| spoken_value(&part["p"], value, names))
+            {
                 write(&mut row["value"], spoken.text);
             }
         }
@@ -327,6 +330,15 @@ fn lifted_name(
         ],
         "",
     ))
+}
+
+/// The wording that an entry was stored with, of the two that it can have.
+fn as_stored(stored: &str, now: String, before: String) -> String {
+    if stored == before {
+        before
+    } else {
+        now
+    }
 }
 
 fn list(list: &Value) -> Option<Vec<&str>> {
@@ -444,7 +456,15 @@ pub(super) fn of(
                     if field == "facts" && kind == "grant" && part.is_null() && filed.is_null() {
                         return grant_fact(row);
                     }
-                    row_words(row, shown, part, filed, access, card, names)
+                    let mut words = row_words(row, shown, part, filed, access, card, names)?;
+                    if part["l"]["c"] == "holder_computer" {
+                        if let Some(computer) = only_computer(&parts?[index..]) {
+                            let (computer, _, name) = computer_value(computer, names)?;
+                            visible(name).then_some(())?;
+                            words["label"]["values"] = json!({"computer":computer});
+                        }
+                    }
+                    Some(words)
                 })
                 .collect::<Option<Vec<_>>>()?;
             words[field] = json!(next);
@@ -471,6 +491,20 @@ pub(super) fn of(
     }
     *shown = translated;
     Some(words)
+}
+
+/// The computer that the permission in the first of `rows` counts on, if it's one. The
+/// computers of a permission stand in a row of their own, after its last row.
+fn only_computer(rows: &[Value]) -> Option<&Value> {
+    let computers = rows
+        .iter()
+        .filter_map(|row| row["p"].as_array())
+        .flatten()
+        .find(|phrase| phrase["c"] == "computers")?;
+    match computers["v"]["computers"].as_array()?.as_slice() {
+        [computer] => Some(computer),
+        _ => None,
+    }
 }
 
 fn grant_fact(row: &Value) -> Option<Value> {
@@ -505,7 +539,8 @@ fn row_words(
         apply_filed(&filed["label"], &row["label"])?
     };
     let value = if let Some(phrases) = part.get("p") {
-        spoken_value(phrases, names)?.apply(&row["value"], &mut shown["value"])?
+        spoken_value(phrases, row["value"].as_str()?, names)?
+            .apply(&row["value"], &mut shown["value"])?
     } else if part["l"]["c"] == "reason" && access.is_some() {
         apply_filed(&card[access?], &row["value"])?
     } else if !part.is_null() {
@@ -516,13 +551,13 @@ fn row_words(
     Some(json!({"label":label, "value":value}))
 }
 
-fn spoken_value(phrases: &Value, names: &HistoryNames) -> Option<Spoken> {
+fn spoken_value(phrases: &Value, english: &str, names: &HistoryNames) -> Option<Spoken> {
     let phrases = phrases.as_array()?;
     let signed_row = phrases.iter().any(|phrase| phrase["c"] == "subject");
     let parts = phrases
         .iter()
         .filter(|p| !(signed_row && p["c"] == "sign_in"))
-        .map(|phrase| permission::value(phrase, names))
+        .map(|phrase| permission::value(phrase, english, names))
         .collect::<Option<Vec<_>>>()?;
     Spoken::dots(parts)
 }
