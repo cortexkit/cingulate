@@ -576,8 +576,6 @@ fn fit(mut entry: Entry) -> Option<String> {
     if whole.len() <= LONGEST_ENTRY {
         return Some(with_facts(whole, &entry));
     }
-    // The facts of an uncut text cannot describe the text after shortening it.
-    entry.card_words = None;
     entry.shortened = true;
     fn values(facts: &mut [Pair]) -> Vec<&mut String> {
         facts.iter_mut().map(|fact| &mut fact.value).collect()

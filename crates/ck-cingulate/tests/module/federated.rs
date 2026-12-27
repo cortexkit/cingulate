@@ -186,6 +186,17 @@ async fn remote_cards_leave_out_words_when_approvals_writes_the_question() {
     );
     assert!(card.get("words").is_none());
     assert_eq!(card["facts"][0]["label"], "Paired computer");
+    // The history takes the facts of a card's texts from the stored card.
+    let stored: String = fixture
+        .db()
+        .query_row(
+            "SELECT record_json FROM elicitation_records WHERE elicitation_id=?1",
+            [&id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let stored: Value = serde_json::from_str(&stored).unwrap();
+    assert!(stored["request"].get("words").is_none());
 }
 
 #[tokio::test]

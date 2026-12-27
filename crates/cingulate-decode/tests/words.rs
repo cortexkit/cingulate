@@ -1,4 +1,4 @@
-use cingulate_decode::{ConsentRequest, Refusal};
+use cingulate_decode::{words, ConsentRequest, Refusal};
 use serde_json::{json, Value};
 
 fn card() -> Value {
@@ -108,4 +108,29 @@ fn preview_notes_are_phrases_and_need_a_preview() {
     assert!(ConsentRequest::decode_filing(body.clone()).is_ok());
     body["words"]["preview_notes"] = json!(["as_written"]);
     refused(body, "words.preview_notes[0]", "envelope_invalid");
+}
+
+#[test]
+fn words_have_an_upper_size() {
+    let part = json!({"written": "é".repeat(400)});
+    let inner = json!({"join":"lines", "of": vec![part; 32]});
+    // About 800 KiB in one text that keeps all other bounds.
+    let mut body = card();
+    body["words"]["prompt"] = json!({"join":"paragraphs", "of": vec![inner; 32]});
+    let refusal = ConsentRequest::decode(body).unwrap_err();
+    assert_eq!(refusal.message, "words exceeds 262144 bytes");
+}
+
+#[test]
+fn a_served_card_with_a_text_that_has_no_words_gets_none() {
+    let filed = ConsentRequest::decode(card()).unwrap();
+    let words = filed.words.clone().unwrap();
+    let mut served = serde_json::to_value(&filed).unwrap();
+    words::project(&mut served, &words, |_| false);
+    assert_eq!(served["words"], words);
+    // A member that Approvals adds later must not leave an app with half a translation.
+    served["facts"] =
+        json!([{"label": "Page", "value": "Home"}, {"label": "Added", "value": "Here"}]);
+    words::project(&mut served, &words, |_| false);
+    assert!(served.get("words").is_none());
 }
