@@ -495,7 +495,7 @@ async fn live_daemon_permissions_routes_return_to_baseline() {
     // confirmation. Exercise provider-error route cleanup at the runtime instead.
     assert!(matches!(
         fixture.runtime.call("permission-store", "permissions.revoke", json!({"id":"one"})).await,
-        Err(PermissionsCallError::Refused(code)) if code == "grant_locked"
+        Err(PermissionsCallError::Refused(refusal)) if refusal.code == "grant_locked"
     ));
     provider.wait_for_baseline(active).await;
     let after = *provider.counts.borrow();

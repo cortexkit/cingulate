@@ -6,6 +6,8 @@ mod list_signature;
 #[allow(dead_code)]
 #[path = "../tests/support/permissions_sign.rs"]
 mod permissions_sign;
+#[path = "../tests/support/permissions.rs"]
+mod served_permissions;
 #[path = "../tests/support/mod.rs"]
 mod support;
 #[path = "../tests/support/whole_corpus.rs"]

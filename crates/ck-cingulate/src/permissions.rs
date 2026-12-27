@@ -7,6 +7,7 @@ use crate::permissions_fleet::Fleet;
 use crate::permissions_list_warnings::Cause as ListFailure;
 use crate::permissions_sign as sign;
 use cingulate_store::{FleetRevokeRow, RemovedPermission};
+use cortexkit_causes::Causes;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::atomic::AtomicU64,
@@ -81,14 +82,49 @@ impl Drop for ProviderRoute {
 
 #[derive(Debug, Clone)]
 pub enum PermissionsCallError {
-    Refused(String),
+    Refused(ModuleRefusal),
     Unreachable,
+}
+
+/// A module's own refusal of a call, with its reasons if it sent any.
+#[derive(Debug, Clone)]
+pub struct ModuleRefusal {
+    pub code: String,
+    pub causes: Option<Causes>,
+}
+
+impl<T: Into<String>> From<T> for ModuleRefusal {
+    fn from(code: T) -> Self {
+        Self {
+            code: code.into(),
+            causes: None,
+        }
+    }
 }
 
 fn request_error(error: CallError) -> PermissionsCallError {
     match error {
-        CallError::Module(error) => PermissionsCallError::Refused(error.code),
+        CallError::Module(error) => PermissionsCallError::Refused(ModuleRefusal {
+            causes: error.detail.as_ref().and_then(Causes::from_detail),
+            code: error.code,
+        }),
         _ => PermissionsCallError::Unreachable,
+    }
+}
+
+/// The result in a module's ordinary reply. Some modules refuse with such a reply,
+/// `{"error": {"code", "message", "detail"?}}`, and not with an Error frame.
+fn module_answer(mut reply: Value) -> Result<Value, PermissionsCallError> {
+    if let Some(result) = reply.get_mut("result") {
+        return Ok(result.take());
+    }
+    let error = &reply["error"];
+    match error["code"].as_str() {
+        Some(code) => Err(PermissionsCallError::Refused(ModuleRefusal {
+            code: code.to_owned(),
+            causes: Causes::from_detail(&error["detail"]),
+        })),
+        None => Ok(reply),
     }
 }
 
@@ -198,7 +234,7 @@ impl PermissionsRuntime for DaemonAccessRuntime {
                 .map_err(request_error)?;
             let value: Value =
                 serde_json::from_slice(&bytes).map_err(|_| PermissionsCallError::Unreachable)?;
-            Ok(value.get("result").cloned().unwrap_or(value))
+            module_answer(value)
         }
         .await;
         route.close().await;
@@ -252,6 +288,12 @@ struct ProviderList {
     incomplete: bool,
 }
 
+/// A list that couldn't be read, with the module's own reasons if it sent any.
+struct ListUnread {
+    status: &'static str,
+    causes: Option<Causes>,
+}
+
 async fn provider_list(
     runtime: &dyn PermissionsRuntime,
     inner: &Inner,
@@ -259,13 +301,14 @@ async fn provider_list(
     provider: Provider,
     params: Value,
     catalog_order: u64,
-) -> Result<ProviderList, &'static str> {
+) -> Result<ProviderList, ListUnread> {
     let clock = &inner.options.clock;
     let started_ms = clock.now_ms();
     let order = params
         .get("agent_id")
         .is_none()
         .then(|| inner.grant_revokes.inventory_order());
+    let mut causes = None;
     let result = if !provider.ready {
         Err(ListFailure::NotReady)
     } else if !provider.supports_list {
@@ -288,7 +331,10 @@ async fn provider_list(
                 }
                 None => Err(ListFailure::MissingGrants),
             },
-            Ok(Err(PermissionsCallError::Refused(code))) => Err(ListFailure::refused(code)),
+            Ok(Err(PermissionsCallError::Refused(refusal))) => {
+                causes = refusal.causes;
+                Err(ListFailure::refused(refusal.code))
+            }
             Ok(Err(PermissionsCallError::Unreachable)) => Err(ListFailure::Unreachable),
             Err(_) => Err(ListFailure::Timeout),
         }
@@ -325,7 +371,7 @@ async fn provider_list(
             inner
                 .permissions_list_warnings
                 .observe(module, Some(cause), started_ms, now_ms);
-            Err(status)
+            Err(ListUnread { status, causes })
         }
     }
 }
@@ -370,6 +416,7 @@ async fn revoke_here(
                 json!({"outcome":"already_gone"})
             }
             Some("revoked") => {
+                let causes = Causes::from_object(&reply);
                 inner
                     .grant_revokes
                     .forget_removed_row(module, id, None, None);
@@ -379,7 +426,7 @@ async fn revoke_here(
                     "revoked"
                 };
                 // A completed removal's message is optional, unlike save_unconfirmed's.
-                if reply.get("message").is_none() {
+                let answer = if reply.get("message").is_none() {
                     json!({"outcome":outcome})
                 } else {
                     match pending_message(&reply) {
@@ -393,33 +440,52 @@ async fn revoke_here(
                             json!({"outcome":outcome})
                         }
                     }
-                }
+                };
+                with_causes(answer, module, causes)
             }
-            Some("save_unconfirmed") if provider.durable => match pending_message(&reply) {
-                Ok(message) => json!({"outcome":"pending","message":message}),
-                Err(cause) => {
-                    tracing::warn!(module, cause, "ignored invalid permissions revoke message");
-                    if durable_delivery {
-                        json!({"outcome":"pending"})
-                    } else {
+            Some("save_unconfirmed") if provider.durable => {
+                let answer = match pending_message(&reply) {
+                    Ok(message) => json!({"outcome":"pending","message":message}),
+                    Err(cause) => {
+                        tracing::warn!(module, cause, "ignored invalid permissions revoke message");
                         json!({"outcome":unreachable})
                     }
-                }
-            },
+                };
+                with_causes(answer, module, Causes::from_object(&reply))
+            }
             _ => json!({"outcome":unreachable}),
         },
-        Ok(Err(PermissionsCallError::Refused(code))) if durable_delivery => {
+        Ok(Err(PermissionsCallError::Refused(refusal))) if durable_delivery => {
             // The stored removal still reaches the holder over the message bus,
             // so "refused" would tell the person that the permission stays.
             tracing::warn!(
                 module,
-                refusal_code = %diagnostic_token(&code),
+                refusal_code = %diagnostic_token(&refusal.code),
                 "module refused the direct removal; its stored removal stays pending"
             );
-            json!({"outcome":"pending"})
+            with_causes(json!({"outcome":"pending"}), module, refusal.causes)
         }
-        Ok(Err(PermissionsCallError::Refused(code))) => refused(&code),
+        Ok(Err(PermissionsCallError::Refused(refusal))) => {
+            with_causes(refused(&refusal.code), module, refusal.causes)
+        }
         _ => json!({"outcome":unreachable}),
+    }
+}
+
+/// `answer` with the reasons that the module itself gave, so that an app can word them.
+/// The module's name is filled in where it's missing. An entry that breaks the rules of
+/// the shared list is left out.
+fn with_causes(answer: Value, module: &str, causes: Option<Causes>) -> Value {
+    let named = causes.into_iter().flat_map(Causes::into_vec).map(|cause| {
+        if cause.module.is_some() {
+            cause
+        } else {
+            cause.with_module(module)
+        }
+    });
+    match Causes::new(named.filter(|cause| cause.check().is_ok()).collect()) {
+        Ok(causes) => causes.add_to_object(Some(answer)),
+        Err(_) => answer,
     }
 }
 
@@ -1332,7 +1398,10 @@ impl Handler {
                         }
                         (entry, list.incomplete)
                     }
-                    Err(status) => (json!({"module":name,"status":status}), false),
+                    Err(unread) => {
+                        let entry = json!({"module":name,"status":unread.status});
+                        (with_causes(entry, &name, unread.causes), false)
+                    }
                 }
             });
         }

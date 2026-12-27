@@ -1,0 +1,177 @@
+[
+  {
+    "case": "refused",
+    "module_answers": {
+      "code": "store_error",
+      "detail": {
+        "causes": [
+          {
+            "code": "permissions_unreadable",
+            "group": "disk"
+          },
+          {
+            "code": "database_unavailable",
+            "group": "disk",
+            "module": "cortexkit-store",
+            "values": {
+              "module": {
+                "id": "example-module"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reply": {
+      "result": {
+        "causes": [
+          {
+            "code": "permissions_unreadable",
+            "group": "disk",
+            "module": "example-module"
+          },
+          {
+            "code": "database_unavailable",
+            "group": "disk",
+            "module": "cortexkit-store",
+            "values": {
+              "module": {
+                "id": "example-module"
+              }
+            }
+          }
+        ],
+        "code": "store_error",
+        "outcome": "refused"
+      }
+    },
+    "request": {
+      "method": "permissions.revoke",
+      "params": {
+        "id": "grt-1",
+        "module": "example-module"
+      }
+    },
+    "stored_for_the_module": false
+  },
+  {
+    "case": "refused_and_stored",
+    "module_answers": {
+      "code": "store_error",
+      "detail": {
+        "causes": [
+          {
+            "code": "permissions_unreadable",
+            "group": "disk"
+          },
+          {
+            "code": "database_unavailable",
+            "group": "disk",
+            "module": "cortexkit-store",
+            "values": {
+              "module": {
+                "id": "example-module"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reply": {
+      "result": {
+        "causes": [
+          {
+            "code": "permissions_unreadable",
+            "group": "disk",
+            "module": "example-module"
+          },
+          {
+            "code": "database_unavailable",
+            "group": "disk",
+            "module": "cortexkit-store",
+            "values": {
+              "module": {
+                "id": "example-module"
+              }
+            }
+          }
+        ],
+        "outcome": "pending"
+      }
+    },
+    "request": {
+      "method": "permissions.revoke",
+      "params": {
+        "id": "grt-1",
+        "module": "example-module"
+      }
+    },
+    "stored_for_the_module": true
+  },
+  {
+    "case": "save_unconfirmed",
+    "module_answers": {
+      "causes": [
+        {
+          "code": "mail_waits_for_save",
+          "group": "wait"
+        }
+      ],
+      "message": "An email is already with Apple Mail.",
+      "outcome": "save_unconfirmed"
+    },
+    "reply": {
+      "result": {
+        "causes": [
+          {
+            "code": "mail_waits_for_save",
+            "group": "wait",
+            "module": "example-module"
+          }
+        ],
+        "message": "An email is already with Apple Mail.",
+        "outcome": "pending"
+      }
+    },
+    "request": {
+      "method": "permissions.revoke",
+      "params": {
+        "id": "grt-1",
+        "module": "example-module"
+      }
+    },
+    "stored_for_the_module": true
+  },
+  {
+    "case": "revoked",
+    "module_answers": {
+      "causes": [
+        {
+          "code": "other_changes_off",
+          "group": "permission"
+        }
+      ],
+      "outcome": "revoked"
+    },
+    "reply": {
+      "result": {
+        "causes": [
+          {
+            "code": "other_changes_off",
+            "group": "permission",
+            "module": "example-module"
+          }
+        ],
+        "outcome": "revoked"
+      }
+    },
+    "request": {
+      "method": "permissions.revoke",
+      "params": {
+        "id": "grt-1",
+        "module": "example-module"
+      }
+    },
+    "stored_for_the_module": false
+  }
+]

@@ -65,7 +65,9 @@ mod permissions_email_scope;
 mod permissions_fleet;
 mod permissions_list_warnings;
 mod permissions_sign;
-pub use permissions::{PermissionsCallError, PermissionsCatalog, PermissionsRuntime};
+pub use permissions::{
+    ModuleRefusal, PermissionsCallError, PermissionsCatalog, PermissionsRuntime,
+};
 #[cfg(test)]
 mod operator_app_tests;
 mod operator_summary;

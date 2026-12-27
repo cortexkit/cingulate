@@ -894,9 +894,27 @@ carries one. No client feature is needed: apps ignore a member they don't
 know. A reader shows `message` as the module's own sentence about what this
 removal also changed, as given.
 
+**(0.89.0)** <a id="a-modules-own-reasons-0890"></a>A module can say why in a form that apps can
+put into the person's language: a list `causes`, as in [Why something failed](consent-phone-v2.md#why-something-failed).
+Approvals passes it on in these places:
+
+| The module sends `causes` | The app gets them |
+|---|---|
+| in the `detail` of a refusal of `permissions.revoke` | beside `refused`, or beside `pending` when the revoke is stored for the module |
+| in its reply `revoked` or `save_unconfirmed` | beside `revoked`, `stopping` or `pending`; in `targets`, on that target's result |
+| in the `detail` of a refusal of `permissions.list` | on the module's entry in `modules`, beside `status` |
+
+Approvals writes the module's id into an entry without `module`, and leaves out an entry that breaks the
+rules of the shared list. Everything else stays as the module sent it. A refusal can be an Error frame or
+an ordinary reply `{"error": {"code", "message", "detail": {"causes": […]}}}`. An app looks up the words of an entry
+under its `module`. It can show them instead of `message`, which stays English. With `already_gone` there are
+none. No client feature is needed. See `module-removals.json` and `module-list-unread.json` in the
+[samples](../../test-vectors/causes-cingulate-v1/README.md).
+
 `module_unreachable` covers both a provider that never received the revoke and
 one whose reply was lost, so the grant may or may not be revoked until the list
-is reloaded. A provider Error frame maps to `refused` with its code unchanged;
+is reloaded. A provider Error frame maps to `refused` with its code unchanged. (0.89.0) So does an
+ordinary reply `{"error": {"code", "message", "detail"?}}`, which counted as unreadable before;
 transport failures, lost replies and unreadable replies map to `module_unreachable`.
 When the revoke is stored for a provider with `grant-revoke/v1`, all of these map to
 `pending`, since 0.76.0 also an Error frame: the provider still gets the stored revoke.

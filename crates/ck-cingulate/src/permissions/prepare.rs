@@ -360,7 +360,7 @@ pub(super) async fn read_record(
     let reply = timeout_at(deadline, runtime.call(module, RECORD, json!({"id":id}))).await;
     match reply {
         Ok(Ok(reply)) => read_reply(action, module, digest, &reply),
-        Ok(Err(PermissionsCallError::Refused(code))) if code == "not_found" => {
+        Ok(Err(PermissionsCallError::Refused(refusal))) if refusal.code == "not_found" => {
             Err(not_found(action))
         }
         _ => Err(Problem::Unreachable),

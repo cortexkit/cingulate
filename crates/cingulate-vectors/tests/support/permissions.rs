@@ -2,9 +2,10 @@
 
 use async_trait::async_trait;
 use ck_cingulate::{
-    Clock, GrantRevokePublisher, Handler, Options, PermissionsCallError, PermissionsCatalog,
-    PermissionsRuntime, Stamp,
+    Clock, GrantRevokePublisher, Handler, ModuleRefusal, Options, PermissionsCallError,
+    PermissionsCatalog, PermissionsRuntime, Stamp,
 };
+use cortexkit_causes::Causes;
 use rand_chacha::{
     rand_core::{RngCore, SeedableRng},
     ChaCha20Rng,
@@ -31,6 +32,8 @@ use subc_protocol::{
 pub enum Answer {
     Reply(Value),
     Refused(&'static str),
+    /// A refusal with the module's own reasons.
+    Because(&'static str, Value),
     Lost,
     Hang,
 }
@@ -176,6 +179,10 @@ impl PermissionsRuntime for Runtime {
                 Ok(value)
             }
             Answer::Refused(code) => Err(PermissionsCallError::Refused((*code).into())),
+            Answer::Because(code, causes) => Err(PermissionsCallError::Refused(ModuleRefusal {
+                code: (*code).into(),
+                causes: Causes::from_detail(&json!({"causes":causes})),
+            })),
             Answer::Lost => Err(PermissionsCallError::Unreachable),
             Answer::Hang => std::future::pending().await,
         }

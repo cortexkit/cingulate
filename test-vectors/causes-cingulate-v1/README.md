@@ -1,7 +1,9 @@
 # Why Approvals refused a call
 
 `causes-cingulate.json` is the published list of causes, byte for byte as printed by `ck-cingulate --causes`.
-Each other JSON file shows an actual error reply from Approvals. The filename names the cause in `detail.causes`.
+Each other JSON file shows actual replies from Approvals. Two of them, `module-list-unread.json` and
+`module-removals.json`, show what Approvals passes on when another module says why; they are described at the end.
+All others are error replies, and the filename names the cause in `detail.causes`.
 The outer `code` still tells an app what kind of error it received. The cause tells it what to say in the person's
 language. The English `message` remains useful for troubleshooting.
 
@@ -15,6 +17,10 @@ confirm; a batch that is too large to confirm at once; and an attempt to delete 
 it's you. Five causes of the list have no sample, because no error reply has them. `settings_unreadable` is for a future
 health report. `database_open_to_others`, `never_started`, `permissions_expired` and `removals_waiting` come with the
 findings of `ck doctor`.
+
+`module-list-unread.json` is `permissions.list_all` with a module that refuses its list. `module-removals.json` has
+one case for each answer of `permissions.revoke` that can carry a module's reasons. `module_answers` is what the
+module sent to Approvals, and `reply` is what the app gets. The module and its codes are invented.
 
 Regenerate with `cargo run --locked -p cingulate-vectors --example generate_causes_vectors`. Add `-- --check` to compare
 without changing any files. `SHA256SUMS` records the bytes in this folder.

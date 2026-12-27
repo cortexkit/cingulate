@@ -1369,3 +1369,74 @@ async fn installed_module_rows_keep_their_own_label_and_stay_unfiltered_and_in_l
     let filtered_stopped = fixture.list(filtered_stopped_params).await;
     assert_eq!(remembered(&filtered_stopped)["grants"], json!([]));
 }
+
+#[test]
+fn a_modules_refusal_keeps_its_reasons() {
+    let refusal = |detail: Value| {
+        let body = json!({"code":"store_error","message":"no","detail":detail});
+        let error = request_error(CallError::Module(serde_json::from_value(body).unwrap()));
+        let PermissionsCallError::Refused(refusal) = error else {
+            panic!("a refusal stays one")
+        };
+        assert_eq!(refusal.code, "store_error");
+        with_causes(
+            json!({"outcome":"refused"}),
+            "example-module",
+            refusal.causes,
+        )
+    };
+    assert_eq!(
+        refusal(json!({"other":1,"causes":[
+            {"code":"disk_full","group":"disk","module":"cortexkit-store"},
+            {"code":"own_reason","group":"wait"},
+            {"code":"Not a code","group":"wait"},
+            {"code":"bad_value","group":"wait","values":{"name":"two\nlines"}},
+        ]})),
+        json!({"outcome":"refused","causes":[
+            {"code":"disk_full","group":"disk","module":"cortexkit-store"},
+            {"code":"own_reason","group":"wait","module":"example-module"},
+        ]})
+    );
+    for without in [
+        json!(null),
+        json!({"causes":[]}),
+        json!({"causes":"disk_full"}),
+    ] {
+        assert_eq!(refusal(without), json!({"outcome":"refused"}));
+    }
+}
+
+#[test]
+fn a_refusal_in_an_ordinary_reply_is_one_too() {
+    let refused = |reply: Value| match module_answer(reply) {
+        Err(PermissionsCallError::Refused(refusal)) => with_causes(
+            json!({"code":refusal.code}),
+            "example-module",
+            refusal.causes,
+        ),
+        other => panic!("expected a refusal, got {other:?}"),
+    };
+    assert_eq!(
+        refused(json!({"error":{"code":"not_found","message":"no such row"}})),
+        json!({"code":"not_found"})
+    );
+    assert_eq!(
+        refused(json!({"error":{"code":"store_error","message":"no",
+            "detail":{"causes":[{"code":"own_reason","group":"wait"}]}}})),
+        json!({"code":"store_error","causes":[
+            {"code":"own_reason","group":"wait","module":"example-module"},
+        ]})
+    );
+    for (reply, answer) in [
+        (json!({"result":{"grants":[]}}), json!({"grants":[]})),
+        // Without the envelope, and one that has a result beside an error.
+        (json!({"outcome":"revoked"}), json!({"outcome":"revoked"})),
+        (
+            json!({"result":{"outcome":"revoked"},"error":{"code":"x"}}),
+            json!({"outcome":"revoked"}),
+        ),
+        (json!([1]), json!([1])),
+    ] {
+        assert_eq!(module_answer(reply).unwrap(), answer);
+    }
+}

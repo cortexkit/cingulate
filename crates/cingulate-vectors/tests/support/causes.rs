@@ -14,6 +14,7 @@ use subc_protocol::ModuleHelloAckBody;
 
 use crate::{
     permissions_sign,
+    served_permissions::{self, confirmed_phone_revoke, Answer, DurableFixture, Provider, Runtime},
     support::{self, descriptor, operator, owner, Fixture, TestClock, NOW},
 };
 
@@ -175,6 +176,86 @@ pub fn codes(detail: &Value) -> Vec<String> {
     causes.iter().map(|cause| cause.code.clone()).collect()
 }
 
+const MODULE: &str = "example-module";
+
+/// What a module says when it can't open its database: its own cause without its name,
+/// as modules send it, then the one of the shared library.
+fn module_reasons() -> Value {
+    json!([
+        {"code":"permissions_unreadable","group":"disk"},
+        {"code":"database_unavailable","group":"disk","module":"cortexkit-store",
+            "values":{"module":{"id":MODULE}}},
+    ])
+}
+
+/// A module's own reasons beside its status on the page.
+async fn unread_list() -> Value {
+    let mut refusing = Provider::new(MODULE, json!([]));
+    refusing.list = Answer::Because("store_error", module_reasons());
+    let readable = Provider::new("other-module", json!([]));
+    let handler = served_permissions::handler(Arc::new(Runtime::new(vec![refusing, readable])));
+    let direct = Stamp::from_principal(Some(&subc_protocol::Principal::Direct));
+    let request = json!({"method":"permissions.list_all","params":{}});
+    let outcome = call(&handler, &direct, "permissions.list_all", json!({})).await;
+    let HandlerOutcome::Response(reply) = outcome else {
+        panic!("a refused list doesn't fail the page: {outcome:?}");
+    };
+    let reply: Value = serde_json::from_slice(&reply).unwrap();
+    json!({
+        "request": request,
+        "module_answers": {"code":"store_error","detail":{"causes":module_reasons()}},
+        "reply": reply,
+    })
+}
+
+/// The answers of `permissions.revoke` that carry a module's own reasons.
+async fn removals() -> Value {
+    let mail = json!([{"code":"mail_waits_for_save","group":"wait"}]);
+    let refusal = json!({"code":"store_error","detail":{"causes":module_reasons()}});
+    let refuses = || Answer::Because("store_error", module_reasons());
+    let cases = [
+        ("refused", false, refusal.clone(), refuses()),
+        ("refused_and_stored", true, refusal, refuses()),
+        {
+            let reply = json!({"outcome":"save_unconfirmed",
+                "message":"An email is already with Apple Mail.","causes":mail});
+            (
+                "save_unconfirmed",
+                true,
+                reply.clone(),
+                Answer::Reply(reply),
+            )
+        },
+        {
+            let reply = json!({"outcome":"revoked",
+                "causes":[{"code":"other_changes_off","group":"permission"}]});
+            ("revoked", false, reply.clone(), Answer::Reply(reply))
+        },
+    ];
+    let mut recorded = Vec::new();
+    for (case, durable, module_answer, answer) in cases {
+        let row = served_permissions::row(MODULE, "grt-1", "agent-cedar");
+        let mut provider = Provider::new(MODULE, json!([row]));
+        provider.revoke = answer;
+        if durable {
+            provider = provider.durable();
+        }
+        let fixture = DurableFixture::open(Arc::new(Runtime::new(vec![provider])), false).await;
+        let params = json!({"module":MODULE,"id":"grt-1"});
+        let reply = confirmed_phone_revoke(&fixture.handler, params.clone())
+            .await
+            .unwrap();
+        recorded.push(json!({
+            "case": case,
+            "stored_for_the_module": durable,
+            "request": {"method":"permissions.revoke","params":params},
+            "module_answers": module_answer,
+            "reply": {"result":reply},
+        }));
+    }
+    json!(recorded)
+}
+
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
     let list = ck_cingulate::causes::LIST.to_list();
     list.check().unwrap();
@@ -225,6 +306,13 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         let reply = json!({"code":code,"message":message,"detail":detail});
         let bytes = format!("{}\n", serde_json::to_string_pretty(&reply).unwrap()).into_bytes();
         files.push((format!("{name}.json"), bytes));
+    }
+    for (name, recorded) in [
+        ("module-list-unread.json", unread_list().await),
+        ("module-removals.json", removals().await),
+    ] {
+        let bytes = format!("{}\n", serde_json::to_string_pretty(&recorded).unwrap());
+        files.push((name.into(), bytes.into_bytes()));
     }
     files
 }

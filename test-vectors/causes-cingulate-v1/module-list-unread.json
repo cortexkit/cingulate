@@ -1,0 +1,60 @@
+{
+  "module_answers": {
+    "code": "store_error",
+    "detail": {
+      "causes": [
+        {
+          "code": "permissions_unreadable",
+          "group": "disk"
+        },
+        {
+          "code": "database_unavailable",
+          "group": "disk",
+          "module": "cortexkit-store",
+          "values": {
+            "module": {
+              "id": "example-module"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "reply": {
+    "result": {
+      "modules": [
+        {
+          "causes": [
+            {
+              "code": "permissions_unreadable",
+              "group": "disk",
+              "module": "example-module"
+            },
+            {
+              "code": "database_unavailable",
+              "group": "disk",
+              "module": "cortexkit-store",
+              "values": {
+                "module": {
+                  "id": "example-module"
+                }
+              }
+            }
+          ],
+          "module": "example-module",
+          "status": "unreachable"
+        },
+        {
+          "grants": [],
+          "module": "other-module",
+          "status": "ok"
+        }
+      ],
+      "version": "c6cdb2e69ad592d9f403c55b6790ba81bc238d5aaced52292e047ca901ea5c4f"
+    }
+  },
+  "request": {
+    "method": "permissions.list_all",
+    "params": {}
+  }
+}
