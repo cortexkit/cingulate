@@ -129,7 +129,7 @@ async fn report_removed_keeps_the_first_press_and_each_modules_id_space() {
     assert_ne!(both[0]["id"], both[1]["id"]);
     assert!(both
         .iter()
-        .any(|one| one["summary"] == "Revoked: Other access"));
+        .any(|one| one["summary"] == "Revoked · Other access"));
 }
 
 #[tokio::test]
@@ -147,7 +147,7 @@ async fn report_removed_counts_distinct_permissions_and_finds_every_fonso() {
     let all = entries(&f, json!({})).await;
     assert_eq!(all.len(), 1);
     let one = &all[0];
-    assert_eq!(one["summary"], "Revoked: Cedar may use Mail, and 7 more");
+    assert_eq!(one["summary"], "Revoked · Cedar may use Mail · and 7 more");
     assert_eq!(one["was"], "allow");
     assert_eq!(one["about"], json!(["agent-cedar", "agent-birch"]));
     assert!(one.get("subject").is_none());
@@ -181,7 +181,7 @@ async fn permissions_that_only_read_alike_are_counted_apart() {
     ]);
     send(&f, &module(), params).await;
     let one = &entries(&f, json!({})).await[0];
-    assert_eq!(one["summary"], "Revoked: Can use Mail, and 2 more");
+    assert_eq!(one["summary"], "Revoked · Can use Mail. · and 2 more");
     let labels: Vec<_> = one["details"].as_array().unwrap()[1..4]
         .iter()
         .map(|line| line["label"].as_str().unwrap())
@@ -194,20 +194,25 @@ async fn report_removed_keeps_the_count_when_details_are_shortened() {
     let f = Fixture::open(None).await;
     let mut params = report();
     params["rows"] = json!((0..64)
-        .map(|i| row(
-            "permission",
-            "agent-cedar",
-            &format!("{i}: {}", "\"".repeat(400))
-        ))
+        .map(|i| {
+            let mut row = row(
+                "permission",
+                "agent-cedar",
+                &format!("{i}: {}", "\"".repeat(400)),
+            );
+            row["words"] = json!({"scope_label":{"code":"example", "values":{"count":i}}});
+            row
+        })
         .collect::<Vec<_>>());
     params["more"] = json!(6);
     send(&f, &module(), params).await;
     let entry = &entries(&f, json!({})).await[0];
     assert_eq!(entry["shortened"], true);
+    assert!(entry.get("words").is_none());
     assert!(entry["summary"]
         .as_str()
         .unwrap()
-        .ends_with(", and 69 more"));
+        .ends_with(" · and 69 more"));
     assert_eq!(entry["subject"]["agentId"], "agent-cedar");
     let details = entry["details"].as_array().unwrap();
     let shown = details
@@ -221,6 +226,88 @@ async fn report_removed_keeps_the_count_when_details_are_shortened() {
     );
     assert_eq!(details[details.len() - 2]["label"], "Kept by");
     assert_eq!(details[details.len() - 1]["label"], "Revoked on");
+}
+
+#[tokio::test]
+async fn unusable_removal_words_never_refuse_a_report_or_translate_part_of_it() {
+    let f = Fixture::open(None).await;
+    for (i, words) in [
+        json!(["not a row"]),
+        json!({"scope_label":{"code":1}}),
+        json!({"scope_label":{"code":"bad","values":{"text":"look\u{202e}away"}}}),
+        // Each value is allowed, all of them together are too large.
+        json!({"scope_label":{"code":"large","values":{
+            "a":"x".repeat(180),"b":"x".repeat(180),"c":"x".repeat(180),
+            "d":"x".repeat(180),"e":"x".repeat(180),"f":"x".repeat(180)}}}),
+        json!({"scope_label":{"written":"Different English"}}),
+        // Fits by itself, but the row also has a subject label.
+        json!({"scope_label":{"code":"notes"}}),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut params = report();
+        params["id"] = json!(format!("press-{i}"));
+        params["rows"][0]["words"] = json!({"scope_label":{"code":"mail"}});
+        let mut bad = row("bad", "agent-cedar", "Use notes");
+        if words["scope_label"]["code"] == "notes" {
+            bad["subject_label"] = json!("Notes");
+        }
+        bad["words"] = words;
+        params["rows"].as_array_mut().unwrap().push(bad);
+        send(&f, &module(), params).await;
+    }
+    let all = entries(&f, json!({})).await;
+    assert_eq!(all.len(), 6);
+    for entry in all {
+        assert_eq!(
+            entry["summary"],
+            "Revoked · Cedar may use Mail · and 1 more"
+        );
+        assert_eq!(entry["details"][2]["value"], "Use notes");
+        assert!(entry.get("words").is_none());
+    }
+}
+
+#[tokio::test]
+async fn only_approvals_subject_labels_get_words_after_removal() {
+    let f = Fixture::open(None).await;
+    for (i, holder, label, wanted) in [
+        (
+            0,
+            json!({"kind":"operator"}),
+            "You",
+            json!({"module":"cingulate","code":"you"}),
+        ),
+        (
+            1,
+            json!({"kind":"project","project_root":"/orchard/garden"}),
+            "Everyone in garden",
+            json!({"module":"cingulate","code":"everyone_in","values":{"project":"garden"}}),
+        ),
+        (
+            2,
+            json!({"kind":"operator","label":"You"}),
+            "You",
+            Value::Null,
+        ),
+        (
+            3,
+            json!({"kind":"project","project_root":"/orchard/garden","label":"Everyone in garden"}),
+            "Everyone in garden",
+            Value::Null,
+        ),
+    ] {
+        let mut params = report();
+        params["id"] = json!(format!("press-{i}"));
+        params["rows"][0]["holder"] = holder;
+        params["rows"][0]["words"] = json!({"scope_label":{"code":"mail"}});
+        send(&f, &module(), params).await;
+        let all = entries(&f, json!({})).await;
+        assert_eq!(all[0]["subject"]["label"], label);
+        assert!(all[0]["words"].is_object());
+        assert_eq!(all[0]["words"]["subject"]["label"], wanted);
+    }
 }
 
 #[tokio::test]
@@ -249,7 +336,7 @@ async fn report_removed_shows_device_and_verification_but_not_surface_or_unknown
     assert!(entry["answeredBy"].get("surface").is_none());
     assert_eq!(
         entry["summary"],
-        "Removed a \"Don't allow\": Cedar may use Mail"
+        "Removed a \"Don't allow\" · Cedar may use Mail"
     );
     assert_eq!(
         entry["details"],
@@ -345,6 +432,11 @@ async fn recorded_removal_reports_read_well_in_the_history() {
         .rev()
         .map(|entry| {
             assert_eq!(entry["answeredBy"], json!({"kind":"person"}));
+            // The facts of 64 rows don't fit beside their English, which stays whole.
+            let summary = entry["summary"].as_str().unwrap();
+            let many = summary.ends_with("and 65 more");
+            assert_eq!(entry.get("words").is_none(), many, "{summary}");
+            assert!(entry.get("shortened").is_none(), "{summary}");
             let details = entry["details"].as_array().unwrap();
             let with = details
                 .iter()
@@ -362,25 +454,78 @@ async fn recorded_removal_reports_read_well_in_the_history() {
     assert_eq!(
         read,
         [
-            ("Revoked: Can use Notes.", off, "This computer"),
-            ("Revoked: Can use Notes.", off, "All computers"),
-            ("Revoked: Can use Docs, and 1 more", server, "This computer"),
+            ("Revoked · Can use Notes.", off, "This computer"),
+            ("Revoked · Can use Notes.", off, "All computers"),
+            ("Revoked · Can use Docs. · and 1 more", server, "This computer"),
             (
-                "Revoked: Cedar may use “Write note” in Files without asking",
+                "Revoked · Cedar may use “Write note” in Files without asking",
                 "Accepting a change to the tool server",
                 "This computer"
             ),
-            ("Revoked: Can use Notes.", terminal, "This computer"),
+            ("Revoked · Can use Notes.", terminal, "This computer"),
             (
-                "Revoked: Cedar may use all tools in Notebook without asking",
+                "Revoked · Cedar may use all tools in Notebook without asking",
                 terminal,
                 "This computer"
             ),
             (
-                "Removed a \"Don't allow\": Cedar may not use any tool in Sites for site01.example.com, and 65 more",
+                "Removed a \"Don't allow\" · Cedar may not use any tool in Sites for site01.example.com · and 65 more",
                 server,
                 "This computer"
             ),
         ]
     );
+}
+
+/// Every sentence that two services have for a permission keeps its words in the history,
+/// if the row had them. An entry whose title had to be cut stays in English.
+#[tokio::test]
+async fn the_history_has_the_words_of_every_recorded_row() {
+    let f = Fixture::open(None).await;
+    f.clock.set(1_798_355_420_000);
+    let read = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+    let plugins = read(include_str!(
+        "../fixtures/service-permission-words-v1/list.json"
+    ));
+    let chats = read(include_str!(
+        "../fixtures/service-chat-permission-words-v1/list.json"
+    ));
+    let (mut translated, mut in_english) = (0, 0);
+    for (from, rows) in [
+        ("plexus", &plugins["result"]["grants"]),
+        ("prefrontal", &chats["grants"]),
+    ] {
+        for (i, row) in rows.as_array().unwrap().iter().enumerate() {
+            let report = json!({"id":format!("press-{i}"),"removed_at_ms":1_798_355_410_000_i64,
+                "scope":"this_computer","pressed":"command_line","rows":[row]});
+            send(&f, &stamp(&format!("reserved:{from}")), report).await;
+            let entry = entries(&f, json!({})).await.remove(0);
+            let details = entry["details"].as_array().unwrap();
+            let at = details
+                .iter()
+                .position(|line| line["value"] == row["scope_label"])
+                .unwrap_or_else(|| panic!("{row}\n{entry}"));
+            let cut = entry["summary"].as_str().unwrap().ends_with('…');
+            let has_words = row["words"].is_object() && !cut;
+            assert_eq!(entry["words"].is_object(), has_words, "{row}\n{entry}");
+            in_english += usize::from(cut);
+            if has_words {
+                let mut filed = row["words"]["scope_label"].clone();
+                attribute(&mut filed, from);
+                assert_eq!(entry["words"]["details"][at]["value"], filed);
+                translated += 1;
+            }
+        }
+    }
+    assert_eq!((translated, in_english), (104, 6));
+}
+
+/// A service's phrase names its service only outside of its own replies.
+fn attribute(words: &mut Value, module: &str) {
+    if words["code"].is_string() && words.get("module").is_none() {
+        words["module"] = json!(module);
+    }
+    if let Some(parts) = words.get_mut("of").and_then(Value::as_array_mut) {
+        parts.iter_mut().for_each(|part| attribute(part, module));
+    }
 }

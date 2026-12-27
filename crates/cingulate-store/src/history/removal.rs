@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 
 use super::{
     insert, known, line,
-    phrase::{thing, Phrase, Summary},
+    phrase::{thing, Phrase},
     sentence, summary, write, AnsweredBy, Choice, Entry, EntrySubject, Pair, Row,
 };
 use crate::{ConsentStore, Result};
@@ -33,7 +33,8 @@ impl HistoryPerson<'_> {
 /// A standing permission that a person removed.
 #[derive(Debug, Clone, Copy)]
 pub struct RemovedPermission<'a> {
-    pub summary: &'a str,
+    /// What could not be identified in the module's listing, if anything.
+    pub exception: Option<&'a str>,
     /// The permission as the module listed it, if it could be read.
     pub row: Option<&'a Value>,
     /// The name of the module that kept it.
@@ -117,10 +118,6 @@ impl ConsentStore {
         let mut bare = Entry {
             v: 1,
             kind: "permission_removed".into(),
-            summary: Summary::new(
-                summary::short(removed.summary),
-                words.summary(removed.row, None),
-            ),
             choice: Choice {
                 id: choice.into(),
                 label: Some(words.done.into()),
@@ -134,18 +131,34 @@ impl ConsentStore {
             answered_by: by.answered_by(),
             ..Entry::default()
         };
-        let text = |member: &str| removed.row?.get(member)?.as_str().map(str::trim);
-        let single = [
-            ("About", "about", text("subject_label"), None),
-            ("Permission", "permission", text("scope_label"), None),
-        ];
+        let single = |details: &mut Vec<Pair>| {
+            let row = removed.row?;
+            let mut first = None;
+            for (label, code, member) in [
+                ("About", "about", "subject_label"),
+                ("Permission", "permission", "scope_label"),
+            ] {
+                if let Some(text) = row_text(row, member) {
+                    first = Some(details.len());
+                    details.push(filed_line(
+                        row,
+                        removed.module_id,
+                        label,
+                        code,
+                        member,
+                        text,
+                    ));
+                }
+            }
+            first
+        };
         let kept_and_place = [
             (
                 "Kept by",
                 "kept_by",
                 Some(removed.module),
                 Some(Phrase::with(
-                    "module",
+                    "module_name",
                     json!({"module": thing(removed.module_id, Some(removed.module))}),
                 )),
             ),
@@ -158,13 +171,12 @@ impl ConsentStore {
         ];
         let mut about = Vec::new();
         let mut details = Vec::new();
-        let (subject, removal_rows) = if let Some(report) = &report {
+        let (subject, removal_rows, first_line, more) = if let Some(report) = &report {
             details.extend(pressed_line(report.pressed, &words));
             let first = report.rows.first().and_then(|row| reported_holder(row));
             let rest = report.rows.len().saturating_sub(1) as u64 + report.more;
             if rest == 0 {
-                details.extend(single.into_iter().filter_map(detail));
-                (first, None)
+                (first, None, single(&mut details), 0)
             } else {
                 let subject = first.filter(|first| {
                     first.agent_id.is_some()
@@ -184,16 +196,13 @@ impl ConsentStore {
                     }
                 }
                 let start = details.len();
-                details.extend(report.rows.iter().map(|row| permission_line(row)));
-                details.extend(more_line(report.more));
-                // The count follows the text of the first one, so a full stop at its end goes.
-                bare.summary = Summary::new(
-                    summary::short_with_suffix(
-                        without_stop(removed.summary),
-                        &format!(", and {rest} more"),
-                    ),
-                    words.summary(removed.row, Some(rest)),
+                details.extend(
+                    report
+                        .rows
+                        .iter()
+                        .map(|row| permission_line(row, removed.module_id)),
                 );
+                details.extend(more_line(report.more));
                 (
                     subject,
                     Some(Rows {
@@ -201,12 +210,36 @@ impl ConsentStore {
                         len: report.rows.len(),
                         more: report.more,
                     }),
+                    Some(start),
+                    rest,
                 )
             }
         } else {
-            details.extend(single.into_iter().filter_map(detail));
-            (removed.row.and_then(holder), None)
+            (removed.row.and_then(holder), None, single(&mut details), 0)
         };
+        let text = removed
+            .exception
+            .map(str::to_owned)
+            .or_else(|| Some(details.get(first_line?)?.value.clone()))
+            .unwrap_or_else(|| format!("a permission in {}", removed.module));
+        let title = words.title;
+        let text = format!("{title} · {text}");
+        bare.summary.text = if more == 0 {
+            summary::short(&text)
+        } else {
+            summary::short_with_suffix(&text, &format!(" · and {more} more"))
+        };
+        if removed.exception.is_none() {
+            // The first row can appear twice on the page, but its words are
+            // stored only with its detail. The summary points to that detail.
+            bare.summary.phrase = Some(Phrase::with(
+                words.summary,
+                json!({
+                    "detail": first_line, "more": more,
+                    "filed": removed.row.and_then(|row| filed_words(row, removed.module_id)).is_some(),
+                }),
+            ));
+        }
         details.extend(kept_and_place.into_iter().filter_map(detail));
         let full = Entry {
             subject,
@@ -258,6 +291,7 @@ fn detail(
 /// A permission is revoked. A "Don't allow" is a rule of the person's own, and removed.
 struct Words {
     done: &'static str,
+    title: &'static str,
     summary: &'static str,
     on: (&'static str, &'static str),
     with: (&'static str, &'static str),
@@ -268,40 +302,73 @@ impl Words {
         if row.is_some_and(|row| row["effect"] == "deny") {
             Self {
                 done: "Removed",
-                summary: "denial_removed",
+                title: "Removed a \"Don't allow\"",
+                summary: "history_denial_removed",
                 on: ("Removed on", "removed_on"),
                 with: ("Removed with", "removed_with"),
             }
         } else {
             Self {
                 done: "Revoked",
-                summary: "permission_revoked",
+                title: "Revoked",
+                summary: "history_revoked",
                 on: ("Revoked on", "revoked_on"),
                 with: ("Revoked with", "revoked_with"),
             }
         }
     }
-
-    /// `more`: how many ended together with this one.
-    fn summary(&self, row: Option<&Value>, more: Option<u64>) -> Phrase {
-        let label = row.and_then(|row| row["scope_label"].as_str());
-        let mut values = json!({});
-        if let Some(label) = label.map(str::trim).filter(|label| !label.is_empty()) {
-            values["label"] = json!(label);
-        }
-        if let Some(more) = more {
-            values["label"] = json!(without_stop(label.unwrap_or_default()));
-            values["more"] = json!(more);
-        }
-        match values.as_object().is_some_and(|values| values.is_empty()) {
-            true => Phrase::new(self.summary),
-            false => Phrase::with(self.summary, values),
-        }
-    }
 }
 
-fn without_stop(text: &str) -> &str {
-    text.trim().trim_end_matches('.')
+fn row_text<'a>(row: &'a Value, member: &str) -> Option<&'a str> {
+    row[member]
+        .as_str()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+}
+
+fn filed_words(row: &Value, module: &str) -> Option<serde_json::Map<String, Value>> {
+    let words = row.get("words")?;
+    let fields = words.as_object()?;
+    let texts = [
+        "subject_label",
+        "scope_label",
+        "removal_note",
+        "line",
+        "problem",
+    ];
+    (serde_json::to_vec(words).ok()?.len() <= 1024
+        && texts
+            .into_iter()
+            .all(|member| row.get(member).is_some() == fields.contains_key(member))
+        && fields.keys().all(|member| texts.contains(&member.as_str())))
+    .then_some(())?;
+    fields
+        .iter()
+        .map(|(member, word)| {
+            let english = if member == "problem" {
+                &row[member]["text"]
+            } else {
+                &row[member]
+            };
+            let mut word = word.clone();
+            super::words::attribute(&mut word, Some(module));
+            let checked = super::words::ended::filed_text(&word, english.as_str()?.trim())?;
+            Some((member.clone(), checked))
+        })
+        .collect()
+}
+
+fn filed_line(
+    row: &Value,
+    module: &str,
+    label: &'static str,
+    code: &'static str,
+    member: &str,
+    text: &str,
+) -> Pair {
+    let mut pair = Pair::labeled(label, code, sentence(text));
+    pair.phrases.filed = filed_words(row, module).and_then(|mut words| words.remove(member));
+    pair
 }
 
 fn pressed_line(pressed: &str, words: &Words) -> Option<Pair> {
@@ -320,14 +387,14 @@ fn pressed_line(pressed: &str, words: &Words) -> Option<Pair> {
     Some(Pair::labeled(words.with.0, words.with.1, text).with_value(Phrase::new(code)))
 }
 
-fn permission_line(row: &Value) -> Pair {
-    let text = row["scope_label"].as_str().unwrap_or_default().trim();
+fn permission_line(row: &Value, module: &str) -> Pair {
+    let text = row_text(row, "scope_label").unwrap_or_default();
     let (label, code) = if row["effect"] == "deny" {
         ("Don't allow", "do_not_allow_rule")
     } else {
         ("Permission", "permission")
     };
-    Pair::labeled(label, code, sentence(text))
+    filed_line(row, module, label, code, "scope_label", text)
 }
 
 fn more_line(count: u64) -> Option<Pair> {
@@ -383,8 +450,19 @@ fn holder(row: &Value) -> Option<EntrySubject> {
     } else {
         label
     }
-    .or_else(|| agent_id.clone())
-    .or_else(|| match kind {
+    .or_else(|| agent_id.clone());
+    let label_phrase = if label.is_none() {
+        match kind {
+            "project" => project
+                .as_ref()
+                .map(|name| Phrase::with("everyone_in", json!({"project":name}))),
+            "operator" => Some(Phrase::new("you")),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    let label = label.or_else(|| match kind {
         "project" => project.as_ref().map(|name| format!("Everyone in {name}")),
         "operator" => Some("You".into()),
         "module" => text(&holder["module_id"]),
@@ -396,6 +474,7 @@ fn holder(row: &Value) -> Option<EntrySubject> {
         head_agent_id: agent_id.clone(),
         agent_id,
         label,
+        label_phrase,
         via_worker: kind == "worker",
         project: project.filter(|_| kind == "project"),
         ..EntrySubject::default()

@@ -143,6 +143,7 @@ pub(super) fn project(rows: &mut Vec<Value>, signs: bool) {
             // look as if it counted then.
             if denial.is_some_and(|id| id.is_string()) && !fields.contains_key("problem") {
                 fields.insert("problem".into(), stopped());
+                crate::permissions::row_words::written(fields, "problem", "stopped_by_a_denial");
             }
         }
     }

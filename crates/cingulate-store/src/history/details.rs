@@ -383,6 +383,7 @@ fn vault_access(access: &VaultAccess, details: &mut Vec<Pair>) {
             Line {
                 l: None,
                 p: vec![phrase],
+                ..Line::default()
             },
         ));
     }
@@ -496,6 +497,7 @@ fn secret(statement: &Statement, list: &mut Vec<Pair>) {
         Line {
             l: None,
             p: phrases,
+            ..Line::default()
         },
     ));
 }
@@ -705,6 +707,7 @@ fn permission(signed: &GrantRow, row: &CardRow, coverage: Option<Coverage>) -> P
         Line {
             l: Some(holder),
             p: phrases,
+            ..Line::default()
         },
     )
 }

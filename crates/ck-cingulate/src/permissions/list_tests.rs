@@ -541,6 +541,61 @@ async fn last_read_version_changes_for_rows_but_not_for_read_time() {
     );
 }
 
+#[tokio::test]
+async fn list_size_omits_only_row_words_before_versioning() {
+    let (_dir, fixture) = Fixture::durable().await;
+    let mut rows = json!([
+        {"id":"a","scope_label":"Read notes","words":{"scope_label":{"code":"read_notes"}},"future":{"words":"keep"},"padding":""},
+        {"id":"b","subject_label":"Notes","words":{"subject_label":"as_written"}},
+    ]);
+    fixture.rows(rows.clone());
+    let small = fixture.list(json!({})).await;
+    let padding = 3 * 1024 * 1024 - serde_json::to_vec(&small).unwrap().len();
+    rows[0]["padding"] = json!("x".repeat(padding));
+    fixture.rows(rows.clone());
+    let at_limit = fixture.list(json!({})).await;
+    assert_eq!(
+        serde_json::to_vec(&at_limit).unwrap().len(),
+        3 * 1024 * 1024
+    );
+    assert_eq!(
+        at_limit["modules"][0]["grants"][0]["words"],
+        rows[0]["words"]
+    );
+    rows[0]["padding"] = json!("x".repeat(padding + 1));
+    fixture.rows(rows);
+    let above = fixture.list(json!({})).await;
+    let expected_hash = |reply: &Value| {
+        let mut modules = reply["modules"].clone();
+        if let Some(last) = modules[0]
+            .get_mut("last_read")
+            .and_then(Value::as_object_mut)
+        {
+            last.remove("read_at_ms");
+        }
+        format!("{:x}", Sha256::digest(serde_jcs::to_vec(&modules).unwrap()))
+    };
+    let expect_no_words = |rows: &Value| {
+        let rows = rows.as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["future"]["words"], "keep");
+        assert!(rows.iter().all(|row| row.get("words").is_none()));
+    };
+    expect_no_words(&above["modules"][0]["grants"]);
+    assert_eq!(above["version"], expected_hash(&above));
+    let unchanged = fixture
+        .list(json!({"since_version":above["version"]}))
+        .await;
+    assert_eq!(
+        unchanged,
+        json!({"version":above["version"],"unchanged":true})
+    );
+    fixture.ready(false);
+    let stopped = fixture.list(last_read_params()).await;
+    expect_no_words(&remembered(&stopped)["grants"]);
+    assert_eq!(stopped["version"], expected_hash(&stopped));
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_list_already_in_flight_cannot_bring_back_a_removed_permission() {
     let (_dir, fixture) = Fixture::durable().await;

@@ -384,6 +384,7 @@ struct Refused {
     computers: DenyComputers,
     addresses: Vec<&'static str>,
     holder: DenyHolder,
+    actions: Option<Vec<cingulate_grant::DenyAction>>,
     /// Refuse this secret in the place of the addresses.
     secret: Option<&'static str>,
     issued_at_ms: i64,
@@ -397,6 +398,7 @@ impl Refused {
             computers: DenyComputers::Fleet,
             addresses: vec!["press@example.com"],
             holder: DenyHolder::EveryAgent,
+            actions: None,
             secret: None,
             issued_at_ms: NOW - 1_000,
         }
@@ -432,7 +434,7 @@ impl Refused {
                                 .unwrap(),
                             key,
                         }),
-                        actions: None,
+                        actions: self.actions.clone(),
                     }
                 })
                 .chain(secret.clone())
@@ -928,6 +930,61 @@ async fn an_unreadable_shared_denial_stays_as_a_denial_without_its_record() {
     let rows = rows_of(&page.page(&[sign::FEATURE]).await);
     assert_eq!(rows[0]["effect"], "deny");
     assert!(rows[0].get("fleet").is_none());
+}
+
+#[tokio::test]
+async fn signed_lines_replace_provider_line_words_or_leave_the_whole_row_in_english() {
+    let page = Page::new();
+    for id in 1..=4 {
+        let mut deny = Refused::new(id);
+        if id == 3 {
+            deny.actions = Some(vec![
+                cingulate_grant::DenyAction {
+                    id: "read".into(),
+                    label: "Read notes".into(),
+                },
+                cingulate_grant::DenyAction {
+                    id: "send".into(),
+                    label: "Send notes".into(),
+                },
+            ]);
+        }
+        let mut row = deny.row();
+        row["line"] = json!("The provider's unverified sentence");
+        if id != 2 {
+            row["words"] =
+                json!({"scope_label":{"code":"never_send"},"line":{"code":"provider_line"}});
+        }
+        page.list("plexus", row.clone());
+        if id != 4 {
+            page.named_denial(&row, &deny);
+        }
+    }
+    let rows = rows_of(&page.page(&[sign::FEATURE]).await);
+    assert_eq!(
+        rows[0]["line"],
+        "No Fonso may email press@example.com with Gmail."
+    );
+    assert_eq!(
+        rows[0]["words"],
+        json!({
+            "scope_label":{"code":"never_send"},
+            "line":{"module":"cingulate-grant","code":"may_not_email","values":{
+                "holder":"every_fonso","subject":"Gmail","to":"address","address":"press@example.com"}}
+        })
+    );
+    assert_eq!(rows[1]["line"], rows[0]["line"]);
+    assert!(rows[1].get("words").is_none());
+    assert!(rows[2]["line"]
+        .as_str()
+        .unwrap()
+        .contains("read notes or send notes"));
+    assert!(rows[2].get("words").is_none());
+    assert!(rows[3].get("line").is_none());
+    assert_eq!(
+        rows[3]["words"],
+        json!({"scope_label":{"code":"never_send"}})
+    );
 }
 
 /// A list for one agent leaves out the denial for every agent, and a module can leave
@@ -1754,7 +1811,7 @@ async fn a_name_from_the_denials_own_record_comes_before_the_callers() {
     let result = page.call("consent.history", json!({})).await.unwrap();
     assert_eq!(
         result["entries"][0]["summary"],
-        "Took back: \"No Fonso may email press@example.com with Gmail.\""
+        "Took back a \"Don't allow\" on all computers · Every Fonso · Gmail"
     );
 }
 
@@ -1811,7 +1868,13 @@ async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
         stored["details"][0],
         json!({"label":"No longer counts","value":sentence})
     );
-    assert_eq!(stored["summary"], format!("Took back: \"{sentence}\""));
+    assert_eq!(
+        stored["summary"],
+        "Took back a \"Don't allow\" on all computers · {agent:agent-cedar} · Gmail"
+    );
+    assert!(stored["said"]["details"][0]["filed"]["values"]["fonso"]
+        .get("name")
+        .is_none());
 
     *names.0.lock().unwrap() = "Juniper";
     let result = page
@@ -1821,6 +1884,14 @@ async fn a_lift_stores_the_agent_placeholder_and_reads_todays_name() {
     let entries = result["entries"].as_array().unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0]["about"], json!(["agent-cedar"]));
+    assert_eq!(
+        entries[0]["summary"],
+        "Took back a \"Don't allow\" on all computers · Juniper · Gmail"
+    );
+    assert_eq!(
+        entries[0]["words"]["details"][0]["value"]["values"]["fonso"],
+        json!({"id":"agent-cedar","name":"Juniper"})
+    );
     assert_eq!(
         entries[0]["details"][0]["value"],
         "Juniper may not email press@example.com with Gmail."
@@ -1955,6 +2026,29 @@ async fn the_words_of_a_row_reach_every_app() {
             for member in ["words", "subject_label", "scope_label", "problem"] {
                 assert_eq!(shown.get(member), row.get(member), "{shown}");
             }
+        }
+    }
+}
+
+/// The same for Agent Coordination, whose texts can be several sentences in a row.
+#[tokio::test]
+async fn words_of_several_sentences_reach_the_apps() {
+    let list: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/service-chat-permission-words-v1/list.json"
+    ))
+    .unwrap();
+    for row in list["grants"].as_array().unwrap() {
+        let page = Page::new();
+        page.list("prefrontal", row.clone());
+        let shown = rows_of(&page.page(&[]).await);
+        for member in [
+            "words",
+            "subject_label",
+            "scope_label",
+            "removal_note",
+            "problem",
+        ] {
+            assert_eq!(shown[0].get(member), row.get(member), "{shown:?}");
         }
     }
 }

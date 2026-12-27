@@ -1,0 +1,296 @@
+{
+  "live": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "grants": [
+            {
+              "future": {
+                "words": "not a row member"
+              },
+              "granted_at_ms": 1767000000000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "c",
+              "module": "grove-tools",
+              "scope": "tool",
+              "scope_label": "Check the grove",
+              "subject_label": "Grove settings",
+              "words": {
+                "scope_label": {
+                  "code": "check_grove"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "module": "grove-tools",
+          "status": "ok"
+        },
+        {
+          "grants": [
+            {
+              "granted_at_ms": 1767000000000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "b",
+              "module": "meadow-tools",
+              "problem": {
+                "reason": "stopped",
+                "text": "Has no effect now: a \"Don't allow\" stops it."
+              },
+              "scope": "tool",
+              "scope_label": "Water the meadow",
+              "subject_label": "Meadow plan",
+              "words": {
+                "problem": {
+                  "code": "stopped_by_a_denial",
+                  "module": "cingulate"
+                },
+                "scope_label": {
+                  "code": "water",
+                  "module": "meadow-tools"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "module": "meadow-tools",
+          "status": "ok"
+        },
+        {
+          "grants": [
+            {
+              "granted_at_ms": 1767000000000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "a",
+              "module": "orchard-tools",
+              "removal_note": "This may also count on your other computers. This version of CortexKit can only revoke it on this computer.",
+              "scope": "tool",
+              "scope_label": "Read the notes",
+              "subject_label": "Orchard notes",
+              "words": {
+                "removal_note": {
+                  "code": "revoke_only_here",
+                  "module": "cingulate"
+                },
+                "scope_label": {
+                  "code": "read_notes"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "module": "orchard-tools",
+          "status": "ok"
+        }
+      ],
+      "version": "55d79a4f468c821fb4e85dc20b372770662c2e0257627b2165caddce61bdc14c"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "one_stopped": {
+    "daemon_answer": null,
+    "method": "permissions.list_all",
+    "operator_confirm": null,
+    "reply": {
+      "modules": [
+        {
+          "last_read": {
+            "grants": [
+              {
+                "future": {
+                  "words": "not a row member"
+                },
+                "granted_at_ms": 1767000000000,
+                "holder": {
+                  "agent_id": "agent-cedar",
+                  "kind": "agent"
+                },
+                "id": "c",
+                "module": "grove-tools",
+                "scope": "tool",
+                "scope_label": "Check the grove",
+                "subject_label": "Grove settings",
+                "words": {
+                  "scope_label": {
+                    "code": "check_grove"
+                  },
+                  "subject_label": "as_written"
+                }
+              }
+            ],
+            "read_at_ms": 1060000
+          },
+          "module": "grove-tools",
+          "status": "unreachable"
+        },
+        {
+          "grants": [
+            {
+              "granted_at_ms": 1767000000000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "b",
+              "module": "meadow-tools",
+              "problem": {
+                "reason": "stopped",
+                "text": "Has no effect now: a \"Don't allow\" stops it."
+              },
+              "scope": "tool",
+              "scope_label": "Water the meadow",
+              "subject_label": "Meadow plan",
+              "words": {
+                "problem": {
+                  "code": "stopped_by_a_denial",
+                  "module": "cingulate"
+                },
+                "scope_label": {
+                  "code": "water",
+                  "module": "meadow-tools"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "module": "meadow-tools",
+          "status": "ok"
+        },
+        {
+          "grants": [
+            {
+              "granted_at_ms": 1767000000000,
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "a",
+              "module": "orchard-tools",
+              "removal_note": "This may also count on your other computers. This version of CortexKit can only revoke it on this computer.",
+              "scope": "tool",
+              "scope_label": "Read the notes",
+              "subject_label": "Orchard notes",
+              "words": {
+                "removal_note": {
+                  "code": "revoke_only_here",
+                  "module": "cingulate"
+                },
+                "scope_label": {
+                  "code": "read_notes"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "module": "orchard-tools",
+          "status": "ok"
+        }
+      ],
+      "version": "591aa97bcd269bacb4f0f2b8509ac5a576a4c5918bcfb5f3a095d66c56cc2a9d"
+    },
+    "request": {
+      "clientFeatures": [
+        "last-read-permissions"
+      ]
+    },
+    "route": {
+      "harness": "fed-phone:0123456789abcdef0123456789abcdef",
+      "operator_app": null,
+      "operator_surface": true,
+      "principal": "reserved:callosum",
+      "production_peer_build": true
+    }
+  },
+  "provider_rows": {
+    "grove-tools": [
+      {
+        "future": {
+          "words": "not a row member"
+        },
+        "granted_at_ms": 1767000000000,
+        "holder": {
+          "agent_id": "agent-cedar",
+          "kind": "agent"
+        },
+        "id": "c",
+        "line": "A module's sentence",
+        "scope": "tool",
+        "scope_label": "Check the grove",
+        "subject_label": "Grove settings",
+        "words": {
+          "scope_label": {
+            "code": "check_grove"
+          },
+          "subject_label": "as_written"
+        }
+      }
+    ],
+    "meadow-tools": [
+      {
+        "granted_at_ms": 1767000000000,
+        "holder": {
+          "agent_id": "agent-cedar",
+          "kind": "agent"
+        },
+        "id": "b",
+        "scope": "tool",
+        "scope_label": "Water the meadow",
+        "stopped_by": "not-listed",
+        "subject_label": "Meadow plan",
+        "words": {
+          "scope_label": {
+            "code": "water",
+            "module": "meadow-tools"
+          },
+          "subject_label": "as_written"
+        }
+      }
+    ],
+    "orchard-tools": [
+      {
+        "fleet": {
+          "future_format": true
+        },
+        "granted_at_ms": 1767000000000,
+        "holder": {
+          "agent_id": "agent-cedar",
+          "kind": "agent"
+        },
+        "id": "a",
+        "scope": "tool",
+        "scope_label": "Read the notes",
+        "subject_label": "Orchard notes",
+        "words": {
+          "scope_label": {
+            "code": "read_notes"
+          },
+          "subject_label": "as_written"
+        }
+      }
+    ]
+  },
+  "tag": "permissions-last-read-v1"
+}

@@ -94,7 +94,7 @@ async fn a_removed_permission_has_one_entry() {
     assert_eq!(
         all[1],
         json!({"answeredAtMs":permissions::NOW_MS,"kind":"permission_removed",
-            "summary":"Revoked: Send email from this account",
+            "summary":"Revoked · Send email from this account",
             "subject":{"agentId":"agent-cedar","headAgentId":"agent-cedar","label":"agent-cedar"},
             "details":details("Send email from this account", "Revoked"),
             "choice":choice("Revoked"),"was":"allow",
@@ -104,7 +104,7 @@ async fn a_removed_permission_has_one_entry() {
     assert_eq!(
         all[0],
         json!({"answeredAtMs":permissions::NOW_MS + 1,"kind":"permission_removed",
-            "summary":"Removed a \"Don't allow\": Sending email to example.test",
+            "summary":"Removed a \"Don't allow\" · Sending email to example.test",
             "subject":{"label":"Laptop · Marble"},
             "details":details("Sending email to example.test", "Removed"),
             "choice":choice("Removed"),"was":"deny",
@@ -175,13 +175,37 @@ async fn a_removal_of_several_permissions_looks_up_the_device_name_once() {
 
 #[tokio::test]
 async fn every_target_of_one_removal_has_its_entry() {
-    let mut provider = mail_module(json!([shared("a"), mail("b")]));
+    let mut rows = json!([shared("a"), mail("b")]);
+    for row in rows.as_array_mut().unwrap() {
+        row["words"] = json!({"subject_label":"as_written","scope_label":{"code":"mail_send"}});
+    }
+    let mut provider = mail_module(rows);
     provider.capabilities.push("grant-revoke-fleet/v1".into());
     let f = open(provider).await;
     let targets = json!([{"module":"plexus","id":"b"},
         {"module":"plexus","id":"a","grant_id":"a".repeat(32)}]);
     revoke(&f, json!({"scope":"this_computer","targets":targets})).await;
-    assert_eq!(entries(&f).await.len(), 2);
+    let two = entries(&f).await;
+    assert_eq!(two.len(), 2);
+    for entry in two {
+        let filed = json!({"module":"plexus","code":"mail_send"});
+        assert_eq!(entry["words"]["details"][1]["value"], filed);
+        assert_eq!(entry["words"]["summary"]["of"][1], filed);
+        assert!(entry["words"].get("subject").is_none());
+        let raw: String = f
+            .sql()
+            .query_row(
+                "SELECT entry_json FROM answer_history WHERE elicitation_id=?1",
+                [entry["id"].as_str().unwrap()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(raw.matches("mail_send").count(), 1, "{raw}");
+        assert!(serde_json::from_str::<Value>(&raw)
+            .unwrap()
+            .get("words")
+            .is_none());
+    }
 
     // Removing it on all computers asks for more than before. Asked again, it
     // is the same removal.
@@ -581,9 +605,9 @@ async fn asking_again_for_a_removal_that_waits_writes_nothing() {
         let all = entries(&f).await;
         assert_eq!(all.len(), 1, "listed={listed}");
         let summary = if listed {
-            "Revoked: Send email from this account"
+            "Revoked · Send email from this account"
         } else {
-            "Revoked: a permission Approvals couldn't read in Service Connections"
+            "Revoked · a permission Approvals couldn't read in Service Connections"
         };
         assert_eq!(all[0]["summary"], summary);
         assert_eq!(all[0].get("subject").is_some(), listed);

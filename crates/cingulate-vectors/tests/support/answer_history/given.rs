@@ -67,6 +67,7 @@ fn permission(id: u8, agent: &str, kind: SubjectKind, subject: &str) -> String {
 }
 
 fn denial(id: u8, action: &str, subject: &str, named: bool) -> (Value, Value) {
+    let every = id == 4;
     let id = format!("{id:02x}").repeat(16);
     let agent = "agent-cedar";
     let payload = DenyPayload::encode(DenyInput {
@@ -74,8 +75,12 @@ fn denial(id: u8, action: &str, subject: &str, named: bool) -> (Value, Value) {
         issuer: "plexus".into(),
         computers: DenyComputers::Fleet,
         rows: vec![DenyRowInput {
-            holder: DenyHolder::Agent {
-                agent_id: agent.into(),
+            holder: if every {
+                DenyHolder::EveryAgent
+            } else {
+                DenyHolder::Agent {
+                    agent_id: agent.into(),
+                }
             },
             subject: DenySubject {
                 kind: SubjectKind::Connection,
@@ -97,8 +102,13 @@ fn denial(id: u8, action: &str, subject: &str, named: bool) -> (Value, Value) {
         payload_digest: payload.payload_digest(),
         issued_at_ms: (DAY_1 - 1000) as u64,
     });
+    let holder = if every {
+        json!({"kind":"every_agent"})
+    } else {
+        json!({"kind":"agent","agent_id":agent})
+    };
     let row = json!({"id":id,"module":"plexus","effect":"deny",
-        "holder":{"kind":"agent","agent_id":agent},"subject_label":"Mail","scope":"connection",
+        "holder":holder,"subject_label":"Mail","scope":"connection",
         "scope_label":action,"granted_at_ms":DAY_1 - 1000,
         "fleet":{"deny_id":id,"record_digest":record.canonical_digest().unwrap(),
             "row_key":payload.rows()[0].row_key(),"computers":DenyComputers::Fleet}});
@@ -265,7 +275,14 @@ pub(super) async fn case() -> Value {
     assert_eq!(entries[0]["kind"], "denial_lifted");
     assert_eq!(entries[1]["kind"], "permission_given");
     assert_eq!(entries[5]["answeredBy"], json!({"kind":"person"}));
-    assert!(entries[0]["summary"].as_str().unwrap().contains("Cedar"));
+    assert_eq!(
+        entries[0]["summary"],
+        "Took back a \"Don't allow\" on all computers · Every Fonso · Garden Mail"
+    );
+    assert_eq!(
+        entries[2]["summary"],
+        "Took back 2 \"Don't allow\" rules on all computers · Cedar · Gmail"
+    );
     let one_lift = entries
         .iter()
         .find(|entry| entry["answeredAtMs"] == DAY_1 + 3000)
@@ -274,12 +291,15 @@ pub(super) async fn case() -> Value {
     assert_eq!(
         lifted["said"],
         json!({
-            "summary": {"c": "allowed_again", "v": {"count": 1}},
+            "summary": {"c": "history_denials_lifted", "v": {"count": 1, "complete":true,
+                "holder":{"c":"holder_fonso","v":{"fonso":{"id":"agent-cedar"}}},
+                "subject":{"kind":"connection","id":"mail-1","name":"Gmail"}}},
             "details": [{"l": {"c": "no_longer_counts"}, "p": [{"c": "denial", "v": {
                 "holder": {"c": "holder_fonso", "v": {"fonso": {"id": "agent-cedar"}}},
                 "kind": "connection", "subject": {"id": "mail-1", "name": "Gmail"},
                 "what": [{"id": "mail.read", "name": "Read messages"}],
-            }}]}],
+            }}], "filed":{"module":"cingulate-grant","code":"may_not_do","values":{
+                "holder":"fonso","fonso":{"id":"agent-cedar"},"subject":"Gmail","what":"read messages"}}}],
         })
     );
     scene.finish("given")

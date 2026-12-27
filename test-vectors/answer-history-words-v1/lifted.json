@@ -146,7 +146,7 @@
             },
             {
               "id": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
-              "record_digest": "84f37326143f9165106ad2665712d96cb7aca4e1617d528a54a1c580010858a2",
+              "record_digest": "2b8d914dbdef5e7737d682cec763d41ce942e37d43bf7966652b5bc66155132f",
               "state": "queued"
             }
           ]
@@ -157,7 +157,7 @@
         "params": {
           "containers_b64url": [
             "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjpbIjEwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIl0sImRlbGl2ZXJfdW50aWxfbXMiOjE3OTk5MTM2MDAwMDAsImZsZWV0X2lkIjoiMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIiLCJpZCI6IjA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5IiwiaXNzdWVkX2F0X21zIjoxNzk5ODI3MjAwMDAwLCJpc3N1ZXIiOiJwbGV4dXMiLCJraW5kIjoiZmxlZXQtZ3JhbnQvdjEiLCJwYXlsb2FkX2RpZ2VzdCI6IjhhNjY3Njg3ZmRkZDczZDcwMjA1Y2MyMzU5NGFkOWRkMDZjNmUxMjVmZWNkNzM5OGE2YjZhNDkzMTJkOGExM2UifSwic2lnbmVyIjp7ImtleSI6ImRldmljZSIsImZpbmdlcnByaW50IjoiYzhmMTkzZTY3OGU3NjJmOWM0YjI4ZmM5ZTExYTZlNDNkNWNkNzkyZDJlMWUzNzZlNTZiODBhNzZmMjI3NDRhYyJ9LCJzaWduYXR1cmUiOiJNRVVDSVFDVE8xZ1JqNVB6Q1FCc1FkTGtTeTVTeFN2R1pTMHJNcGVJS1BQNDA1WjRiQUlnQWFLU29ZaWZNZEx1bTdlT0k1V01yLU9hWndhTjgybVZITGp3eDdFYmxHVSIsInBheWxvYWQiOiJleUpqYjIxd2RYUmxjbk1pT2xzaU1UQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREFpWFN3aVpHVmphWE5wYjI0aU9pSjFjMlVpTENKbGVIQnBjbVZ6WDJGMFgyMXpJanB1ZFd4c0xDSm5jbUZ1ZEY5cFpDSTZJakE1TURrd09UQTVNRGt3T1RBNU1Ea3dPVEE1TURrd09UQTVNRGt3T1RBNUlpd2lhWE56ZFdWeUlqb2ljR3hsZUhWeklpd2lhMmx1WkNJNkltZHlZVzUwTFhCaGVXeHZZV1F2ZGpFaUxDSnlaWEJzWVdObGN5STZXMTBzSW5KdmQzTWlPbHQ3SW1GamRHbHZibk1pT2x0N0ltUmxabWx1YVhScGIyNWZaR2xuWlhOMElqb2lNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpORE0wTXpRek5ETTBNelF6TkRNME16UXpOQ0lzSW1WbVptVmpkQ0k2SW5KbFlXUWlMQ0pwWkNJNkluSmxZV1FpTENKc1lXSmxiQ0k2SWxKbFlXUWlmVjBzSW1odmJHUmxjaUk2ZXlKaFoyVnVkRjlwWkNJNkltRm5aVzUwTFcxaGNtSnNaU0lzSW10cGJtUWlPaUpoWjJWdWRDSjlMQ0p6ZFdKcVpXTjBJanA3SW1sa0lqb2liV0ZwYkMweElpd2lhMmx1WkNJNkltTnZibTVsWTNScGIyNGlmWDFkZlEifQ",
-            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMSIsImlzc3VlZF9hdF9tcyI6MTc5OTgyNzIwNTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6IjNmYTlhM2NjOTQyYTgzMzEyOTU3NDg1MDFkMWU1YmM3ZGFjZTVhNDIxZjY1M2YzZmYzYzdjYzQ2NjY3ZDBiYTYiLCJkZW55X2lkIjoiMDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FVUNJSFNfOG5oYmNqMnBkRHEwSnUxRUpDdFhpTXdvQ2VUcW1DbUlvZUszZ0VSeEFpRUEyaWZQT2ZLSmlNRUctQzItNzVEcERfeTdCRWR2UGdlZkZacE44Zk80SmFrIn0"
+            "eyJyZWNvcmQiOnsiY29tcHV0ZXJzIjoiZmxlZXQiLCJmbGVldF9pZCI6IjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyMTIxMjEyIiwiaWQiOiJmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMWYxZjFmMSIsImlzc3VlZF9hdF9tcyI6MTc5OTgyNzIwNTAwMCwiaXNzdWVyIjoicGxleHVzIiwia2luZCI6ImZsZWV0LWRlbnktbGlmdC92MSIsImxpZnRzIjpbeyJkZW55X2RpZ2VzdCI6IjRmNDM3ZWEyMGM4MDJjMzE5MDYyMDRlOGIzYWU4OWI5ZTJiOTBiNGJiMTZhMDgzMjY1MDBhYTdhN2QyMWQ0MGMiLCJkZW55X2lkIjoiMDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQwNDA0MDQifV19LCJzaWduZXIiOnsia2V5IjoiZGV2aWNlIiwiZmluZ2VycHJpbnQiOiJjOGYxOTNlNjc4ZTc2MmY5YzRiMjhmYzllMTFhNmU0M2Q1Y2Q3OTJkMmUxZTM3NmU1NmI4MGE3NmYyMjc0NGFjIn0sInNpZ25hdHVyZSI6Ik1FVUNJRlFScS1RWGpOUTBqbjdGX1BMeV9CbjlsQ0lIYk42ODRVLTM3UE9rbFBXUEFpRUE4MWZyMGZPSWVwck45aVZDMXg0MkZVMlU2c095TE8zazdzU2dXa19mLWlnIn0"
           ],
           "subject_names": {
             "mail-1": "Gmail",
@@ -174,9 +174,6 @@
         "result": {
           "entries": [
             {
-              "about": [
-                "agent-cedar"
-              ],
               "answeredAtMs": 1799827205000,
               "answeredBy": {
                 "device": "11111111111111111111111111111111",
@@ -192,12 +189,56 @@
               "details": [
                 {
                   "label": "No longer counts",
-                  "value": "Cedar may not read messages with Garden Mail."
+                  "value": "No Fonso may read messages with Garden Mail."
                 }
               ],
               "id": "lift_1799827205000_7",
               "kind": "denial_lifted",
-              "summary": "Took back: \"Cedar may not read messages with Garden Mail.\""
+              "summary": "Took back a \"Don't allow\" on all computers · Every Fonso · Garden Mail",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed_again",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "no_longer_counts",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "may_not_do",
+                      "module": "cingulate-grant",
+                      "values": {
+                        "holder": "every_fonso",
+                        "subject": "Garden Mail",
+                        "what": "read messages"
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_denials_lifted",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 1
+                      }
+                    },
+                    {
+                      "code": "every_fonso",
+                      "module": "cingulate"
+                    },
+                    {
+                      "written": "Garden Mail"
+                    }
+                  ]
+                }
+              }
             },
             {
               "about": [
@@ -313,7 +354,73 @@
               ],
               "id": "lift_1799827204000_5",
               "kind": "denial_lifted",
-              "summary": "Took back: \"Cedar may not read contacts with Gmail.\" and 1 more"
+              "summary": "Took back 2 \"Don't allow\" rules on all computers · Cedar · Gmail",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed_again",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "no_longer_counts",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "may_not_do",
+                      "module": "cingulate-grant",
+                      "values": {
+                        "fonso": {
+                          "id": "agent-cedar",
+                          "name": "Cedar"
+                        },
+                        "holder": "fonso",
+                        "subject": "Gmail",
+                        "what": "read contacts"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "no_longer_counts",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "may_not_do",
+                      "module": "cingulate-grant",
+                      "values": {
+                        "fonso": {
+                          "id": "agent-cedar",
+                          "name": "Cedar"
+                        },
+                        "holder": "fonso",
+                        "subject": "Gmail",
+                        "what": "read drafts"
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_denials_lifted",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 2
+                      }
+                    },
+                    {
+                      "written": "Cedar"
+                    },
+                    {
+                      "written": "Gmail"
+                    }
+                  ]
+                }
+              }
             },
             {
               "about": [
@@ -339,7 +446,54 @@
               ],
               "id": "lift_1799827203000_4",
               "kind": "denial_lifted",
-              "summary": "Took back: \"Cedar may not read messages with Gmail.\""
+              "summary": "Took back a \"Don't allow\" on all computers · Cedar · Gmail",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_allowed_again",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "no_longer_counts",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "may_not_do",
+                      "module": "cingulate-grant",
+                      "values": {
+                        "fonso": {
+                          "id": "agent-cedar",
+                          "name": "Cedar"
+                        },
+                        "holder": "fonso",
+                        "subject": "Gmail",
+                        "what": "read messages"
+                      }
+                    }
+                  }
+                ],
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_denials_lifted",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 1
+                      }
+                    },
+                    {
+                      "written": "Cedar"
+                    },
+                    {
+                      "written": "Gmail"
+                    }
+                  ]
+                }
+              }
             },
             {
               "about": [

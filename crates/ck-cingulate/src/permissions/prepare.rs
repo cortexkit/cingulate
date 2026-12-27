@@ -13,10 +13,11 @@ use std::{
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_decode::{SignedDeny, SignedGrant};
 use cingulate_grant::{
-    permission_lines, render, render_computers, render_deny, DenyHolder, GrantInput, GrantPayload,
-    Holder, Name, Names, RowInput, SubjectKind,
+    deny_words, permission_lines, render, render_computers, render_deny, DenyHolder, GrantInput,
+    GrantPayload, Holder, Name, Names, RowInput, SubjectKind,
 };
 use cingulate_store::HistoryDenial;
+use cortexkit_causes::Phrase;
 use cortexkit_fleet_records::{Computers, DenyLift, Grant, LiftedDeny, Record, MAX_DIGESTS};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -336,7 +337,7 @@ impl Read {
             && self.held.holds(module, &row.clone().into())
     }
 
-    pub(super) fn denial_lines(&self, names: &Names) -> BTreeMap<String, String> {
+    pub(super) fn denial_lines(&self, names: &Names) -> BTreeMap<String, (String, Option<Phrase>)> {
         let Held::Deny(deny) = &self.held else {
             return BTreeMap::new();
         };
@@ -344,7 +345,8 @@ impl Read {
         render_deny(&deny.payload, &names)
             .rows
             .into_iter()
-            .map(|row| (row.row_key, row.line))
+            .zip(deny_words(&deny.payload, &names))
+            .map(|(row, phrase)| (row.row_key, (row.line, phrase)))
             .collect()
     }
 }

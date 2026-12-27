@@ -603,7 +603,7 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         f.db()
             .record_removed_permission(
                 RemovedPermission {
-                    summary: "Revoked: Change messages",
+                    exception: None,
                     row: Some(&row),
                     module: "Agent Coordination",
                     module_id: "prefrontal",
@@ -620,10 +620,10 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         assert_eq!(
             entry["said"],
             json!({
-                "summary":{"c":"permission_revoked", "v":{"label":"Change messages"}},
+                "summary":{"c":"history_revoked", "v":{"detail":1,"more":0,"filed":false}},
                 "details":[
                     {"l":{"c":"about"}}, {"l":{"c":"permission"}},
-                    {"l":{"c":"kept_by"},"p":[{"c":"module","v":{"module":{"id":"prefrontal","name":"Agent Coordination"}}}]},
+                    {"l":{"c":"kept_by"},"p":[{"c":"module_name","v":{"module":{"id":"prefrontal","name":"Agent Coordination"}}}]},
                     {"l":{"c":"revoked_on"},"p":[{"c":place}]},
                 ],
             })
@@ -650,7 +650,7 @@ fn reported_removals_keep_the_facts_behind_their_new_words() {
         f.db()
             .record_removal_report(
                 RemovedPermission {
-                    summary: "Removed a \"Don't allow\": Read mail",
+                    exception: None,
                     row: Some(&deny),
                     module: "Service Connections",
                     module_id: "plexus",
@@ -670,7 +670,7 @@ fn reported_removals_keep_the_facts_behind_their_new_words() {
         let entry = &rows.last().unwrap().4;
         assert_eq!(
             entry["summary"],
-            "Removed a \"Don't allow\": Read mail, and 3 more"
+            "Removed a \"Don't allow\" · Read mail · and 3 more"
         );
         assert_eq!(entry["details"][0]["value"], words);
         assert_eq!(entry["details"][1]["label"], "Don't allow");

@@ -1,6 +1,8 @@
 //! Permissions given and denials lifted without a card.
 use cingulate_decode::{SignedGrant, SignedLift};
-use cingulate_grant::{render_deny, Decision, DenyHolder, DenyPayload, Name, Names, ResourceKind};
+use cingulate_grant::{
+    deny_words, render_deny, Decision, DenyHolder, DenyPayload, Name, Names, ResourceKind,
+};
 use rusqlite::Connection;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -87,16 +89,13 @@ pub(crate) fn lifts<'a>(
     denial: impl Fn(&str, &str) -> Option<HistoryDenial<'a>>,
 ) -> Result<()> {
     let count: usize = lifts.iter().map(|lift| lift.record.lifts.len()).sum();
+    let counts = json!({"count": count});
     let bare = Entry {
         v: 1,
         kind: "denial_lifted".into(),
         summary: Summary::new(
-            if count == 1 {
-                "Took back a \"Don't allow\" on all computers".to_owned()
-            } else {
-                format!("Took back {count} \"Don't allow\" rules on all computers")
-            },
-            Phrase::with("allowed_again", json!({"count": count})),
+            super::words::ended::lift_english(&counts),
+            Phrase::with("history_denials_lifted", counts.clone()),
         ),
         choice: Choice {
             id: "lift".into(),
@@ -108,11 +107,15 @@ pub(crate) fn lifts<'a>(
     };
     let mut ids = Vec::new();
     let mut details = Vec::new();
+    let mut known = 0;
+    let mut holders = Vec::new();
+    let mut subjects = Vec::new();
     for lift in lifts {
         for target in &lift.record.lifts {
             let Some(denial) = denial(&lift.record.issuer, &target.deny_digest) else {
                 continue;
             };
+            known += 1;
             let mut names = Names::default();
             for row in denial.payload.rows() {
                 if let DenyHolder::Agent { agent_id } = row.holder() {
@@ -134,7 +137,8 @@ pub(crate) fn lifts<'a>(
                     .rows
                     .into_iter()
                     .zip(denial.payload.rows())
-                    .map(|(row, signed)| {
+                    .zip(deny_words(denial.payload, &names))
+                    .map(|((row, signed), filed)| {
                         let subject = signed.subject();
                         let resource = signed.resource();
                         let mut values = details::subject_values(
@@ -150,34 +154,66 @@ pub(crate) fn lifts<'a>(
                                 "on"
                             });
                         }
-                        values["holder"] = json!(match signed.holder() {
+                        let holder = json!(match signed.holder() {
                             DenyHolder::Agent { agent_id } => details::fonso_holder(agent_id),
                             DenyHolder::Project { project_root } =>
                                 details::project_holder(project_root),
                             DenyHolder::EveryAgent => Phrase::new("every_fonso"),
                         });
+                        let mut titled_holder = holder.clone();
+                        if titled_holder["c"] == "holder_project" {
+                            titled_holder["v"]["project"] = json!(row.holder.name);
+                        }
+                        holders.push(titled_holder);
+                        subjects.push(
+                            json!({"kind":subject.kind,"id":subject.id,"name":row.subject.name}),
+                        );
+                        values["holder"] = holder;
                         if let Some(actions) = signed.actions() {
                             values["what"] = json!(actions
                                 .iter()
                                 .map(|action| thing(&action.id, Some(&action.label)))
                                 .collect::<Vec<_>>());
                         }
-                        Pair::labeled("No longer counts", "no_longer_counts", sentence(&row.line))
-                            .with_value(Phrase::with("denial", values))
+                        let mut pair = Pair::labeled(
+                            "No longer counts",
+                            "no_longer_counts",
+                            sentence(&row.line),
+                        )
+                        .with_value(Phrase::with("denial", values));
+                        pair.phrases.filed = filed.map(|phrase| {
+                            let mut words = json!(phrase);
+                            if let Some(person) = words
+                                .get_mut("values")
+                                .and_then(|values| values.get_mut("fonso"))
+                                .and_then(serde_json::Value::as_object_mut)
+                            {
+                                person.remove("name");
+                            }
+                            words
+                        });
+                        pair
                     }),
             );
         }
     }
     let mut full = bare.clone();
-    // Without a known sentence, after a restart for example, the count is all there is.
-    if let Some(first) = details.first() {
-        let mut text = format!("Took back: \"{}\"", first.value);
-        if count > 1 {
-            text.push_str(&format!(" and {} more", count - 1));
+    // Unknown records still count, but cannot establish a common holder or subject.
+    let mut values = counts;
+    if known == count && !details.is_empty() {
+        values["complete"] = json!(true);
+        if holders.iter().all(|who| who == &holders[0]) {
+            values["holder"] = holders[0].clone();
         }
-        full.summary.text = summary::short(&text);
-        full.details = details;
+        if subjects.iter().all(|what| what == &subjects[0]) {
+            values["subject"] = subjects[0].clone();
+        }
     }
+    full.summary = Summary::new(
+        summary::short(&super::words::ended::lift_english(&values)),
+        Phrase::with("history_denials_lifted", values),
+    );
+    full.details = details;
     record(conn, "lift", now_ms, ids, Some(full), bare)
 }
 

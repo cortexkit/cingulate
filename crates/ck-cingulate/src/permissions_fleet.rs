@@ -41,7 +41,7 @@ impl ModuleWarnings {
         };
         fields.remove("fleet_status_unavailable");
         fields.remove("revoke");
-        fields.remove("line");
+        crate::permissions::row_words::forget_line(fields);
         // A `deny_id` that isn't a readable shared denial must not pass as a permission.
         let malformed = !shared_deny
             && fields.get("fleet").is_some_and(|fleet| {
@@ -52,6 +52,7 @@ impl ModuleWarnings {
         if malformed {
             fields.remove("fleet");
             fields.insert("removal_note".into(), json!(UNREADABLE_FLEET));
+            crate::permissions::row_words::written(fields, "removal_note", "revoke_only_here");
             let first = self
                 .fleet
                 .lock()
@@ -610,7 +611,7 @@ impl Handler {
                 }
                 let mut row = snapshot.row;
                 if let Some(fields) = row.as_object_mut() {
-                    fields.remove("line");
+                    crate::permissions::row_words::forget_line(fields);
                 }
                 self.inner.module_warnings.bind(&module_id, &mut row);
                 self.inner

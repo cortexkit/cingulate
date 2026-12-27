@@ -17,6 +17,7 @@ message bus is listed.
 | --- | --- |
 | `stopped-phone.json` | A paired phone reads a holder while it runs, then reads it after it stops. An allow, a “Don't allow”, a pending revoke and a shared row with named computers appear under `last_read`. The same request without the feature has no rows. The `agent_id` view shows only matching rows. |
 | `stopped-local-desktop.json` | The same listing sequence on the local Desktop route. |
+| `row-words.json` | Three invented holders list rows with words. Approvals writes phrases for its own problem and removal note; the third holder's words still reach the app after it stops. |
 | `empty.json` | An empty successful read produces `last_read.grants: []` while the holder is unreachable. |
 | `never-read.json` | A durable holder that was never read has no `last_read`. |
 | `non-durable.json` | A previously read holder without `grant-revoke/v1` has no `last_read`. |

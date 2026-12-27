@@ -102,6 +102,7 @@ impl Modules {
                 {"id":"deny","effect":"deny","holder":{"kind":"federated","label":"Laptop · Marble"},
                  "subject_label":"Garden mail","scope":"connection",
                  "scope_label":"Sending email to example.test","granted_at_ms":DAY_1},
+                {"id":"unnamed","holder":{"kind":"operator"},"words":{}},
             ]),
         )
         .durable();
@@ -243,6 +244,7 @@ fn route(name: &str) -> Stamp {
             worker::principal("callosum"),
         )),
         "module" => for_fonso("aft", Some("agent-cedar")),
+        "orchard" => Stamp::from_bind(&bind("orchard-tools", worker::principal("orchard-tools"))),
         "orchestrator" => Stamp::from_bind(&bind("core", worker::principal("prefrontal"))),
         "catalog" => Stamp::from_bind(&bind("catalog", worker::principal("entorhinal"))),
         "local_program" => Stamp::from_bind(&bind("terminal", Principal::Direct)),
@@ -383,7 +385,7 @@ impl Scene {
             .flatten()
         {
             if entry.get("words").is_some() {
-                completeness::words_english::assert_entry(entry, |_, _, _| None);
+                completeness::words_english::assert_entry(entry, words_vectors::filed_english);
             } else {
                 let saved = stored.get(entry["id"].as_str().unwrap());
                 let kind = entry["kind"].as_str().unwrap();

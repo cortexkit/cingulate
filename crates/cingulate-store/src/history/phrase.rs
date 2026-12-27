@@ -74,11 +74,14 @@ pub(crate) struct Line {
     /// What the value says, in the order in which the English says it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) p: Vec<Phrase>,
+    /// The display text supplied by the module that kept a permission.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) filed: Option<Value>,
 }
 
 impl Line {
     fn is_empty(&self) -> bool {
-        self.l.is_none() && self.p.is_empty()
+        self.l.is_none() && self.p.is_empty() && self.filed.is_none()
     }
 }
 
@@ -99,6 +102,8 @@ pub(super) struct Said<'a> {
     facts: Vec<&'a Line>,
     #[serde(skip_serializing_if = "Option::is_none")]
     card: Option<&'a Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    subject_label: Option<&'a Phrase>,
 }
 
 impl<'a> Said<'a> {
@@ -116,12 +121,17 @@ impl<'a> Said<'a> {
             refused: lines(&entry.refused),
             facts: lines(&entry.facts),
             card: entry.card_words.as_ref().filter(|_| keep_card),
+            subject_label: entry
+                .subject
+                .as_ref()
+                .and_then(|who| who.label_phrase.as_ref()),
         };
         (said.summary.is_some()
             || !said.details.is_empty()
             || !said.refused.is_empty()
             || !said.facts.is_empty()
-            || said.card.is_some())
+            || said.card.is_some()
+            || said.subject_label.is_some())
         .then_some(said)
     }
 }

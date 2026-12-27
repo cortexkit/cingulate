@@ -131,7 +131,7 @@ impl Pair {
             value,
             Line {
                 l: Some(phrase::Phrase::new(code)),
-                p: Vec::new(),
+                ..Line::default()
             },
         )
     }
@@ -159,6 +159,8 @@ struct EntrySubject {
     #[serde(skip_serializing_if = "Option::is_none")]
     head_agent_id: Option<String>,
     label: String,
+    #[serde(skip)]
+    label_phrase: Option<phrase::Phrase>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     via_worker: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -358,6 +360,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             agent_id: subject.agent_id.as_deref().and_then(known),
             head_agent_id: head_agent_id.clone(),
             label: sentence(&subject.label),
+            label_phrase: None,
             via_worker: subject.via_worker,
             worker_title: subject.worker_title.as_deref().map(sentence),
             federated: subject.federated.clone().map(shown),
@@ -460,6 +463,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             agent_id: agent_id.clone(),
             head_agent_id: agent_id.clone(),
             label: sentence(&record.subject_label(None)),
+            label_phrase: None,
             via_worker: record.identity.scope_kind == "worker",
             worker_title: record.identity.worker_title.as_deref().map(sentence),
             federated: None,

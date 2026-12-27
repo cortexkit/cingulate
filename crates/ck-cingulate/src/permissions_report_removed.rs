@@ -3,7 +3,7 @@ use cingulate_decode::{lowercase_hex, Refusal};
 use cingulate_store::{requester_name, HistoryPerson, RemovalReport, RemovedPermission};
 use serde_json::{json, Value};
 
-use crate::{own_cards::on_own_route, permissions_deny_check as deny_check, Handler, Reply, Stamp};
+use crate::{own_cards::on_own_route, Handler, Reply, Stamp};
 
 pub(super) const METHOD: &str = "permissions.report_removed";
 pub(super) const CAPABILITY: &str = "history-removals/v1";
@@ -136,10 +136,8 @@ impl Handler {
         let module_id = label.strip_prefix("reserved:").expect("module's own route");
         let module = requester_name(label).unwrap_or(module_id);
         let first = rows[0];
-        let check = deny_check::classify(deny_check::TargetRow::Listed(Some(first)), module);
-        let line = deny_check::removed(Some(first), check.as_ref(), module);
         let removed = RemovedPermission {
-            summary: &line,
+            exception: None,
             row: Some(first),
             module,
             module_id,

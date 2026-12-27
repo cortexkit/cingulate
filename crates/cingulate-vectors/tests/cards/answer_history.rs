@@ -235,9 +235,9 @@ fn removed_permissions_stand_in_the_history() {
     assert_eq!(
         list(page, "summary"),
         [
-            "Removed a \"Don't allow\": Sending email to example.test",
-            "Revoked: use weather-key on api.weather.example/v1",
-            "Revoked: Send email from this account",
+            "Removed a \"Don't allow\" · Sending email to example.test",
+            "Revoked · use weather-key on api.weather.example/v1",
+            "Revoked · Send email from this account",
         ]
     );
     assert_eq!(list(page, "kind"), ["permission_removed"; 3]);

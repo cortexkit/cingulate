@@ -316,8 +316,17 @@ impl Handler {
             let lines = lines
                 .entry(key)
                 .or_insert_with(|| record.denial_lines(&names));
-            if let Some(line) = lines.get(&row_key) {
-                row["line"] = Value::String(line.clone());
+            if let (Some((line, phrase)), Some(fields)) = (lines.get(&row_key), row.as_object_mut())
+            {
+                fields.insert("line".into(), Value::String(line.clone()));
+                if let Some(phrase) = phrase
+                    .as_ref()
+                    .and_then(|phrase| serde_json::to_value(phrase).ok())
+                {
+                    super::row_words::replace(fields, "line", phrase);
+                } else {
+                    fields.remove("words");
+                }
             }
         }
     }

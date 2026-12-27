@@ -726,7 +726,9 @@ Show the whole entry in the person's language, or show the whole English entry.
 When using `words`, show `summary` and `choice.answer`. `details`, `refused` and
 `facts` have one `{label, value}` for every corresponding English row, and
 `picked` has one text for every selected label in the same order. Only show
-`title`, `prompt` and `target.label` in that view if they have words. The English
+`title`, `prompt` and `target.label` in that view if they have words. A
+`subject.label` without words is a name and stays as written, including in the
+translated view. The English
 view still shows them. `choice.label` remains the button label as it was pressed;
 the word for the finished answer is `choice.answer`. Each text described by
 `words` gives exactly the English beside it when read in English.
@@ -736,8 +738,8 @@ that cannot safely be shown in its form, or name an unknown computer. An entry
 also stays in English if its filer did not supply the needed words, including
 older tool permission requests that did not retain the words for the reason
 and older entries with several picks whose words cannot be matched to the labels.
-Removed permissions, lifted “Don't allow” rules and old macOS permission answers
-stay in English. macOS permission cards are now informational and have no answer.
+Earlier removals and lifts, and old macOS permission answers, stay in English.
+macOS permission cards are now informational and have no answer.
 
 For example, the words beside `Use "orchard" for example.com` and `Allowed once`:
 
@@ -809,19 +811,26 @@ storing a removal and recording its history, the removal can go ahead without an
 
 (0.90.0) A module can also report permissions that ended with a switch or button of
 its own, such as a plugin's. That gives one entry for the press, even if it ended
-several permissions: `summary` names the first one and counts the others (`, and 3
+several permissions: `summary` names the first one and counts the others (` · and 3
 more`), and `details` has a line for each. If different Fonsos had them, there is no
 `subject`, and `about` lists the Fonsos.
 
-- For one permission, `summary` is `Revoked: ` and its `scope_label`, and for a denial
-  `Removed a "Don't allow": ` and its `scope_label`. Before 0.90.0, a permission said
-  `Removed: `, too, and entries from then still do. When the permission couldn't be
-  read, it says so.
+- For one permission, `summary` is `Revoked · ` and its `scope_label`, and for a denial
+  `Removed a "Don't allow" · ` and its `scope_label`. If the row has no scope text,
+  the summary uses its subject or says `a permission in` and the module name.
+  When Approvals couldn't identify the row it says why and leaves the entry in English.
+  Entries already stored keep their earlier spelling and punctuation.
 - `subject` is who had it: `agentId` for a Fonso, a `label` for others.
   For an `installed_module` this label is `module_id` alone, or `label (module_id)`
-  if the module supplied a different name, as in the removal question.
+  if the module supplied a different name, as in the removal question. Only the
+  Approvals-written `Everyone in …` and `You` have `words.subject.label`.
 - `details` has the permission's own texts, the module that kept it, and where it
   was removed.
+- For new entries, Approvals retains the words of the permission texts it shows,
+  assigning phrases without `module` to the part that kept the row. If the rows
+  lack usable words, the removal is still recorded and the whole entry stays English.
+  The same happens when the facts don't fit into the entry, for example when one press
+  ended more than about 40 permissions.
 - `choice` has the id `this_computer` or `all_computers`, the effect `remove` and
   the answer "Revoked", or "Removed" for a denial. It says what the person asked for: a removal that still
   waits is marked on the Permissions page.
@@ -840,10 +849,12 @@ one counts. A refused call adds nothing.
   signed permission card, in call order. `choice` has id `allow`, effect `grant`,
   and `standing: true`. It says "Always allowed" when every permission is for use
   with no end, and "Allowed" otherwise.
-- **`denial_lifted`:** `summary` says `Took back: "<sentence>"` and counts any other
-  denials lifted. `details` gives each known row's sentence under "No longer counts".
-  When no sentence is known, the summary says how many "Don't allow" rules were
-  taken back on all computers. `choice` has id `lift`, effect `lift` and answer
+- **`denial_lifted`:** A new `summary` says how many "Don't allow" rules were taken
+  back on all computers. It adds a holder or subject after a dot only when that
+  holder or subject is the same across all the rules. `details` gives each known
+  row's sentence under "No longer counts". When all the sentences have phrases,
+  the entry has `words`, with the sentences from `cingulate-grant`. Old entries
+  keep their English. `choice` has id `lift`, effect `lift` and answer
   "Allowed again". It leaves no permission behind, so `standing` is absent.
 - Neither has a `subject` or a choice label: nobody asked and no card was shown.
   `about` names the agents whose permissions or denials they concern, so the

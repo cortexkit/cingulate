@@ -28,6 +28,7 @@ use module_list::ModuleList;
 mod pending;
 pub(super) use pending::PendingRevokes;
 mod prepare;
+pub(super) mod row_words;
 
 pub(super) const PROVIDER_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REVOKE: &str = "permissions.revoke";
@@ -1111,8 +1112,9 @@ impl Handler {
         ) {
             return;
         }
+        let exception = check.and_then(deny_check::unidentified);
         let removed = RemovedPermission {
-            summary: &deny_check::removed(row, check, module),
+            exception: exception.as_deref(),
             row,
             module,
             module_id,
@@ -1543,22 +1545,12 @@ impl Handler {
                 sign::project(grants, signs);
             }
         }
-        // A fresh read of identical rows is not an inventory change. Exclude
-        // the timestamps while hashing, then restore them for the full reply.
-        let read_times: Vec<_> = modules
-            .iter_mut()
-            .enumerate()
-            .filter_map(|(index, module)| {
-                Some((
-                    index,
-                    module
-                        .get_mut("last_read")?
-                        .as_object_mut()?
-                        .remove("read_at_ms")?,
-                ))
-            })
-            .collect();
-        let went_back = if show_went_back {
+        // The size limit applies to the whole reply, including the version's
+        // 64 hex digits, before deciding whether the caller has it already.
+        let mut reply = json!({"version":"0".repeat(64)});
+        reply["modules"] = Value::Array(modules);
+        if show_went_back {
+            let went_back =
             self.inner
                 .store
                 .lock()
@@ -1571,40 +1563,57 @@ impl Handler {
                     })
                 })
                 .transpose()?
-                .flatten()
-        } else {
-            None
-        };
-        let canonical = match &went_back {
-            // Only a present `went_back` changes the version; without it the
-            // version is the SHA-256 of `modules` as before.
-            Some(notice) => serde_jcs::to_vec(&json!({
-                "modules": &modules,
-                "went_back": {"to_ms": notice.to_ms, "noticed_at_ms": notice.noticed_at_ms},
-            }))
-            .map_err(|_| unavailable())?,
-            None => serde_jcs::to_vec(&modules).map_err(|_| unavailable())?,
-        };
-        let version = format!("{:x}", Sha256::digest(canonical));
-        let mut reply = if since_version == Some(&version) {
-            json!({"version":version,"unchanged":true})
-        } else {
-            for (index, time) in read_times {
-                modules[index]["last_read"]["read_at_ms"] = time;
-            }
-            let mut reply = json!({"version":version,"modules":modules});
+                .flatten();
             if let Some(notice) = went_back {
                 reply["went_back"] =
                     json!({"to_ms": notice.to_ms, "noticed_at_ms": notice.noticed_at_ms});
             }
-            reply
-        };
+        }
         if let Some(read_at) = read_at {
             reply["fleet_status_read_at_ms"] = json!(read_at);
         }
         if show_catalog_state && modules_missing {
             reply["catalog_incomplete"] = json!(true);
         }
+        row_words::omit_for_size(&mut reply);
+        let version = list_version(&mut reply)?;
+        if since_version == Some(&version) {
+            let fields = reply.as_object_mut().expect("inventory reply");
+            fields.remove("modules");
+            fields.remove("went_back");
+            fields.insert("unchanged".into(), json!(true));
+        }
+        reply["version"] = version.into();
         Ok(reply)
     }
+}
+
+fn list_version(reply: &mut Value) -> Result<String, Refusal> {
+    // A fresh read of identical rows is not an inventory change.
+    let read_times: Vec<_> = reply["modules"]
+        .as_array_mut()
+        .expect("inventory modules")
+        .iter_mut()
+        .enumerate()
+        .filter_map(|(index, module)| {
+            Some((
+                index,
+                module
+                    .get_mut("last_read")?
+                    .as_object_mut()?
+                    .remove("read_at_ms")?,
+            ))
+        })
+        .collect();
+    let canonical = match reply.get("went_back") {
+        Some(notice) => {
+            serde_jcs::to_vec(&json!({"modules": &reply["modules"], "went_back": notice}))
+        }
+        None => serde_jcs::to_vec(&reply["modules"]),
+    }
+    .map_err(|_| unavailable())?;
+    for (index, time) in read_times {
+        reply["modules"][index]["last_read"]["read_at_ms"] = time;
+    }
+    Ok(format!("{:x}", Sha256::digest(canonical)))
 }

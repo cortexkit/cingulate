@@ -84,6 +84,18 @@
   ],
   "phrases": [
     {
+      "code": "a_permission_in",
+      "as": "value",
+      "about": "A permission whose listing supplied no display text. module is the part that kept the permission.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
+    },
+    {
       "code": "a_worker_wants_to_change",
       "as": "sentence",
       "about": "The question on the card: somebody wants to change this file or folder. One of the workers of the Fonso lead asks.",
@@ -227,9 +239,19 @@
       ]
     },
     {
+      "code": "about",
+      "as": "label",
+      "about": "Introduces what the removed permission concerned, such as a saved key or an account."
+    },
+    {
       "code": "action",
       "as": "label",
       "about": "Label of a fact: what is to be done, such as \"Reads files\"."
+    },
+    {
+      "code": "all_computers",
+      "as": "value",
+      "about": "The permission or rule was removed on all the person's computers."
     },
     {
       "code": "all_settings",
@@ -479,9 +501,25 @@
       "about": "Beside the programs allowed to run outside the sandbox in this project."
     },
     {
+      "code": "and_more",
+      "as": "value",
+      "about": "A separate part of a history summary or detail reporting count other permissions.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
       "code": "answer_allowed",
       "as": "value",
       "about": "The finished answer allowed the request. This does not say how long."
+    },
+    {
+      "code": "answer_allowed_again",
+      "as": "value",
+      "about": "The finished answer after a shared Don't allow rule was lifted."
     },
     {
       "code": "answer_always",
@@ -534,6 +572,16 @@
       "about": "The finished answer allowed one use."
     },
     {
+      "code": "answer_removed",
+      "as": "value",
+      "about": "The finished answer for removal of a local Don't allow rule."
+    },
+    {
+      "code": "answer_revoked",
+      "as": "value",
+      "about": "The finished answer for a revoked permission."
+    },
+    {
       "code": "automation_version",
       "as": "value",
       "about": "The permission applies only to version, the automation's numeric version, on computer, the named computer where it is installed.",
@@ -553,6 +601,36 @@
       "code": "back_to_version",
       "as": "label",
       "about": "Beside the saved settings version that this change would restore."
+    },
+    {
+      "code": "by_ability_off",
+      "as": "value",
+      "about": "A permission or rule ended when the person switched off an ability."
+    },
+    {
+      "code": "by_ability_reduced",
+      "as": "value",
+      "about": "A permission or rule ended when the person kept fewer choices for an ability."
+    },
+    {
+      "code": "by_command_line",
+      "as": "value",
+      "about": "A permission or rule ended when the person used a command in the terminal."
+    },
+    {
+      "code": "by_plugin_off",
+      "as": "value",
+      "about": "A permission or rule ended when the person switched off a plugin."
+    },
+    {
+      "code": "by_server",
+      "as": "value",
+      "about": "A permission or rule ended when the person removed a tool server."
+    },
+    {
+      "code": "by_server_change",
+      "as": "value",
+      "about": "A permission or rule ended when the person accepted a change to a tool server."
     },
     {
       "code": "can_change",
@@ -643,9 +721,30 @@
       "about": "Allows nothing."
     },
     {
+      "code": "do_not_allow_rule",
+      "as": "label",
+      "about": "Introduces a Don't allow rule in a history entry about several removals."
+    },
+    {
       "code": "do_not_run",
       "as": "button",
       "about": "The command does not run."
+    },
+    {
+      "code": "every_fonso",
+      "as": "value",
+      "about": "A lifted rule had applied to every Fonso. Used as a separate part of the summary."
+    },
+    {
+      "code": "everyone_in",
+      "as": "value",
+      "about": "The holder of the removed permission was everyone in the named project.",
+      "values": [
+        {
+          "name": "project",
+          "type": "name"
+        }
+      ]
     },
     {
       "code": "everything",
@@ -767,6 +866,22 @@
       "code": "history_deleted",
       "as": "title",
       "about": "The history's own record that the person deleted the history on this computer."
+    },
+    {
+      "code": "history_denial_removed",
+      "as": "title",
+      "about": "Starts a history summary when a person removed a local Don't allow rule."
+    },
+    {
+      "code": "history_denials_lifted",
+      "as": "title",
+      "about": "Starts a history summary when a person took back one or more Don't allow rules everywhere. Use the singular form when count is one.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
     },
     {
       "code": "history_give_program_more_access",
@@ -999,6 +1114,11 @@
       ]
     },
     {
+      "code": "history_revoked",
+      "as": "title",
+      "about": "Starts a history summary when a person revoked a permission. The text of the permission follows separately."
+    },
+    {
       "code": "history_run_command",
       "as": "title",
       "about": "A request to run a command. command is the command as typed.",
@@ -1115,6 +1235,11 @@
       "about": "Beside the duration of a permission."
     },
     {
+      "code": "kept_by",
+      "as": "label",
+      "about": "Introduces the part of CortexKit that kept the permission."
+    },
+    {
       "code": "macos_permission",
       "as": "title",
       "about": "Title of the card about a folder that macOS keeps closed for a program."
@@ -1173,6 +1298,18 @@
           "type": "thing",
           "of": "module",
           "optional": true
+        }
+      ]
+    },
+    {
+      "code": "module_name",
+      "as": "value",
+      "about": "The name of the part of CortexKit that kept a removed permission. Use your own name for that part if you know it.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
         }
       ]
     },
@@ -1244,6 +1381,11 @@
       "about": "Beside the program that would be added to the vault."
     },
     {
+      "code": "no_longer_counts",
+      "as": "label",
+      "about": "Introduces the sentence of a lifted Don't allow rule. The rule no longer applies."
+    },
+    {
       "code": "once",
       "as": "value",
       "about": "How long the approval lasts: for one use."
@@ -1253,6 +1395,11 @@
       "as": "label",
       "about": "Label of a fact: one or more files or folders.",
       "retired": true
+    },
+    {
+      "code": "permission",
+      "as": "label",
+      "about": "Introduces the description of a permission that was revoked."
     },
     {
       "code": "program",
@@ -1313,6 +1460,16 @@
       "about": "Label of a fact: why it is asked, or what helps."
     },
     {
+      "code": "removed_on",
+      "as": "label",
+      "about": "Introduces the computer or computers where a Don't allow rule was removed."
+    },
+    {
+      "code": "removed_with",
+      "as": "label",
+      "about": "Introduces the action that also removed a Don't allow rule."
+    },
+    {
       "code": "reviewed_program",
       "as": "value",
       "about": "A change to the program that was reviewed. If supplied, module is the installed module it belongs to.",
@@ -1324,6 +1481,21 @@
           "optional": true
         }
       ]
+    },
+    {
+      "code": "revoke_only_here",
+      "as": "sentence",
+      "about": "On the Permissions page, Approvals cannot read which computers a permission covers and can offer to revoke it only on this computer."
+    },
+    {
+      "code": "revoked_on",
+      "as": "label",
+      "about": "Introduces the computer or computers where a permission was revoked."
+    },
+    {
+      "code": "revoked_with",
+      "as": "label",
+      "about": "Introduces the action that also revoked a permission, such as switching off a plugin."
     },
     {
       "code": "run_once",
@@ -1505,6 +1677,16 @@
       "code": "sign_in_with_this_login",
       "as": "value",
       "about": "A saved login may be used to sign in, rather than to read its secret."
+    },
+    {
+      "code": "stopped_by_a_denial",
+      "as": "sentence",
+      "about": "On the Permissions page, a permission has no effect because a Don't allow rule that isn't in the list stops it."
+    },
+    {
+      "code": "this_computer",
+      "as": "value",
+      "about": "Only the computer the history entry comes from. A phone may name that computer instead."
     },
     {
       "code": "until_revoked",
@@ -1882,6 +2064,11 @@
       "code": "worker_permission",
       "as": "title",
       "about": "Title of the same card when a worker of a Fonso asks."
+    },
+    {
+      "code": "you",
+      "as": "value",
+      "about": "The removed permission belonged to the person looking at the history."
     }
   ]
 }

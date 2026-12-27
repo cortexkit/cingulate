@@ -299,7 +299,7 @@
             ],
             "id": "rm_report_plexus:server-removed",
             "kind": "permission_removed",
-            "summary": "Revoked: Cedar may use Map tool 1, and 69 more",
+            "summary": "Revoked · Cedar may use Map tool 1 · and 69 more",
             "was": "allow"
           }
         ],

@@ -8,6 +8,7 @@ use serde_json::{json, Map, Value};
 
 use super::{agent, computer, HistoryNames};
 
+pub(super) mod ended;
 mod permission;
 mod summary;
 
@@ -129,12 +130,21 @@ impl Spoken {
     }
 
     fn apply(self, actual: &Value, shown: &mut Value) -> Option<Value> {
+        self.apply_with(actual, shown, checked)
+    }
+
+    fn apply_with(
+        self,
+        actual: &Value,
+        shown: &mut Value,
+        check: impl FnOnce(&Value) -> Option<Value>,
+    ) -> Option<Value> {
         if actual.as_str()? != self.text.original {
             return None;
         }
         let named = self.text.shown(actual.as_str()?)?;
         visible(&named).then_some(())?;
-        let words = checked(&self.words)?;
+        let words = check(&self.words)?;
         *shown = named.into();
         Some(words)
     }
@@ -172,13 +182,20 @@ fn visible(text: &str) -> bool {
 }
 
 fn checked(words: &Value) -> Option<Value> {
-    fn safe(text: &Text) -> bool {
+    checked_text(words, false)
+}
+
+fn checked_text(words: &Value, unnamed_things: bool) -> Option<Value> {
+    fn safe(text: &Text, unnamed_things: bool) -> bool {
         match text {
             Text::Phrase(phrase) => {
                 phrase.module.is_some()
                     && phrase.values.values().all(|fact| match fact {
                         Fact::String(text) => visible(text),
-                        Fact::Thing { name, .. } => name.as_deref().is_some_and(visible),
+                        Fact::Thing { id, name } => {
+                            (!unnamed_things || visible(id))
+                                && name.as_deref().map_or(unnamed_things, visible)
+                        }
                         Fact::Names { names, .. } => names.iter().all(|name| visible(name)),
                         Fact::Quote { text, from } => {
                             visible(text) && from.as_deref().is_none_or(visible)
@@ -187,12 +204,15 @@ fn checked(words: &Value) -> Option<Value> {
                     })
             }
             Text::Written(text) => visible(text),
-            Text::Joined { join, of } => join.known() && of.iter().all(safe),
+            Text::Joined { join, of } => {
+                join.known() && of.iter().all(|text| safe(text, unnamed_things))
+            }
             _ => true,
         }
     }
     let text = Text::from_json(words).ok()?;
-    (safe(&text) && serde_json::to_value(text).ok()?.eq(words)).then(|| words.clone())
+    (safe(&text, unnamed_things) && serde_json::to_value(text).ok()?.eq(words))
+        .then(|| words.clone())
 }
 
 fn named(thing: &Value) -> Option<&str> {
@@ -270,7 +290,12 @@ pub(super) fn resolve(entry: &mut Entry, said: &Value, names: &HistoryNames) {
         if let Some(actual) = field.as_str() {
             if lifted {
                 let part = &said["details"][0]["p"][0];
-                if let Some(spelling) = lifted_name(actual, "Took back: \"", part, names) {
+                let spelling = if said["summary"]["c"] == "history_denials_lifted" {
+                    ended::lift_summary(&said["summary"]["v"], names).map(|spoken| spoken.text)
+                } else {
+                    lifted_name(actual, "Took back: \"", part, names)
+                };
+                if let Some(spelling) = spelling {
                     write(field, spelling);
                 }
             } else if let Some(spoken) = summary::of(&said["summary"], said, actual, names) {
@@ -401,12 +426,12 @@ pub(super) fn of(
     let kind = before.get("kind")?.as_str()?;
     if said.is_null()
         || before.get("shortened") == Some(&Value::Bool(true))
-        || matches!(
-            kind,
-            "permission_removed" | "denial_lifted" | "macos_permission"
-        )
+        || kind == "macos_permission"
     {
         return None;
+    }
+    if matches!(kind, "permission_removed" | "denial_lifted") {
+        return ended::of(kind, before, shown, said, names);
     }
     let card = &said["card"];
     if matches!(
@@ -582,6 +607,9 @@ fn answer(kind: &str, choice: &Value, card: &Value) -> Option<Value> {
         "Always allowed" => "answer_always",
         "Allowed" => "answer_allowed",
         "Deleted" => "answer_deleted",
+        "Revoked" => "answer_revoked",
+        "Removed" => "answer_removed",
+        "Allowed again" => "answer_allowed_again",
         _ => return None,
     };
     Some(phrase(code, EMPTY))

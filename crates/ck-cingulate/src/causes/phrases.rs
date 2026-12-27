@@ -31,6 +31,42 @@ const WHILE_WORKER: &str = "Start with the time limit: this permission ends when
 const WHILE_OLD: &str = "Allows it until this worker has finished its task, not longer.";
 
 pub(super) const PHRASES: &[Phrase] = &[
+    Phrase::new("history_revoked", "title", "Starts a history summary when a person revoked a permission. The text of the permission follows separately."),
+    Phrase::new("history_denial_removed", "title", "Starts a history summary when a person removed a local Don't allow rule."),
+    Phrase::new("history_denials_lifted", "title", "Starts a history summary when a person took back one or more Don't allow rules everywhere. Use the singular form when count is one.")
+        .with_values(&[COUNT]),
+    Phrase::new("a_permission_in", "value", "A permission whose listing supplied no display text. module is the part that kept the permission.")
+        .with_values(&[MODULE]),
+    Phrase::new("and_more", "value", "A separate part of a history summary or detail reporting count other permissions.")
+        .with_values(&[COUNT]),
+    Phrase::new("about", "label", "Introduces what the removed permission concerned, such as a saved key or an account."),
+    Phrase::new("permission", "label", "Introduces the description of a permission that was revoked."),
+    Phrase::new("do_not_allow_rule", "label", "Introduces a Don't allow rule in a history entry about several removals."),
+    Phrase::new("kept_by", "label", "Introduces the part of CortexKit that kept the permission."),
+    Phrase::new("revoked_on", "label", "Introduces the computer or computers where a permission was revoked."),
+    Phrase::new("removed_on", "label", "Introduces the computer or computers where a Don't allow rule was removed."),
+    Phrase::new("revoked_with", "label", "Introduces the action that also revoked a permission, such as switching off a plugin."),
+    Phrase::new("removed_with", "label", "Introduces the action that also removed a Don't allow rule."),
+    Phrase::new("no_longer_counts", "label", "Introduces the sentence of a lifted Don't allow rule. The rule no longer applies."),
+    Phrase::new("module_name", "value", "The name of the part of CortexKit that kept a removed permission. Use your own name for that part if you know it.")
+        .with_values(&[MODULE]),
+    Phrase::new("this_computer", "value", "Only the computer the history entry comes from. A phone may name that computer instead."),
+    Phrase::new("all_computers", "value", "The permission or rule was removed on all the person's computers."),
+    Phrase::new("by_plugin_off", "value", "A permission or rule ended when the person switched off a plugin."),
+    Phrase::new("by_server", "value", "A permission or rule ended when the person removed a tool server."),
+    Phrase::new("by_server_change", "value", "A permission or rule ended when the person accepted a change to a tool server."),
+    Phrase::new("by_ability_off", "value", "A permission or rule ended when the person switched off an ability."),
+    Phrase::new("by_ability_reduced", "value", "A permission or rule ended when the person kept fewer choices for an ability."),
+    Phrase::new("by_command_line", "value", "A permission or rule ended when the person used a command in the terminal."),
+    Phrase::new("every_fonso", "value", "A lifted rule had applied to every Fonso. Used as a separate part of the summary."),
+    Phrase::new("answer_revoked", "value", "The finished answer for a revoked permission."),
+    Phrase::new("answer_removed", "value", "The finished answer for removal of a local Don't allow rule."),
+    Phrase::new("answer_allowed_again", "value", "The finished answer after a shared Don't allow rule was lifted."),
+    Phrase::new("everyone_in", "value", "The holder of the removed permission was everyone in the named project.")
+        .with_values(&[name("project")]),
+    Phrase::new("you", "value", "The removed permission belonged to the person looking at the history."),
+    Phrase::new("stopped_by_a_denial", "sentence", "On the Permissions page, a permission has no effect because a Don't allow rule that isn't in the list stops it."),
+    Phrase::new("revoke_only_here", "sentence", "On the Permissions page, Approvals cannot read which computers a permission covers and can offer to revoke it only on this computer."),
     Phrase::new(
         "a_worker_wants_to_change",
         "sentence",

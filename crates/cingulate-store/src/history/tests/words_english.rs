@@ -56,6 +56,21 @@ fn read(
         "answer_always" => "Always allowed".into(),
         "answer_allowed" => "Allowed".into(),
         "answer_deleted" => "Deleted".into(),
+        "answer_revoked" => "Revoked".into(),
+        "answer_removed" => "Removed".into(),
+        "answer_allowed_again" => "Allowed again".into(),
+        "history_revoked" => "Revoked".into(),
+        "history_denial_removed" => "Removed a \"Don't allow\"".into(),
+        "history_denials_lifted" if v["count"] == 1 => "Took back a \"Don't allow\" on all computers".into(),
+        "history_denials_lifted" => format!("Took back {} \"Don't allow\" rules on all computers", v["count"]),
+        "a_permission_in" => format!("a permission in {}", thing(&v["module"])),
+        "every_fonso" => "Every Fonso".into(),
+        "you" => "You".into(),
+        "everyone_in" => format!("Everyone in {}", text(v, "project")),
+        "about" | "permission" | "do_not_allow_rule" | "kept_by" | "revoked_on" | "removed_on"
+        | "revoked_with" | "removed_with" | "no_longer_counts" => label(&json!({"c":code})),
+        "stopped_by_a_denial" => "Has no effect now: a \"Don't allow\" stops it.".into(),
+        "revoke_only_here" => "This may also count on your other computers. This version of CortexKit can only revoke it on this computer.".into(),
         "history_permission" | "history_permissions" => permission(code, v),
         "history_use_secret" | "history_sign_in_with" => {
             summary(&json!({"c":code.strip_prefix("history_").unwrap(),"v": {
@@ -209,6 +224,7 @@ pub fn assert_entry(entry: &Value, filed: impl Fn(&str, &str, &Value) -> Option<
         (&words["title"], &entry["title"]),
         (&words["prompt"], &entry["prompt"]),
         (&words["target"]["label"], &entry["target"]["label"]),
+        (&words["subject"]["label"], &entry["subject"]["label"]),
     ] {
         if !word.is_null() {
             same(word, english);

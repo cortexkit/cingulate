@@ -30,6 +30,15 @@ pub(super) fn label(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "new_program" => "New program",
         "how_long" => "How long",
         "computers" => "Computers",
+        "about" => "About",
+        "permission" => "Permission",
+        "do_not_allow_rule" => "Don't allow",
+        "kept_by" => "Kept by",
+        "revoked_on" => "Revoked on",
+        "removed_on" => "Removed on",
+        "revoked_with" => "Revoked with",
+        "removed_with" => "Removed with",
+        "no_longer_counts" => "No longer counts",
         "holder_computer" => "This computer",
         "holder_project" | "holder_automation" | "holder_package" => {
             let name = text(v, code.strip_prefix("holder_")?)?;
@@ -66,6 +75,15 @@ pub(super) fn value(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "safety_level" => (code, "Safety level"),
         "covers_workers" => (code, "Covers the Fonso and all its workers"),
         "covers_fonso_only" => (code, "Covers only this Fonso, not its workers"),
+        "this_computer" => (code, "This computer"),
+        "all_computers" => (code, "All computers"),
+        "by_plugin_off" => (code, "Switching the plugin off"),
+        "by_server" => (code, "Removing the tool server"),
+        "by_server_change" => (code, "Accepting a change to the tool server"),
+        "by_ability_off" => (code, "Switching the ability off"),
+        "by_ability_reduced" => (code, "Keeping fewer choices for the ability"),
+        "by_command_line" => (code, "Using the command line"),
+        "you" => (code, "You"),
         _ => return value_with_facts(code, v, english, known),
     };
     Some(Spoken::fixed(code, text))
@@ -73,6 +91,17 @@ pub(super) fn value(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
 
 fn value_with_facts(code: &str, v: &Value, stored: &str, known: &HistoryNames) -> Option<Spoken> {
     let (code, values, english) = match code {
+        "module_name" => (code, v.clone(), named(&v["module"])?.to_owned()),
+        "and_more" => (
+            code,
+            v.clone(),
+            format!("and {} more", v["count"].as_u64()?),
+        ),
+        "everyone_in" => (
+            code,
+            v.clone(),
+            format!("Everyone in {}", text(v, "project")?),
+        ),
         "folder_and_everything" => (
             code,
             v.clone(),

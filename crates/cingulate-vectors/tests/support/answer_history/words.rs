@@ -589,6 +589,81 @@ fn phrases(value: &Value, found: &mut BTreeSet<String>) {
     }
 }
 
+pub(super) fn filed_english(module: &str, code: &str, v: &Value) -> Option<String> {
+    match (module, code) {
+        ("orchard-tools", "read_notes") => Some("Read the orchard notes.".into()),
+        ("orchard-tools", "send_notes") => Some("Send the orchard notes.".into()),
+        ("cingulate-grant", _) => {
+            let cortexkit_causes::Text::Phrase(phrase) =
+                cortexkit_causes::Text::from_json(&json!({"module":module,"code":code,"values":v}))
+                    .ok()?
+            else {
+                return None;
+            };
+            Some(deny_english::english(&phrase))
+        }
+        _ => None,
+    }
+}
+
+#[path = "../deny_english.rs"]
+mod deny_english;
+
+async fn reported() -> Value {
+    let mut scene = Scene::start().await;
+    scene
+        .remove(
+            "remove a row without labels",
+            json!({"module":"plexus","id":"unnamed"}),
+            true,
+        )
+        .await;
+    for (i, pressed) in [
+        "plugin_off",
+        "server_removed",
+        "server_change_accepted",
+        "ability_off",
+        "ability_reduced",
+        "command_line",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        scene.f.clock.set(super::DAY_1 + (i + 1) as i64 * 1000);
+        let project = json!({"kind":"project","project_root":"/orchard/garden"});
+        let reader = json!({"id":"r","scope_label":"Read the orchard notes.","subject_label":"Orchard notes","holder":project,
+            "words":{"scope_label":{"code":"read_notes"}, "subject_label":"as_written"}});
+        let writer = json!({"id":"w","effect":"deny","scope_label":"Send the orchard notes.","holder":{"kind":"operator"},
+            "words":{"scope_label":{"module":"orchard-tools","code":"send_notes"}}});
+        let (rows, more) = if i == 2 {
+            (vec![reader, writer], Some(2))
+        } else if i % 2 == 0 {
+            (vec![reader], None)
+        } else {
+            (vec![writer], None)
+        };
+        let mut params = json!({"id":format!("press-{i}"),"removed_at_ms":ck_cingulate::Clock::now_ms(&*scene.f.clock),
+            "scope":if i == 4 { "all_computers" } else { "this_computer" },"pressed":pressed,"rows":rows});
+        if let Some(more) = more {
+            params["more"] = json!(more);
+        }
+        let reply = scene
+            .call(pressed, "orchard", "permissions.report_removed", params)
+            .await;
+        assert_eq!(reply["result"]["recorded"], true, "{reply}");
+    }
+    let result = scene
+        .read("the ended permissions", "phone", json!({}))
+        .await;
+    let entries = result["result"]["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 7);
+    assert!(
+        entries.iter().all(|entry| entry["words"].is_object()),
+        "{entries:#?}"
+    );
+    scene.finish("reported")
+}
+
 /// Each published new code has to occur in an actual reply, not only in the
 /// archived input. Rendering the replies checks the values as well as the codes.
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
@@ -609,11 +684,12 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         ("saved-answers.json", from_archive().await),
         ("permission-requests.json", permission_requests().await),
         ("removed.json", super::removed().await),
+        ("reported.json", reported().await),
         ("lifted.json", super::given::case().await),
         ("deleted.json", deletion),
     ];
     let mut found = BTreeSet::new();
-    for (_, case) in &cases {
+    for (name, case) in &cases {
         for entry in case["steps"]
             .as_array()
             .unwrap()
@@ -622,8 +698,9 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
             .flatten()
         {
             let english_only = match entry["kind"].as_str().unwrap() {
-                "permission_removed" => Some("removed permission"),
-                "denial_lifted" => Some("lifted rule"),
+                "permission_removed" if *name == "removed.json" => {
+                    Some("module didn't supply row words")
+                }
                 "macos_permission" => Some("macOS card, no longer answered here"),
                 _ => None,
             };
@@ -638,7 +715,7 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
                     "{}: {entry:#}",
                     entry["summary"]
                 );
-                completeness::words_english::assert_entry(entry, |_, _, _| None);
+                completeness::words_english::assert_entry(entry, filed_english);
                 phrases(&entry["words"], &mut found);
             }
         }
@@ -654,9 +731,17 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         .map(|p| p["code"].as_str().unwrap())
         .collect();
     let published: Value = serde_json::from_str(&ck_cingulate::causes::list().to_json()).unwrap();
-    let new: BTreeSet<_> = published["phrases"]
-        .as_array()
-        .unwrap()
+    let catalogue = published["phrases"].as_array().unwrap();
+    let codes: BTreeSet<_> = catalogue
+        .iter()
+        .map(|phrase| phrase["code"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        found.difference(&codes).collect::<Vec<_>>(),
+        Vec::<&String>::new(),
+        "history samples use unpublished codes"
+    );
+    let new: BTreeSet<_> = catalogue
         .iter()
         // History uses titles for its summaries, values for answers and values
         // and labels for its rows. The live card questions and buttons are not

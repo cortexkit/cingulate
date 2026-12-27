@@ -248,9 +248,97 @@ async fn stopped_revoke(
     sample
 }
 
+async fn row_words(bind: RouteBindRequest) -> Value {
+    let mut rows = json!({
+        "orchard-tools":[{"id":"a","subject_label":"Orchard notes","scope_label":"Read the notes",
+            "words":{"subject_label":"as_written","scope_label":{"code":"read_notes"}},"fleet":{"future_format":true}}],
+        "meadow-tools":[{"id":"b","subject_label":"Meadow plan","scope_label":"Water the meadow",
+            "words":{"subject_label":"as_written","scope_label":{"module":"meadow-tools","code":"water"}},"stopped_by":"not-listed"}],
+        "grove-tools":[{"id":"c","subject_label":"Grove settings","scope_label":"Check the grove",
+            "words":{"subject_label":"as_written","scope_label":{"code":"check_grove"}},"line":"A module's sentence",
+            "future":{"words":"not a row member"}}],
+    });
+    for (_, module) in rows.as_object_mut().unwrap() {
+        let row = module[0].as_object_mut().unwrap();
+        row.insert("scope".into(), json!("tool"));
+        row.insert(
+            "holder".into(),
+            json!({"kind":"agent","agent_id":"agent-cedar"}),
+        );
+        row.insert("granted_at_ms".into(), json!(1_767_000_000_000_i64));
+    }
+    let runtime = |live| {
+        let mut providers: Vec<_> = rows
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(module, grants)| {
+                let mut provider = Provider::new(module, grants.clone()).durable();
+                provider.ready = module != "grove-tools" || live;
+                provider
+            })
+            .collect();
+        providers.push(permissions::catalog_module("ckbus", None));
+        let mut runtime = Runtime::new(providers);
+        runtime.catalog_complete = Some(true);
+        Arc::new(runtime)
+    };
+    let fixture = DurableFixture::open(runtime(true), false).await;
+    let live = request(&fixture, bind.clone(), LIST, list_params(), false).await;
+    fixture.handler.set_permissions_runtime(runtime(false));
+    let stopped = request(&fixture, bind, LIST, list_params(), false).await;
+    let find = |reply: &Value, id: &str| {
+        reply["reply"]["modules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|module| module["module"] == id)
+            .unwrap()
+            .clone()
+    };
+    for (module, member, english_member, code) in [
+        (
+            "orchard-tools",
+            "removal_note",
+            "removal_note",
+            "revoke_only_here",
+        ),
+        ("meadow-tools", "problem", "problem", "stopped_by_a_denial"),
+    ] {
+        let module = find(&live, module);
+        let row = &module["grants"][0];
+        let phrase = &row["words"][member];
+        assert_eq!(phrase, &json!({"module":"cingulate","code":code}));
+        let cortexkit_causes::Text::Phrase(typed) =
+            cortexkit_causes::Text::from_json(phrase).unwrap()
+        else {
+            panic!("expected a phrase: {phrase}");
+        };
+        ck_cingulate::causes::list().allows_phrase(&typed).unwrap();
+        let rendered = match phrase["code"].as_str().unwrap() {
+            "revoke_only_here" => "This may also count on your other computers. This version of CortexKit can only revoke it on this computer.",
+            "stopped_by_a_denial" => "Has no effect now: a \"Don't allow\" stops it.",
+            other => panic!("unknown phrase {other}"),
+        };
+        let english = if member == "problem" {
+            &row[english_member]["text"]
+        } else {
+            &row[english_member]
+        };
+        assert_eq!(english, rendered);
+    }
+    let grove = find(&live, "grove-tools");
+    let stopped_grove = find(&stopped, "grove-tools");
+    assert_eq!(grove["grants"][0]["words"], rows["grove-tools"][0]["words"]);
+    assert!(grove["grants"][0].get("line").is_none());
+    assert_eq!(stopped_grove["last_read"]["grants"], grove["grants"]);
+    json!({"provider_rows":rows,"live":live,"one_stopped":stopped})
+}
+
 pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
     let [(_, phone), _, (_, desktop), _] = routes();
     let mut samples = BTreeMap::new();
+    samples.insert("row-words.json", row_words(phone.clone()).await);
     for (name, bind, rows, durable, was_read) in [
         ("stopped-phone.json", phone.clone(), rows(), true, true),
         (

@@ -1,0 +1,1091 @@
+{
+  "case": "reported",
+  "steps": [
+    {
+      "clockMs": 1799827200000,
+      "reply": {
+        "result": {
+          "outcome": "revoked"
+        }
+      },
+      "request": {
+        "method": "permissions.revoke",
+        "params": {
+          "id": "unnamed",
+          "module": "plexus"
+        }
+      },
+      "route": "phone",
+      "story": "remove a row without labels"
+    },
+    {
+      "clockMs": 1799827201000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "press-0",
+          "pressed": "plugin_off",
+          "removed_at_ms": 1799827201000,
+          "rows": [
+            {
+              "holder": {
+                "kind": "project",
+                "project_root": "/orchard/garden"
+              },
+              "id": "r",
+              "scope_label": "Read the orchard notes.",
+              "subject_label": "Orchard notes",
+              "words": {
+                "scope_label": {
+                  "code": "read_notes"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "plugin_off"
+    },
+    {
+      "clockMs": 1799827202000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "press-1",
+          "pressed": "server_removed",
+          "removed_at_ms": 1799827202000,
+          "rows": [
+            {
+              "effect": "deny",
+              "holder": {
+                "kind": "operator"
+              },
+              "id": "w",
+              "scope_label": "Send the orchard notes.",
+              "words": {
+                "scope_label": {
+                  "code": "send_notes",
+                  "module": "orchard-tools"
+                }
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "server_removed"
+    },
+    {
+      "clockMs": 1799827203000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "press-2",
+          "more": 2,
+          "pressed": "server_change_accepted",
+          "removed_at_ms": 1799827203000,
+          "rows": [
+            {
+              "holder": {
+                "kind": "project",
+                "project_root": "/orchard/garden"
+              },
+              "id": "r",
+              "scope_label": "Read the orchard notes.",
+              "subject_label": "Orchard notes",
+              "words": {
+                "scope_label": {
+                  "code": "read_notes"
+                },
+                "subject_label": "as_written"
+              }
+            },
+            {
+              "effect": "deny",
+              "holder": {
+                "kind": "operator"
+              },
+              "id": "w",
+              "scope_label": "Send the orchard notes.",
+              "words": {
+                "scope_label": {
+                  "code": "send_notes",
+                  "module": "orchard-tools"
+                }
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "server_change_accepted"
+    },
+    {
+      "clockMs": 1799827204000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "press-3",
+          "pressed": "ability_off",
+          "removed_at_ms": 1799827204000,
+          "rows": [
+            {
+              "effect": "deny",
+              "holder": {
+                "kind": "operator"
+              },
+              "id": "w",
+              "scope_label": "Send the orchard notes.",
+              "words": {
+                "scope_label": {
+                  "code": "send_notes",
+                  "module": "orchard-tools"
+                }
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "ability_off"
+    },
+    {
+      "clockMs": 1799827205000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "press-4",
+          "pressed": "ability_reduced",
+          "removed_at_ms": 1799827205000,
+          "rows": [
+            {
+              "holder": {
+                "kind": "project",
+                "project_root": "/orchard/garden"
+              },
+              "id": "r",
+              "scope_label": "Read the orchard notes.",
+              "subject_label": "Orchard notes",
+              "words": {
+                "scope_label": {
+                  "code": "read_notes"
+                },
+                "subject_label": "as_written"
+              }
+            }
+          ],
+          "scope": "all_computers"
+        }
+      },
+      "route": "orchard",
+      "story": "ability_reduced"
+    },
+    {
+      "clockMs": 1799827206000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "press-5",
+          "pressed": "command_line",
+          "removed_at_ms": 1799827206000,
+          "rows": [
+            {
+              "effect": "deny",
+              "holder": {
+                "kind": "operator"
+              },
+              "id": "w",
+              "scope_label": "Send the orchard notes.",
+              "words": {
+                "scope_label": {
+                  "code": "send_notes",
+                  "module": "orchard-tools"
+                }
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "command_line"
+    },
+    {
+      "clockMs": 1799827206000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799827206000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Removed",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Removed"
+              },
+              "details": [
+                {
+                  "label": "Removed with",
+                  "value": "Using the command line"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Send the orchard notes."
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Removed on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:press-5",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "You"
+              },
+              "summary": "Removed a \"Don't allow\" · Send the orchard notes.",
+              "was": "deny",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_removed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "removed_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_command_line",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "removed_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "you",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_denial_removed",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827205000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Revoked",
+                "effect": "remove",
+                "id": "all_computers",
+                "label": "Revoked"
+              },
+              "details": [
+                {
+                  "label": "Revoked with",
+                  "value": "Keeping fewer choices for the ability"
+                },
+                {
+                  "label": "About",
+                  "value": "Orchard notes"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Read the orchard notes."
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Revoked on",
+                  "value": "All computers"
+                }
+              ],
+              "id": "rm_report_orchard-tools:press-4",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "Everyone in garden",
+                "project": "garden"
+              },
+              "summary": "Revoked · Read the orchard notes.",
+              "was": "allow",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_revoked",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "revoked_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_ability_reduced",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "about",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "read_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "revoked_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "all_computers",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "everyone_in",
+                    "module": "cingulate",
+                    "values": {
+                      "project": "garden"
+                    }
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_revoked",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "read_notes",
+                      "module": "orchard-tools"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827204000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Removed",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Removed"
+              },
+              "details": [
+                {
+                  "label": "Removed with",
+                  "value": "Switching the ability off"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Send the orchard notes."
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Removed on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:press-3",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "You"
+              },
+              "summary": "Removed a \"Don't allow\" · Send the orchard notes.",
+              "was": "deny",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_removed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "removed_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_ability_off",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "removed_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "you",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_denial_removed",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827203000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Revoked",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Revoked"
+              },
+              "details": [
+                {
+                  "label": "Revoked with",
+                  "value": "Accepting a change to the tool server"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Read the orchard notes."
+                },
+                {
+                  "label": "Don't allow",
+                  "value": "Send the orchard notes."
+                },
+                {
+                  "label": "Permission",
+                  "value": "and 2 more"
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Revoked on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:press-2",
+              "kind": "permission_removed",
+              "summary": "Revoked · Read the orchard notes. · and 3 more",
+              "was": "allow",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_revoked",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "revoked_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_server_change",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "read_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "do_not_allow_rule",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "and_more",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 2
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "revoked_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_revoked",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "read_notes",
+                      "module": "orchard-tools"
+                    },
+                    {
+                      "code": "and_more",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 3
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827202000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Removed",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Removed"
+              },
+              "details": [
+                {
+                  "label": "Removed with",
+                  "value": "Removing the tool server"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Send the orchard notes."
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Removed on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:press-1",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "You"
+              },
+              "summary": "Removed a \"Don't allow\" · Send the orchard notes.",
+              "was": "deny",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_removed",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "removed_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_server",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "removed_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "you",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_denial_removed",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "send_notes",
+                      "module": "orchard-tools"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827201000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Revoked",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Revoked"
+              },
+              "details": [
+                {
+                  "label": "Revoked with",
+                  "value": "Switching the plugin off"
+                },
+                {
+                  "label": "About",
+                  "value": "Orchard notes"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Read the orchard notes."
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Revoked on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:press-0",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "Everyone in garden",
+                "project": "garden"
+              },
+              "summary": "Revoked · Read the orchard notes.",
+              "was": "allow",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_revoked",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "revoked_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_plugin_off",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "about",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "read_notes",
+                      "module": "orchard-tools"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "revoked_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "everyone_in",
+                    "module": "cingulate",
+                    "values": {
+                      "project": "garden"
+                    }
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_revoked",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "read_notes",
+                      "module": "orchard-tools"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827200000,
+              "answeredBy": {
+                "device": "11111111111111111111111111111111",
+                "deviceKind": "phone",
+                "deviceName": "Zoe's phone",
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Revoked",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Revoked"
+              },
+              "details": [
+                {
+                  "label": "Kept by",
+                  "value": "Service Connections"
+                },
+                {
+                  "label": "Revoked on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_1799827200000_1",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "You"
+              },
+              "summary": "Revoked · a permission in Service Connections",
+              "was": "allow",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_revoked",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "plexus",
+                          "name": "Service Connections"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "revoked_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "you",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_revoked",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "a_permission_in",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "plexus",
+                          "name": "Service Connections"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "names": {},
+          "servedAtMs": 1799827206000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "the ended permissions"
+    }
+  ]
+}

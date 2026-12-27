@@ -114,26 +114,10 @@ fn item(target: &NeedsCheck, label: Option<&str>) -> String {
     }
 }
 
-/// What was removed, for the history of answers. `check` is what `classify` said
-/// about the row.
-pub(super) fn removed(
-    row: Option<&Value>,
-    check: Option<&NeedsCheck>,
-    module_name: &str,
-) -> String {
-    let sentence = row.and_then(|row| {
-        let text = |member: &str| row[member].as_str().and_then(clean);
-        text("scope_label").or_else(|| text("subject_label"))
-    });
-    let what = match (check, sentence) {
-        (None, Some(sentence)) => sentence,
-        (None, None) => format!("a permission in {}", clean(module_name).unwrap_or_default()),
-        (Some(check), Some(sentence)) if check.reason == Reason::Deny => {
-            return format!("Removed a \"Don't allow\": {sentence}");
-        }
-        (Some(check), _) => item(check, check.label.as_deref()),
-    };
-    format!("Revoked: {what}")
+/// If the permission couldn't be identified, keep the same explanation after
+/// the removal as in the confirmation rather than guessing what it was.
+pub(super) fn unidentified(check: &NeedsCheck) -> Option<String> {
+    (check.reason != Reason::Deny).then(|| item(check, check.label.as_deref()))
 }
 
 /// The summary for removing one row.

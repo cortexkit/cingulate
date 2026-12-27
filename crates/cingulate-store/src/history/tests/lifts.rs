@@ -10,6 +10,37 @@ use super::*;
 use crate::history::given::{lifts, HistoryDenial};
 
 #[test]
+fn earlier_removals_and_lifts_keep_their_english_without_words() {
+    let f = Scratch::new();
+    let removed = json!({"v":1,"kind":"permission_removed","summary":"Revoked: Send notes",
+        "choice":{"id":"this_computer","label":"Revoked","effect":"remove"},
+        "answered_by":{"kind":"person"},"said":{"summary":{"c":"permission_revoked","v":{"label":"Send notes"}}}});
+    let lifted = json!({"v":1,"kind":"denial_lifted","summary":"Took back: \"{agent:agent-cedar} may not use Notes.\"",
+        "details":[{"label":"No longer counts","value":"{agent:agent-cedar} may not use Notes."}],
+        "choice":{"id":"lift","effect":"lift"},"answered_by":{"kind":"person"},
+        "said":{"summary":{"c":"allowed_again","v":{"count":1}},"details":[{"l":{"c":"no_longer_counts"},"p":[{"c":"denial","v":{
+            "holder":{"c":"holder_fonso","v":{"fonso":{"id":"agent-cedar"}}}}}]}]}});
+    f.db().transaction(|tx| {
+        for (i, entry) in [removed, lifted].into_iter().enumerate() {
+            tx.execute("INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES(?1,?2,1,?3)",
+                rusqlite::params![format!("legacy-{i}"), i, entry.to_string()])?;
+        }
+        Ok(())
+    }).unwrap();
+    let entries = f.shown();
+    assert_eq!(
+        entries[0]["summary"],
+        "Took back: \"agent-cedar may not use Notes.\""
+    );
+    assert_eq!(
+        entries[0]["details"][0]["value"],
+        "agent-cedar may not use Notes."
+    );
+    assert_eq!(entries[1]["summary"], "Revoked: Send notes");
+    assert!(entries.iter().all(|entry| entry.get("words").is_none()));
+}
+
+#[test]
 fn a_denial_of_every_form_is_told_by_its_facts() {
     let place = |kind, key: &str| Resource {
         kind,
@@ -99,5 +130,104 @@ fn a_denial_of_every_form_is_told_by_its_facts() {
             entry["said"]["details"][0]["p"][0]["c"], "denial",
             "{case}: {entry:#}"
         );
+    }
+}
+
+/// The title of an entry about two rules. The first is Cedar's about Garden, the second
+/// is `second`, or one that Approvals doesn't know.
+fn title_of_two(second: Option<(&str, &str)>) -> String {
+    let denial = |agent: &str, plugin: &str| {
+        DenyPayload::encode(DenyInput {
+            deny_id: "ab".repeat(16),
+            issuer: "plexus".into(),
+            computers: DenyComputers::Fleet,
+            rows: vec![DenyRowInput {
+                holder: DenyHolder::Agent {
+                    agent_id: agent.into(),
+                },
+                subject: DenySubject {
+                    kind: SubjectKind::Package,
+                    id: plugin.into(),
+                },
+                resource: None,
+                actions: None,
+            }],
+        })
+        .unwrap()
+    };
+    let known = [
+        Some(denial("agent-cedar", "@example/garden")),
+        second.map(|(agent, plugin)| denial(agent, plugin)),
+    ];
+    let digests = ["12".repeat(32), "56".repeat(32)];
+    let lift = SignedLift {
+        record: DenyLift {
+            id: "cd".repeat(16),
+            fleet_id: "ef".repeat(16),
+            issuer: "plexus".into(),
+            computers: Computers::Fleet,
+            lifts: digests
+                .iter()
+                .map(|digest| LiftedDeny {
+                    deny_id: "ab".repeat(16),
+                    deny_digest: digest.clone(),
+                })
+                .collect(),
+            issued_at_ms: 1000,
+        },
+        record_digest: "34".repeat(32),
+        container: Vec::new(),
+    };
+    let names = [
+        ("@example/garden".to_owned(), "Garden".to_owned()),
+        ("@example/meadow".to_owned(), "Meadow".to_owned()),
+    ]
+    .into();
+    let f = Scratch::new();
+    f.db()
+        .transaction(|tx| {
+            lifts(
+                tx,
+                &[&lift],
+                HistoryPerson::default(),
+                1001,
+                &|_| None,
+                |_, digest| {
+                    let at = digests.iter().position(|one| one == digest)?;
+                    Some(HistoryDenial {
+                        payload: known[at].as_ref()?,
+                        subject_names: &names,
+                    })
+                },
+            )
+        })
+        .unwrap();
+    let entry = f.shown().remove(0);
+    let title = entry["summary"].as_str().unwrap();
+    // The parts for the apps say the same.
+    assert_eq!(
+        entry["words"]["summary"]["of"]
+            .as_array()
+            .map_or(1, Vec::len),
+        title.split(" · ").count(),
+        "{entry:#}"
+    );
+    title.to_owned()
+}
+
+#[test]
+fn a_title_about_several_rules_names_only_what_they_share() {
+    let two = "Took back 2 \"Don't allow\" rules on all computers";
+    for (second, shared) in [
+        (
+            Some(("agent-cedar", "@example/garden")),
+            " · agent-cedar · Garden",
+        ),
+        (Some(("agent-birch", "@example/garden")), " · Garden"),
+        (Some(("agent-cedar", "@example/meadow")), " · agent-cedar"),
+        (Some(("agent-birch", "@example/meadow")), ""),
+        (None, ""),
+    ] {
+        assert_eq!(title_of_two(second), format!("{two}{shared}"), "{second:?}");
     }
 }

@@ -56,6 +56,7 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | `card_ref?` | The id of the Cingulate card whose answer minted it: an `elicitation_id` (`el_…`) for a consent card, or an access ask id (`acc_…`) for a folder or permission ask. Absent when no card minted it, for example a grant from a worker's launch plan. Surfaces treat it as opaque. |
 | `effect?` | `"deny"` for a [standing denial](#standing-denials). Absent for every grant. Providers emit it only after the readers-first step in that section. |
 | `removal_note?` | One sentence for the person, 1–200 characters, that says what a removal changes beyond the permission itself: "From now on, your Fonsos see your messages and results without it." Shown as given in the question before the removal. Absent when there is nothing to add. (0.77.0) Approvals passes it on unchanged, and a reader that doesn't know it asks as before. |
+| `words?` | The facts for showing the row in the person's language, with the same text forms as on cards. See [Words on a permission row](#words-on-a-permission-row). |
 | `problem?` | `{"reason": "…", "text": "…"}` when the permission is in force, but something keeps it from working now, for example a module that is allowed in chats and gives a faulty description of itself. Surfaces show `text` as given below the row, as a warning, and keep offering the removal. `reason` is a code for tests with an open vocabulary: never build a sentence from it, and show nothing if `text` is missing. Two reasons are common to all modules. One is `catching_up`, on every shared permission that a module doesn't apply for now because it hasn't received all shared records again, for example after a restore from a backup. Its `text` is "Doesn't count yet: this computer is still catching up with your other computers." and then what the module does meanwhile: "Until then, you're asked." if it asks for each use, or "Until then, requests wait." if it holds them back. The other is `computer_removed`, when this computer has been removed from the account: "Doesn't count: it was given for a CortexKit account that this computer isn't in any more." It comes before `catching_up`. A denial goes on counting meanwhile and has no such member. (0.81.0) Approvals has always passed the member on unchanged, and a reader that doesn't know it shows the row as before. |
 | `stopped_by?` | On a grant only: the `id` of a [denial](#a-denial-that-stops-a-grant-0770) in the same module's list that covers this grant completely, so that nothing is allowed through it now. Absent when nothing stops it, and also when a denial covers only a part of it. |
 
@@ -1079,6 +1080,30 @@ Samples: [`permissions-deny-revoke-v1`](../../test-vectors/permissions-deny-revo
 | `permissions_operator_required` | The route lacks the authority required for this operation. |
 | `permissions_unavailable` | The daemon's `catalog.list` failed or timed out; the complete provider inventory is unknown. This whole-request refusal is retryable, never an empty inventory. On revoke no provider request was sent, so retrying is safe, unlike `module_unreachable`. |
 
+### Words on a permission row
+
+Providing `words` does not require a separate client feature. A module can give
+`words` for `subject_label`, `scope_label`,
+`removal_note`, `line` and `problem` (the `text`, not the `reason`). Include exactly
+the texts on the row. A Fonso value carries its id and, when known, its name.
+Show the whole row in the person's language only if all its words are usable;
+otherwise show the whole English row. Other rows are unaffected. Words are only
+for display, never for a signature, a row's identity, or a removal decision.
+
+Approvals passes the words through in both live and `last_read` rows. It removes
+the module's `line` and `words.line`; when it reads a matching signed denial, it
+writes its own `line` and replaces `words.line` with the
+[signed denial's translation phrase](deny-payload-v1.md#words-for-translation),
+whose module is `cingulate-grant`.
+If that line has no phrase, it leaves the whole row in English. When Approvals
+adds a `problem` for an unlisted denial or writes its own `removal_note` for
+unreadable fleet data, it adds the corresponding phrase only to a row with `words`.
+
+A provider sends at most 1 KiB of `words` for a row and drops `words` from every
+row when its list would exceed 1 MiB. If the `permissions.list_all` reply would
+exceed 3 MiB, Approvals drops `words` from every row, not the rows themselves or
+another member. `version` covers the list as served, excluding read times.
+
 ### `permissions.report_removed` (0.90.0)
 
 When a person's switch or button ends permissions that your module keeps, report
@@ -1122,6 +1147,9 @@ already asked for through `permissions.revoke`.
   Rows with the same holder, effect and scope label are shown once, even if their
   ids differ. If some permissions aren't in `rows`, give their count in `more`,
   a positive integer.
+
+A reported row can include the same `words` as a listed row. Only the words of
+texts shown in the history are retained. Unusable words do not refuse the report.
 
 The reply is `{"recorded": true}`. Invalid parameters are refused with
 `invalid_params`; a call from another route is refused. Save the report in the

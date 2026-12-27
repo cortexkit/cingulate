@@ -43,7 +43,7 @@
               "headAgentId": "agent-cedar",
               "label": "agent-cedar"
             },
-            "summary": "Revoked: Cedar may use Mail",
+            "summary": "Revoked · Cedar may use Mail",
             "was": "allow"
           }
         ],

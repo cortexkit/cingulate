@@ -146,7 +146,7 @@ fn value(phrase: &Value) -> Option<String> {
         "covers_workers" => "Covers the Fonso and all its workers".into(),
         "covers_fonso_only" => "Covers only this Fonso, not its workers".into(),
         "computers" => list(v, "computers", computer).join(", "),
-        "module" => named("module"),
+        "module" | "module_name" => named("module"),
         "this_computer" => "This computer".into(),
         "all_computers" => "All computers".into(),
         "computer" => computer(&v["computer"]),
@@ -245,9 +245,13 @@ fn summary(phrase: &Value) -> Option<String> {
             let more = v.get("more").map(|more| format!(", and {more} more"));
             format!("{done}: {}{}", text(v, "label"), more.unwrap_or_default())
         }
-        "one_permission" | "gave_permission" | "allowed_again" | "permission_revoked" => {
-            return None
-        }
+        "one_permission"
+        | "gave_permission"
+        | "allowed_again"
+        | "permission_revoked"
+        | "history_revoked"
+        | "history_denial_removed"
+        | "history_denials_lifted" => return None,
         code => panic!("no summary for {code}"),
     })
 }

@@ -43,7 +43,7 @@
               "headAgentId": "agent-cedar",
               "label": "agent-cedar"
             },
-            "summary": "Removed a \"Don't allow\": Mail to example.test",
+            "summary": "Removed a \"Don't allow\" · Mail to example.test",
             "was": "deny"
           }
         ],
