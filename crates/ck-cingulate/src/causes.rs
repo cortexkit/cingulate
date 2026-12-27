@@ -2,10 +2,9 @@
 //! with the findings of `ck doctor`.
 
 use cingulate_decode::Refusal;
-use cingulate_store::StoreTrouble;
 use cortexkit_causes::{
-    Cause, Started, StaticCauseDefinition as Definition, StaticCauseList, StaticValueSpec as Value,
-    ValueType,
+    Cause, Causes, Started, StaticCauseDefinition as Definition, StaticCauseList,
+    StaticValueSpec as Value, ValueType,
 };
 
 const APP_TOO_OLD: Definition = Definition::new(
@@ -13,25 +12,10 @@ const APP_TOO_OLD: Definition = Definition::new(
     "update",
     "The app does not understand this request. Update the app and try again.",
 );
-const DATABASE_DAMAGED: Definition = Definition::new(
-    "database_damaged",
+const APPROVALS_UNAVAILABLE: Definition = Definition::new(
+    "approvals_unavailable",
     "disk",
-    "The Approvals database is damaged. Follow the Approvals guide to restore it or start with a new one.",
-);
-const DATABASE_FOREIGN: Definition = Definition::new(
-    "database_foreign",
-    "disk",
-    "The database in the Approvals folder belongs to a different service. Check the Approvals logs before moving or restoring any files.",
-);
-const DATABASE_IN_USE: Definition = Definition::new(
-    "database_in_use",
-    "wait",
-    "Another program is using the Approvals database. Give it a moment to finish, then try again.",
-);
-const DATABASE_NEWER: Definition = Definition::new(
-    "database_newer",
-    "update",
-    "A newer version of Approvals changed the database. Install the latest version to use it.",
+    "Approvals cannot use its database, so nothing can be approved. The entry behind it says why, and what helps.",
 );
 const DATABASE_OPEN_TO_OTHERS: Definition = Definition::new(
     "database_open_to_others",
@@ -39,16 +23,6 @@ const DATABASE_OPEN_TO_OTHERS: Definition = Definition::new(
     "Other accounts on this computer can read the folder with the Approvals database. Take that right away from them.",
 )
 .with_values(&[Value::new("folder", ValueType::Name).optional()]);
-const DATABASE_UNAVAILABLE: Definition = Definition::new(
-    "database_unavailable",
-    "disk",
-    "Approvals could not open or write to its database. If it keeps happening, check the Approvals logs.",
-);
-const DISK_FULL: Definition = Definition::new(
-    "disk_full",
-    "disk",
-    "There is not enough disk space for the Approvals database. Free up some space.",
-);
 pub(super) const MODULES_UNKNOWN: Definition = Definition::new(
     "modules_unknown",
     "wait",
@@ -56,13 +30,13 @@ pub(super) const MODULES_UNKNOWN: Definition = Definition::new(
 );
 const NEVER_STARTED: Definition = Definition::new(
     "never_started",
-    "not_found",
+    "other",
     "Approvals has not started on this computer yet, so there is nothing to check. There is nothing to do.",
 );
 const NOT_VERIFIED: Definition = Definition::new(
     "not_verified",
     "permission",
-    "The check that it was you did not finish, so no history was deleted. Try again and complete the check.",
+    "The check that it was you did not finish, so nothing was changed. Try again and complete the check.",
 );
 pub(super) const PERMISSION_TOO_LARGE: Definition = Definition::new(
     "permission_too_large",
@@ -96,13 +70,8 @@ pub const LIST: StaticCauseList = StaticCauseList::new(
     crate::MODULE_ID,
     &[
         APP_TOO_OLD,
-        DATABASE_DAMAGED,
-        DATABASE_FOREIGN,
-        DATABASE_IN_USE,
-        DATABASE_NEWER,
+        APPROVALS_UNAVAILABLE,
         DATABASE_OPEN_TO_OTHERS,
-        DATABASE_UNAVAILABLE,
-        DISK_FULL,
         MODULES_UNKNOWN,
         NEVER_STARTED,
         NOT_VERIFIED,
@@ -118,19 +87,14 @@ pub(super) fn entry(definition: Definition) -> Cause {
     Cause::new(definition.code, definition.group)
 }
 
-pub fn store(trouble: StoreTrouble) -> Cause {
-    entry(match trouble {
-        StoreTrouble::Damaged => DATABASE_DAMAGED,
-        StoreTrouble::Foreign => DATABASE_FOREIGN,
-        StoreTrouble::InUse => DATABASE_IN_USE,
-        StoreTrouble::Newer => DATABASE_NEWER,
-        StoreTrouble::Unavailable => DATABASE_UNAVAILABLE,
-        StoreTrouble::Full => DISK_FULL,
-    })
+/// A call that failed on Approvals' own database: first what that means for the person,
+/// then `reason`, which comes from the shared library's list.
+pub(super) fn store(reason: Cause) -> Causes {
+    Causes::from(reason).passed_on(entry(APPROVALS_UNAVAILABLE), "cortexkit-store")
 }
 
 pub(super) fn missing_client_feature(code: &'static str, message: impl Into<String>) -> Refusal {
-    Refusal::new(code, message).with_cause(entry(APP_TOO_OLD))
+    Refusal::new(code, message).with_causes(entry(APP_TOO_OLD))
 }
 
 pub(super) fn not_verified() -> Cause {

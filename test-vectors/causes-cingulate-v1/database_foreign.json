@@ -3,8 +3,18 @@
   "detail": {
     "causes": [
       {
-        "code": "database_foreign",
+        "code": "approvals_unavailable",
         "group": "disk"
+      },
+      {
+        "code": "database_foreign",
+        "group": "defect",
+        "module": "cortexkit-store",
+        "values": {
+          "module": {
+            "id": "cingulate"
+          }
+        }
       }
     ]
   },

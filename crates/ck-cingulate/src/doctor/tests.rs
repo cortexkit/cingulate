@@ -36,12 +36,14 @@ fn checked(home: &Path, mode: Mode) -> Vec<Finding> {
     assert!(findings
         .iter()
         .all(|finding| finding.fix().class() == FixClass::None));
-    let list = causes::LIST.to_list();
+    let lists = [causes::LIST, cortexkit_store::causes::LIST].map(|list| list.to_list());
     for finding in &findings {
         // The library words what it can't read. All other findings are Approvals' own.
         let ours = !matches!(finding.id().as_str(), "store.in_use" | "store.not_checked");
         assert_eq!(!finding.causes().is_empty(), ours, "{finding:?}");
         for cause in finding.causes() {
+            let owner = cause.module.as_deref().unwrap_or(MODULE_ID);
+            let list = lists.iter().find(|list| list.owner == owner).unwrap();
             list.allows(cause).unwrap();
         }
     }

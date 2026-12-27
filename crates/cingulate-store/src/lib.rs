@@ -17,8 +17,8 @@ use cingulate_decode::{
 };
 use cortexkit_lease::LeaseError;
 use cortexkit_store::{
-    open_sqlite, sqlite_error_is_damaged, sqlite_error_is_storage_full, Migration, SqliteStore,
-    StoreError,
+    causes, open_sqlite, sqlite_error_cause, sqlite_error_is_damaged, sqlite_error_is_storage_full,
+    Migration, SqliteStore, StoreError,
 };
 pub use cortexkit_store_types::{sqlite_store_path, Isolation, StorageBackend, StorageDescriptor};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
@@ -387,6 +387,18 @@ impl Error {
                 }
             }
             _ => StoreTrouble::Unavailable,
+        }
+    }
+
+    /// What an app gets to say about this error: a cause from the list that the shared
+    /// library has for the databases of all modules. `module_id` says whose database it is.
+    pub fn cause(&self, module_id: &str) -> cortexkit_causes::Cause {
+        match self {
+            Self::Newer { .. } => causes::database_newer(module_id),
+            Self::Store(error) => error.cause(module_id),
+            Self::Sqlite(error) => sqlite_error_cause(error, module_id),
+            // What was read can't be used, or the system gives no random numbers.
+            _ => StoreError::Backend(self.to_string()).cause(module_id),
         }
     }
 

@@ -513,17 +513,20 @@ has no `detail`. A successful reply that says an answer or a permission was refu
 | Code | Group | When it is used |
 |---|---|---|
 | `app_too_old` | `update` | The app did not declare a feature it needs for this call. |
-| `database_damaged` | `disk` | Approvals cannot use its damaged database. |
-| `database_foreign` | `disk` | The file where Approvals expects its database belongs to another service. |
-| `database_in_use` | `wait` | Another program is using the Approvals database. |
-| `database_newer` | `update` | The database needs a newer version of Approvals. |
-| `database_unavailable` | `disk` | Approvals could not open or write to the database for another reason. |
-| `disk_full` | `disk` | There is no space to write to the database. |
+| `approvals_unavailable` | `disk` | Approvals can't use its database, so nothing can be approved. The next cause says why. |
 | `modules_unknown` | `wait` | Approvals could not get the module list it needs for Permissions. |
 | `not_verified` | `permission` | The check that it was you did not complete, so history deletion never started (`started: "no"`). |
 | `permission_too_large` | `limit` | One permission is too long to be confirmed, or it took the place of too many earlier ones. Removing it and allowing it again helps. |
 | `settings_unreadable` | `settings` | Reserved for health reporting when Approvals cannot read its settings; not sent with a refusal. |
 | `too_many_permissions` | `limit` | The selected permissions are too large to prepare together. |
+
+`approvals_unavailable` always has a second cause, the reason. It comes from the list of the library
+`cortexkit-store`, which is the same for the databases of all parts: `database_damaged`, `database_foreign`,
+`database_in_use`, `database_newer`, `database_unavailable`, `disk_full` and others. Such an entry has
+`"module": "cortexkit-store"`, and its value `module` says whose database it is. CortexKit's apps
+have the words of each list under the name of its owner, here `cortexkit-store`. The findings of `ck doctor`
+have causes, too: these of the library, and from Approvals' own list `database_open_to_others`,
+`never_started`, `permissions_expired` and `removals_waiting`.
 
 `ck-cingulate --causes` prints the same `causes-cingulate.json` list that ships with the release.
 

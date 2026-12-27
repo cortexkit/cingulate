@@ -150,6 +150,31 @@ impl PermissionsRuntime for SilentCatalog {
     }
 }
 
+/// The codes in their order. Each stands in the list of its owner, and what a failed
+/// database means for the person comes before the reason.
+pub fn codes(detail: &Value) -> Vec<String> {
+    let causes = Causes::from_detail(detail).unwrap_or_else(|| panic!("no causes in {detail}"));
+    let [ours, stores] =
+        [ck_cingulate::causes::LIST, cortexkit_store::causes::LIST].map(|list| list.to_list());
+    for cause in causes.iter() {
+        let list = match cause.module.as_deref() {
+            None => &ours,
+            Some(owner) => {
+                assert_eq!(owner, stores.owner);
+                &stores
+            }
+        };
+        list.allows(cause)
+            .unwrap_or_else(|error| panic!("{detail}: {error}"));
+    }
+    let of_store = causes.iter().filter(|cause| cause.module.is_some()).count();
+    assert_eq!(causes.len(), 1 + of_store, "{detail}");
+    if of_store == 1 {
+        assert_eq!(causes[0].code, "approvals_unavailable");
+    }
+    causes.iter().map(|cause| cause.code.clone()).collect()
+}
+
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
     let list = ck_cingulate::causes::LIST.to_list();
     list.check().unwrap();
@@ -196,11 +221,7 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         else {
             panic!("{name}: expected an error with a cause, got {outcome:?}");
         };
-        let causes = Causes::from_detail(&detail).unwrap_or_else(|| panic!("{name}: {detail}"));
-        assert_eq!(causes.len(), 1, "{name}: {detail}");
-        assert_eq!(causes[0].code, name);
-        list.allows(&causes[0])
-            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(codes(&detail).last().unwrap(), name, "{detail}");
         let reply = json!({"code":code,"message":message,"detail":detail});
         let bytes = format!("{}\n", serde_json::to_string_pretty(&reply).unwrap()).into_bytes();
         files.push((format!("{name}.json"), bytes));

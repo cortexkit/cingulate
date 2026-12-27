@@ -343,7 +343,7 @@ impl Handler {
             if let Err(error) = store.set_everyday_check(check) {
                 // It counts for every answer already. The next tick tries again to
                 // change the cards that apps show.
-                self.store_health().failed_with(error.trouble());
+                self.store_health().failed_with(&error);
                 self.store_health().suspect();
             }
             self.note_writes(store);

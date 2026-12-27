@@ -5,6 +5,10 @@ Each other JSON file shows an actual error reply from Approvals. The filename na
 The outer `code` still tells an app what kind of error it received. The cause tells it what to say in the person's
 language. The English `message` remains useful for troubleshooting.
 
+When Approvals can't use its database, there are two causes. The first, `approvals_unavailable`, says what that means
+for the person. The second says why. It belongs to the library `cortexkit-store` (`"module": "cortexkit-store"`), whose
+own list all parts of CortexKit share; its value `module` names the part whose database it is.
+
 The samples cover opening a damaged, foreign, busy, newer or unavailable database; filing a card when the disk has
 no space; a module list that does not answer; a missing app feature; a single permission that is too large to
 confirm; a batch that is too large to confirm at once; and an attempt to delete the history without verifying that

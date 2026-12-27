@@ -213,8 +213,14 @@ fn unavailable() -> Refusal {
     )
 }
 
+/// A permission call that failed on Approvals' own database.
+pub(super) fn store_failed(message: &str, error: &cingulate_store::Error) -> Refusal {
+    Refusal::new("permissions_unavailable", message)
+        .with_causes(crate::causes::store(error.cause(crate::MODULE_ID)))
+}
+
 fn catalog_unavailable() -> Refusal {
-    unavailable().with_cause(crate::causes::entry(crate::causes::MODULES_UNKNOWN))
+    unavailable().with_causes(crate::causes::entry(crate::causes::MODULES_UNKNOWN))
 }
 
 fn optional_text<'a>(params: &'a Value, key: &str) -> Result<Option<&'a str>, Refusal> {
@@ -758,7 +764,7 @@ impl Handler {
             .map(Option::unwrap_or_default)
             .map_err(|error| {
                 tracing::warn!(%error, "could not read kept fleet permissions");
-                unavailable().with_cause(crate::causes::store(error.trouble()))
+                unavailable().with_causes(crate::causes::store(error.cause(crate::MODULE_ID)))
             })
     }
 
@@ -1364,8 +1370,7 @@ impl Handler {
             .transpose()
             .map_err(|error| {
                 tracing::warn!(%error, "could not read pending grant revokes for permissions inventory");
-                Refusal::new("permissions_unavailable", "pending grant revokes could not be read")
-                    .with_cause(crate::causes::store(error.trouble()))
+                store_failed("pending grant revokes could not be read", &error)
             })?
             .unwrap_or_default();
         let pending = PendingRevokes::new(pending);
@@ -1493,8 +1498,7 @@ impl Handler {
                 .map(|store| {
                     store.went_back_notice().map_err(|error| {
                         tracing::warn!(%error, "could not read went-back notice for permissions inventory");
-                        Refusal::new("permissions_unavailable", "went-back notice could not be read")
-                            .with_cause(crate::causes::store(error.trouble()))
+                        store_failed("went-back notice could not be read", &error)
                     })
                 })
                 .transpose()?

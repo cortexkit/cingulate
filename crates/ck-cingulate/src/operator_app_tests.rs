@@ -619,7 +619,7 @@ async fn assert_signed_card_refused(
             .unwrap_err();
         assert_eq!(error.code, code, "{choice}");
         assert!(
-            error.cause.is_none(),
+            error.causes.is_none(),
             "a feature cannot make this route eligible"
         );
     }
@@ -682,7 +682,10 @@ async fn assert_paired_app_statement(
         .unwrap_err();
     assert_eq!(refusal.code, refusal_code);
     assert_eq!(
-        refusal.cause.as_ref().map(|cause| cause.code.as_str()),
+        refusal
+            .causes
+            .as_ref()
+            .map(|causes| causes[0].code.as_str()),
         Some("app_too_old")
     );
     let hidden_change = first_pending_change(&handler, &stamp, json!({"cursor":cursor})).await;

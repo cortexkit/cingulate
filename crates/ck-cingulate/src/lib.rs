@@ -1188,7 +1188,10 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
         method = ?diagnostic_token(method),
         code = error.code,
         reason = ?error.reason,
-        cause = error.cause.as_ref().map(|cause| cause.code.as_str()),
+        // The last one is the reason; one before it only says what that means.
+        cause = (error.causes.as_ref())
+            .and_then(|causes| causes.last())
+            .map(|cause| cause.code.as_str()),
         principal = ?diagnostic_token(stamp.label()),
         kind = ?kind.map(diagnostic_token),
         scope_kind = ?scope_kind.as_ref().and_then(|kind| kind.as_str()),
@@ -1198,11 +1201,11 @@ fn refusal_outcome(stamp: &Stamp, body: &[u8], error: Refusal) -> HandlerOutcome
         elicitation_id = ?elicitation_id.map(diagnostic_token),
         "request refused"
     );
-    match error.cause {
-        Some(cause) => HandlerOutcome::ErrorWithDetail {
+    match error.causes {
+        Some(causes) => HandlerOutcome::ErrorWithDetail {
             code: error.code.into(),
             message: error.message,
-            detail: cortexkit_causes::Causes::from(*cause).add_to_detail(None),
+            detail: causes.add_to_detail(None),
         },
         None => HandlerOutcome::Error {
             code: error.code.into(),
@@ -1461,10 +1464,10 @@ fn store_error(error: cingulate_store::Error) -> Refusal {
     match error {
         cingulate_store::Error::Refused(error) => Refusal {
             reason: error.reason,
-            cause: error.cause,
+            causes: error.causes,
             ..refusal
         },
-        error => refusal.with_cause(causes::store(error.trouble())),
+        error => refusal.with_causes(causes::store(error.cause(MODULE_ID))),
     }
 }
 fn text<'a>(params: &'a Value, key: &str) -> Result<&'a str, Refusal> {
@@ -1626,7 +1629,7 @@ impl Handler {
     fn open_failed(&self, error: &cingulate_store::Error, in_handover: bool) -> bool {
         let trouble = error.trouble();
         let handover = in_handover && error.is_lease_held();
-        let news = self.store_health().open_failed(trouble, handover);
+        let news = self.store_health().open_failed(error, handover);
         let retry = trouble.may_pass();
         // Once per reason, not once per try.
         if news && !handover {
@@ -1779,7 +1782,7 @@ impl Handler {
     }
 
     fn closed_store(code: &'static str, health: &store_health::StoreHealth) -> Refusal {
-        Refusal::new(code, "consent store is not open").with_cause(causes::store(health.trouble()))
+        Refusal::new(code, "consent store is not open").with_causes(causes::store(health.cause()))
     }
 
     fn store_not_open(&self, code: &'static str) -> Refusal {
@@ -1798,7 +1801,7 @@ impl Handler {
         self.note_writes(store);
         result.map_err(|error| {
             if error.code() == STORE_ERROR {
-                self.store_health().failed_with(error.trouble());
+                self.store_health().failed_with(&error);
             }
             store_error(error)
         })

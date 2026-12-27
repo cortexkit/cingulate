@@ -3,8 +3,18 @@
   "detail": {
     "causes": [
       {
-        "code": "database_damaged",
+        "code": "approvals_unavailable",
         "group": "disk"
+      },
+      {
+        "code": "database_damaged",
+        "group": "disk",
+        "module": "cortexkit-store",
+        "values": {
+          "module": {
+            "id": "cingulate"
+          }
+        }
       }
     ]
   },

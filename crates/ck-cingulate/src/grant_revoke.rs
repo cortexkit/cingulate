@@ -424,7 +424,7 @@ impl Handler {
         .map_err(|error| {
             tracing::warn!(%error, "could not enqueue grant revoke");
             Refusal {
-                cause: error.cause,
+                causes: error.causes,
                 ..Refusal::new(
                     "permissions_unavailable",
                     "grant revoke could not be stored",
@@ -479,7 +479,7 @@ impl Handler {
             .map_err(|error| {
                 tracing::warn!(%error, "could not queue repeated grant revoke");
                 Refusal {
-                    cause: error.cause,
+                    causes: error.causes,
                     ..Refusal::new(
                         "permissions_unavailable",
                         "grant revoke could not be stored",

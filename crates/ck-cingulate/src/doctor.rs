@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use cingulate_store::{can_use_newer, StoreTrouble, MIGRATIONS, MIGRATION_NAMESPACE};
+use cingulate_store::{can_use_newer, MIGRATIONS, MIGRATION_NAMESPACE};
 use ck_cingulate::{causes, Clock, SystemClock, MODULE_ID};
 use cortexkit_causes::Cause;
 use cortexkit_doctor::{
@@ -15,6 +15,7 @@ use cortexkit_doctor::{
     store::{NotRead, Store, READ_PRAGMAS},
     Evidence, EvidenceValue, Finding, FindingId, Fix, Mode, ModuleId, Severity,
 };
+use cortexkit_store::{causes::database_newer, StoreError};
 use rusqlite::{config::DbConfig, Connection, ErrorCode, OpenFlags};
 
 #[cfg(test)]
@@ -404,7 +405,7 @@ fn store_newer(stored: i64, latest: u32) -> Finding {
             evidence("newest_known_version", EvidenceValue::Version(latest.to_string())),
         ],
     );
-    because(newer, vec![causes::store(StoreTrouble::Newer)])
+    because(newer, vec![database_newer(MODULE_ID)])
 }
 
 fn store_corrupt() -> Finding {
@@ -414,7 +415,10 @@ fn store_corrupt() -> Finding {
         "Approvals' store failed its integrity check. The Approvals page in CortexKit's guide says how to start with a new one. Your permissions stay.",
         vec![],
     );
-    because(corrupt, vec![causes::store(StoreTrouble::Damaged)])
+    because(
+        corrupt,
+        vec![StoreError::Damaged(String::new()).cause(MODULE_ID)],
+    )
 }
 
 fn evidence(name: &str, value: EvidenceValue) -> Evidence {

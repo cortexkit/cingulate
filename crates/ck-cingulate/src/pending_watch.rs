@@ -223,7 +223,9 @@ impl Handler {
                 tracing::warn!(
                     card = failure.card.as_deref().unwrap_or("none"),
                     code = failure.refusal.code,
-                    cause = failure.refusal.cause.as_ref().map(|cause| cause.code.as_str()),
+                    cause = (failure.refusal.causes.as_ref())
+                        .and_then(|causes| causes.last())
+                        .map(|cause| cause.code.as_str()),
                     error = %failure.refusal.message,
                     "consent.watch_pending ended by an error after streaming; sent reread"
                 );

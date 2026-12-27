@@ -495,11 +495,7 @@ impl Handler {
         };
         store.mark_went_back_seen(noticed_at_ms).map_err(|error| {
             tracing::warn!(%error, "could not end the went-back notice");
-            Refusal::new(
-                "permissions_unavailable",
-                "went-back notice could not be updated",
-            )
-            .with_cause(crate::causes::store(error.trouble()))
+            crate::permissions::store_failed("went-back notice could not be updated", &error)
         })?;
         Ok(json!({}))
     }

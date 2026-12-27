@@ -486,7 +486,8 @@ pub struct Refusal {
     pub message: String,
     /// Fixed diagnostic label for logs only; never derived from caller data.
     pub reason: Option<&'static str>,
-    pub cause: Option<Box<cortexkit_causes::Cause>>,
+    /// Why, for an app that says it in the person's language.
+    pub causes: Option<Box<cortexkit_causes::Causes>>,
 }
 
 impl Refusal {
@@ -495,7 +496,7 @@ impl Refusal {
             code,
             message: message.into(),
             reason: None,
-            cause: None,
+            causes: None,
         }
     }
 
@@ -504,8 +505,8 @@ impl Refusal {
         self
     }
 
-    pub fn with_cause(mut self, cause: cortexkit_causes::Cause) -> Self {
-        self.cause = Some(Box::new(cause));
+    pub fn with_causes(mut self, causes: impl Into<cortexkit_causes::Causes>) -> Self {
+        self.causes = Some(Box::new(causes.into()));
         self
     }
 

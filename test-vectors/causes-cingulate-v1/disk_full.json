@@ -3,8 +3,18 @@
   "detail": {
     "causes": [
       {
-        "code": "disk_full",
+        "code": "approvals_unavailable",
         "group": "disk"
+      },
+      {
+        "code": "disk_full",
+        "group": "disk",
+        "module": "cortexkit-store",
+        "values": {
+          "module": {
+            "id": "cingulate"
+          }
+        }
       }
     ]
   },

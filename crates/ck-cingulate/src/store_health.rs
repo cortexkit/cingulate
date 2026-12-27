@@ -2,7 +2,9 @@
 //! tried again. Without this, a disk that was full for a minute at the start
 //! left Approvals dead until a person restarted it, and a store that failed
 //! later still counted as healthy.
-use cingulate_store::StoreTrouble;
+use cingulate_store::{Error, StoreTrouble};
+use cortexkit_causes::Cause;
+use cortexkit_store::StoreError;
 use subc_protocol::session::{HealthReport, HealthStatus};
 
 /// Ticks that have to fail in a row before the report says so. One failure can
@@ -19,6 +21,8 @@ pub(super) struct StoreHealth {
     open: bool,
     /// Why the last opening or tick failed.
     trouble: Option<StoreTrouble>,
+    /// The same for an app.
+    cause: Option<Cause>,
     /// Another process holds the store, and it may just be ending.
     handover: bool,
     failed_ticks: u32,
@@ -32,8 +36,12 @@ impl StoreHealth {
         self.open
     }
 
-    pub(super) fn trouble(&self) -> StoreTrouble {
-        self.trouble.unwrap_or(StoreTrouble::Unavailable)
+    /// Why the store can't be used. Before the first try to open it, nobody knows more
+    /// than that it isn't there.
+    pub(super) fn cause(&self) -> Cause {
+        self.cause
+            .clone()
+            .unwrap_or_else(|| StoreError::Backend("not opened yet".into()).cause(crate::MODULE_ID))
     }
 
     pub(super) fn is_damaged(&self) -> bool {
@@ -48,10 +56,12 @@ impl StoreHealth {
     }
 
     /// Returns whether this is news: the first failure, or one for another reason.
-    pub(super) fn open_failed(&mut self, trouble: StoreTrouble, handover: bool) -> bool {
+    pub(super) fn open_failed(&mut self, error: &Error, handover: bool) -> bool {
+        let trouble = error.trouble();
         let news = self.trouble != Some(trouble) || self.handover != handover;
         *self = Self {
             trouble: Some(trouble),
+            cause: Some(error.cause(crate::MODULE_ID)),
             handover,
             ..Self::default()
         };
@@ -67,9 +77,10 @@ impl StoreHealth {
         std::mem::take(&mut self.check)
     }
 
-    pub(super) fn failed_with(&mut self, trouble: StoreTrouble) {
+    pub(super) fn failed_with(&mut self, error: &Error) {
         if self.open {
-            self.trouble = Some(trouble);
+            self.trouble = Some(error.trouble());
+            self.cause = Some(error.cause(crate::MODULE_ID));
         }
     }
 
@@ -82,6 +93,7 @@ impl StoreHealth {
         if self.open {
             self.failed_ticks = 0;
             self.trouble = None;
+            self.cause = None;
         }
     }
 
