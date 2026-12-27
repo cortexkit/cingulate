@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.91.0 (ck-cingulate), 0.19.62 (cingulate-vectors)
+
 - The history says some things more clearly in English: "For the project garden" where it said "For garden", which could be
   a Fonso's name; "Accept settings.json as it was then" where "Accepts …" sounded done even beside a "Not allowed"; and
   "files or folders" where both can be meant. The first one also stands on the permission's card. Older entries keep their
