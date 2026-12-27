@@ -17,7 +17,7 @@
       },
       {
         "label": "On that page",
-        "value": "Tick the missing permission; Cloudflare may not do it by itself"
+        "value": "Tick the missing permission; Cloudflare might not do it for you"
       }
     ],
     "kind": "consent",
@@ -31,13 +31,13 @@
         "label": "Not now"
       },
       {
-        "detail": "\"Don't ask again\" counts for every Fonso. Tools that need this then leave their lists until you turn asking on again on the plugin's page.",
+        "detail": "\"Don't ask again\" counts for every Fonso. No Fonso sees the tools that need this then, until you turn asking on again on the plugin's page.",
         "effect": "decline",
         "id": "dont_ask",
         "label": "Don't ask again"
       }
     ],
-    "prompt": "You signed in at Cloudflare, but `zones:read` isn't ticked there yet. Cedar wants to use “Execute” in Cloudflare. You decide on Cloudflare's own page, and only there a permission is added.",
+    "prompt": "You signed in at Cloudflare, but this isn't ticked there yet: zones:read. Cedar wants to use “Execute” in Cloudflare. You decide on Cloudflare's own page, and only there a permission is added.",
     "scope": {
       "connection_id": "plugin-cortexkit__cloudflare",
       "request_id": "access-0000000000000000"
