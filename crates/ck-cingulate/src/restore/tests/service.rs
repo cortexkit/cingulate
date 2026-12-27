@@ -101,7 +101,7 @@ impl Setup {
             Some(&self.home),
             |run| {
                 assert_eq!(run, RUN);
-                Ok(serde_json::to_vec(reply).unwrap())
+                Ok(reply.clone())
             },
             |_| Ok(()),
         )

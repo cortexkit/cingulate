@@ -6,6 +6,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - The history also shows permissions that ended because you switched off a plugin or an ability, or removed a tool
   server. A module reports them with the new call `permissions.report_removed` (`history-removals/v1`).
+- When a whole computer is brought back (`ck restore`), Approvals brings its history back as a step of that restore: it
+  asks the CortexKit service whether you confirmed it. That needs CortexKit 0.25.52 or newer.
 
 ## 0.89.0 (ck-cingulate), 0.19.60 (cingulate-vectors)
 

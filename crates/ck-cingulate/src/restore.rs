@@ -4,6 +4,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     process::ExitCode,
+    time::Duration,
 };
 
 use cingulate_store::{
@@ -22,6 +23,8 @@ use cortexkit_restore::{
 };
 use cortexkit_store::{acquire_store_lease, StoreLease};
 use rusqlite::{config::DbConfig, Connection, OpenFlags};
+use serde_json::Value;
+use subc_client_rs::{ConsumerOptions, SubcConsumer};
 
 use crate::doctor::{has_sqlite_header, is_link, module_store_path};
 
@@ -31,6 +34,7 @@ mod undo;
 use refusal::Refusal;
 
 const STORE_ENTRY: &str = "cingulate/store";
+const SERVICE_ANSWERS_WITHIN: Duration = Duration::from_secs(20);
 
 pub(super) fn run(args: &[OsString]) -> ExitCode {
     let call = Call::parse_or_exit(args.iter().cloned());
@@ -49,21 +53,31 @@ pub(super) fn run(args: &[OsString]) -> ExitCode {
     }
 }
 
-fn ask_run(_id: &str) -> Result<Vec<u8>, ()> {
-    // The client has no restore.run operation yet. Do not fall back to a restore by hand.
-    Err(())
+/// What the service says about this run. Without its clear answer nothing is done:
+/// the person said yes to the service, and only it knows to what.
+fn ask_run(id: &str) -> Result<Value, ()> {
+    let asked = || -> Result<Value, Box<dyn std::error::Error>> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        runtime.block_on(async {
+            let service = SubcConsumer::connect_default_local(ConsumerOptions::default()).await?;
+            Ok(service.restore_run(id, SERVICE_ANSWERS_WITHIN).await?)
+        })
+    };
+    asked().map_err(|error| eprintln!("The CortexKit service didn't confirm this restore: {error}"))
 }
 
 fn execute(
     call: &Call,
     home: Option<&Path>,
-    ask: impl FnOnce(&str) -> Result<Vec<u8>, ()>,
+    ask: impl FnOnce(&str) -> Result<Value, ()>,
     copied: impl FnOnce(u64) -> io::Result<()>,
 ) -> Result<Answer, Refusal> {
     let reply;
     let run = if let Some(id) = &call.run {
-        let bytes = ask(id).map_err(|()| Refusal::RunUnknown)?;
-        reply = RestoreRunReply::decode(&bytes).map_err(|_| Refusal::RunUnknown)?;
+        let answered = ask(id).map_err(|()| Refusal::RunUnknown)?;
+        reply = RestoreRunReply::from_value(answered).map_err(|_| Refusal::RunUnknown)?;
         Some(
             reply
                 .verify_step_for(id, MODULE_ID)

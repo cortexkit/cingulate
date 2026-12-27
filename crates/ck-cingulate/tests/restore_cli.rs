@@ -14,6 +14,9 @@ use tempfile::TempDir;
 
 #[path = "restore_cli/handler.rs"]
 mod handler;
+#[cfg(unix)]
+#[path = "restore_cli/service.rs"]
+mod service;
 
 const EXAMPLE: &str = include_str!("fixtures/restore-v1/restore.json");
 const ANSWERS: &str = include_str!("fixtures/restore-v1/answers.jsonl");
@@ -80,13 +83,19 @@ impl Setup {
         let call = Call::parse(args.iter().cloned()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_ck-cingulate"))
             .env("XDG_DATA_HOME", &self.home)
+            // Never the service of the computer that runs the tests.
+            .env("SUBC_CONNECTION_FILE", self.connection_file())
             .arg("restore")
             .args(args)
             .output()
             .unwrap();
         let exit = run.status.code().expect("restore exit code");
         assert_eq!(exit, status, "{run:?}");
-        assert!(run.stderr.is_empty(), "{run:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&run.stderr).contains("didn't confirm this restore"),
+            !run.stderr.is_empty(),
+            "{run:?}"
+        );
         read_lines(run.stdout.as_slice(), &call, exit).expect("shared reader accepts the answer");
         let lines: Vec<Value> = String::from_utf8(run.stdout)
             .unwrap()
@@ -99,6 +108,10 @@ impl Setup {
             .iter()
             .all(|line| line["progress"].is_object() && line.get("result").is_none()));
         lines
+    }
+
+    fn connection_file(&self) -> PathBuf {
+        self._tmp.path().join("connection.json")
     }
 
     fn place(&self, status: i32) -> Vec<Value> {
