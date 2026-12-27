@@ -7,7 +7,7 @@ pub fn label(code: &str) -> Option<&'static str> {
         "command" => "Command",
         "covers" => "Covers",
         "folder" => "Folder",
-        "paths" => "Paths",
+        "files_and_folders" => "Files and folders",
         "reason" => "Reason",
         _ => return None,
     })
@@ -18,6 +18,7 @@ pub fn value(code: &str, values: &Value) -> Option<String> {
         "reads_files" => "Reads files".into(),
         "changes_files" => "Changes files".into(),
         "runs_command" => "Runs a command".into(),
+        "everything" => "Everything".into(),
         "folder_and_everything" => format!(
             "{} and everything in it",
             values["folder"].as_str().unwrap()

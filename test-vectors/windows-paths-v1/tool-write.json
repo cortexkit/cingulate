@@ -29,7 +29,7 @@
                 "value": "Changes files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
               },
               {
@@ -129,7 +129,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
             },
             {
@@ -249,7 +249,7 @@
                 "value": "Changes files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
               },
               {
@@ -349,7 +349,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
             },
             {

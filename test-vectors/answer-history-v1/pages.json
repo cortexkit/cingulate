@@ -114,7 +114,7 @@
                   "value": "Changes files"
                 },
                 {
-                  "label": "Paths",
+                  "label": "Files and folders",
                   "value": "/Users/zoe/garden/plan.md"
                 },
                 {
@@ -347,7 +347,7 @@
               ],
               "id": "el_3",
               "kind": "sandbox_escape",
-              "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+              "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -463,7 +463,7 @@
                   "value": "Changes files"
                 },
                 {
-                  "label": "Paths",
+                  "label": "Files and folders",
                   "value": "/Users/zoe/taxes"
                 },
                 {
@@ -473,7 +473,7 @@
               ],
               "id": "acc_6",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to change /Users/zoe/taxes",
+              "prompt": "One of Cedar's workers wants to change /Users/zoe/taxes",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -502,7 +502,7 @@
                   "value": "Reads files"
                 },
                 {
-                  "label": "Paths",
+                  "label": "Files and folders",
                   "value": "/Users/zoe/garden/beds.csv"
                 },
                 {
@@ -512,7 +512,7 @@
               ],
               "id": "acc_2",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to read /Users/zoe/garden/beds.csv",
+              "prompt": "One of Cedar's workers wants to read /Users/zoe/garden/beds.csv",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -563,7 +563,7 @@
                   "value": "Changes files"
                 },
                 {
-                  "label": "Paths",
+                  "label": "Files and folders",
                   "value": "/Users/zoe/garden/plan.md"
                 },
                 {

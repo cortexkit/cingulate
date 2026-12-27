@@ -44,7 +44,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "C:\\Users\\zoe\\garden\\plan.txt"
             },
             {
@@ -67,7 +67,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow changes in garden"
+              "label": "Always allow changes to everything in garden"
             },
             {
               "effect": "decline",
@@ -141,7 +141,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "C:\\Users\\zoe\\garden\\plan.txt"
             },
             {
@@ -238,7 +238,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "C:\\Users\\zoe\\garden\\plan.txt"
             },
             {
@@ -261,7 +261,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow changes in C:\\"
+              "label": "Always allow changes to everything in C:\\"
             },
             {
               "effect": "decline",

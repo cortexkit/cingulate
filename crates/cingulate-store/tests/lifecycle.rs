@@ -62,7 +62,7 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
             .unwrap()
     };
     let old = create(filing.clone(), identity.clone()).record;
-    assert!(old.phone_wire(None, None).get("words").is_none());
+    assert!(old.phone_wire(None, None, None).get("words").is_none());
 
     filing["words"]["steps"] = json!({"code":"open_system_settings"});
     let mut different = filing.clone();
@@ -72,7 +72,7 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
     let replay = create(different, identity.clone()).record;
     assert_eq!(replay.elicitation_id, old.elicitation_id);
     assert_eq!(replay.identity, identity);
-    assert!(replay.phone_wire(None, None).get("words").is_none());
+    assert!(replay.phone_wire(None, None, None).get("words").is_none());
     let replay = create(filing.clone(), identity);
     assert!(
         replay.changed,
@@ -81,7 +81,7 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
     let replay = replay.record;
     assert_eq!(replay.elicitation_id, old.elicitation_id);
     assert_eq!(
-        replay.phone_wire(None, None)["words"]["facts"][1]["value"],
+        replay.phone_wire(None, None, None)["words"]["facts"][1]["value"],
         filing["words"]["steps"]
     );
 }
@@ -107,7 +107,7 @@ fn a_saved_sandbox_text_that_differs_from_its_phrase_stays_in_english() {
         |request| request.title = "Run a command outside the sandbox?".into(),
         |request| {
             request.prompt =
-                "Runs outside the Standard sandbox, with full access to your logins and files."
+                "Runs outside the standard sandbox, with full access to your logins and files."
                     .into()
         },
         |request| request.target.label = "Command".into(),
@@ -124,7 +124,11 @@ fn a_saved_sandbox_text_that_differs_from_its_phrase_stays_in_english() {
 
 #[test]
 fn the_sandbox_question_and_its_facts_name_the_same_level() {
-    for level in ["credentials", "standard", "strict"] {
+    for (level, label) in [
+        ("credentials", "Credentials only"),
+        ("standard", "Standard"),
+        ("strict", "Strict"),
+    ] {
         let request = ConsentRequest::decode(json!({
             "kind":"sandbox_escape", "sandbox_escape":{
                 "call_key":"sample", "command":"pwd", "cwd":"/example", "shell":"/bin/sh",
@@ -138,10 +142,18 @@ fn the_sandbox_question_and_its_facts_name_the_same_level() {
             .as_ref()
             .unwrap()
             .card_words(&request);
-        assert_eq!(words.unwrap()["prompt"]["values"]["level"], level);
-        assert!(request
-            .prompt
-            .starts_with(&format!("Runs outside the {level} sandbox,")));
+        assert_eq!(
+            words.unwrap()["prompt"],
+            json!({
+                "module":"cingulate", "code":"runs_outside_sandbox_level", "values":{"level":level}
+            })
+        );
+        assert_eq!(
+            request.prompt,
+            format!(
+                "Runs outside the “{label}” sandbox, with full access to your logins and files."
+            )
+        );
     }
 }
 
@@ -2284,7 +2296,7 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
     let long = "a-very-long-folder-name-that-only-differs-in-the-end-2026-12";
     let (long_folder, long_name) = (
         format!("/work/{long}/**"),
-        "Always allow reading in a-very-long-folder-…s-in-the-end-2026-12",
+        "Always allow reading everything in a-very-long-folder-…s-in-the-end-2026-12",
     );
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
@@ -2293,13 +2305,13 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
             "head",
             "read",
             "/work/garden/pictures/**",
-            "Always allow reading in pictures",
+            "Always allow reading everything in pictures",
         ),
         (
             "head",
             "write",
             "/work/garden/pictures/**",
-            "Always allow changes in pictures",
+            "Always allow changes to everything in pictures",
         ),
         (
             "head",
@@ -2317,16 +2329,26 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
             "worker",
             "read",
             "/work/garden/**",
-            "Allow reading in garden until this worker ends",
+            "Until this worker ends, allow reading everything in garden",
         ),
         (
             "head",
             "read",
             r"C:\Users\zoe\garden\**",
-            "Always allow reading in garden",
+            "Always allow reading everything in garden",
         ),
-        ("head", "read", "/**", "Always allow reading in /"),
-        ("head", "read", r"C:\**", r"Always allow reading in C:\"),
+        (
+            "head",
+            "read",
+            "/**",
+            "Always allow reading everything in /",
+        ),
+        (
+            "head",
+            "read",
+            r"C:\**",
+            r"Always allow reading everything in C:\",
+        ),
         (
             "head",
             "read",
@@ -2338,15 +2360,6 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
             "write",
             "/work/garden/*.md",
             "Always allow changes to everything under “Covers”",
-        ),
-        ("head", "exec", "wc -l plan.md", "Always allow this command"),
-        ("head", "exec", "wc *", "Always allow commands like wc *"),
-        ("head", "exec", "*", "Always allow every command"),
-        (
-            "worker",
-            "exec",
-            "*",
-            "Allow every command until this worker ends",
         ),
         ("head", "read", long_folder.as_str(), long_name),
     ]
@@ -2382,12 +2395,9 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
         if worker {
             request["head_policy"] = json!("allow");
         }
-        if operation == "exec" {
-            request["command"] = json!("wc -l plan.md");
-        }
         let request = cingulate_decode::AccessRequest::decode(request).unwrap();
         let record = store.access_create(identity, request, 100).unwrap().record;
-        let options = record.phone_wire(None, None)["options"].clone();
+        let options = record.phone_wire(None, None, None)["options"].clone();
         let lasting = options.as_array().unwrap().iter();
         let lasting = lasting.clone().find(|option| option["id"] == "allow_scope");
         assert_eq!(lasting.unwrap()["label"], label);

@@ -366,6 +366,14 @@ async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
     worker_card["head_policy"] = json!("not_held");
     worker_card["reason"] = json!("I want to compare this with my notes.");
     worker_card["words"]["reason"] = json!("as_written");
+    let mut worker_folder = permission("worker-folder", &[path], "/example/orchard/**");
+    worker_folder["head_policy"] = json!("not_held");
+    let mut sandbox_always = clean_sandbox.clone();
+    sandbox_always["sandbox_escape"]["call_key"] = json!("outside-inventory");
+    sandbox_always["sandbox_escape"]["escapes_level"] = json!("credentials");
+    sandbox_always["sandbox_escape"]["always_programs"] =
+        json!({"project_root":"/example/orchard","programs":["/usr/bin/ls"]});
+    let mut named_later = Vec::new();
     for (name, who, filing) in [
         ("file", &head, file),
         (
@@ -425,6 +433,9 @@ async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
         ),
         ("sandbox-without-note", &head, clean_sandbox),
         ("unworded-file", &head, unworded),
+        ("unnamed-file", &head, permission("unnamed-file", &[], "**")),
+        ("worker-folder", &worker, worker_folder),
+        ("sandbox-always", &head, sandbox_always),
     ] {
         let filed = exchange(&f, who, "consent.request", filing).await;
         let id = result(&filed)["elicitation_id"]
@@ -432,7 +443,7 @@ async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
             .unwrap()
             .to_owned();
         cases.insert(format!("{name}-file"), filed);
-        if name == "worker" {
+        if matches!(name, "worker" | "worker-folder") {
             let relay = stamp("reserved:prefrontal");
             let answer = exchange(
                 &f,
@@ -445,21 +456,31 @@ async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
             )
             .await;
             assert_eq!(result(&answer)["ok"], true);
-            cases.insert("worker-head-answer".into(), answer);
+            cases.insert(format!("{name}-head-answer"), answer);
         }
         if matches!(name, "worker" | "sandbox-without-note") {
             let read = exchange(&f, who, "consent.get", json!({"elicitation_id":id})).await;
             result(&read);
             cases.insert(format!("{name}-requester-get"), read);
         }
-        let features = json!(["sandbox-escape-approval"]);
-        let app = get(&f, &id, features.clone()).await;
+        let features = if name == "sandbox-always" {
+            json!(["sandbox-escape-approval", "sandbox-escape-always"])
+        } else {
+            json!(["sandbox-escape-approval"])
+        };
+        let app = get(&f, &id, features).await;
         result(&app);
         cases.insert(format!("{name}-app"), app);
-        if name == "file" {
-            names.0.store(true, Ordering::SeqCst);
-            cases.insert("file-app-after-name".into(), get(&f, &id, features).await);
+        if matches!(name, "file" | "worker" | "worker-folder") {
+            named_later.push((name, id));
         }
+    }
+    names.0.store(true, Ordering::SeqCst);
+    for (name, id) in named_later {
+        cases.insert(
+            format!("{name}-app-after-name"),
+            get(&f, &id, json!(["sandbox-escape-approval"])).await,
+        );
     }
     let mut missing = permission("missing-words", &[path], path);
     missing["words"] = json!({});

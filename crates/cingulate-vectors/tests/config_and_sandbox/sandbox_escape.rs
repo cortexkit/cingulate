@@ -207,7 +207,7 @@ async fn preserves_full_command_and_fixed_text_on_every_served_surface() {
         assert_eq!(card["title"], "Run one command outside the sandbox?");
         assert_eq!(
             card["prompt"],
-            "Runs outside the standard sandbox, with full access to your logins and files."
+            "Runs outside the “Standard” sandbox, with full access to your logins and files."
         );
         assert_eq!(card["expiresAtMs"], EXPIRY);
         assert_eq!(card["default"], "decline");
@@ -920,7 +920,7 @@ async fn always_programs_are_hidden_from_legacy_operator_get_list_watch_and_answ
     assert_eq!(old["options"].as_array().unwrap().len(), 2);
     assert_eq!(new["options"].as_array().unwrap().len(), 3);
     assert!(new["options"].as_array().unwrap().contains(&json!({
-        "id":"always_programs", "label":"Always allow these programs for this project", "effect":"grant"
+        "id":"always_programs", "label":"Always let these programs run outside the sandbox in this project", "effect":"grant"
     })));
     assert_eq!(new["default"], "decline");
 

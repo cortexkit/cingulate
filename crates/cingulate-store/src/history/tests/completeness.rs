@@ -362,6 +362,7 @@ pub fn assert_complete(entry: &Value, capability_rows: usize) {
                 | "Folder"
                 | "Folders"
                 | "Paths"
+                | "Files and folders"
                 | "What for"
                 | "Always allowed programs"
                 | "Project"
@@ -374,7 +375,10 @@ pub fn assert_complete(entry: &Value, capability_rows: usize) {
                 | "Reason" => (true, 0),
                 "Action" => (true, usize::from(known_action)),
                 // A raw pattern isn't a sentence either.
-                "Covers" => (true, usize::from(value.ends_with(" and everything in it"))),
+                "Covers" => (
+                    true,
+                    usize::from(value == "Everything" || value.ends_with(" and everything in it")),
+                ),
                 "Setting" | "Settings file" | "How long" | "Computers" | "No longer counts"
                 | "Kept by" | "Removed on" | "Removed with" | "Revoked on" | "Revoked with" => {
                     (true, 1)

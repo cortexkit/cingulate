@@ -488,7 +488,12 @@ fn assert_tool_permission(groups: &[(String, Vec<&Value>)]) {
         assert_eq!(get["requesterLabel"], "reserved:aft");
         assert_eq!(get["requesterName"], "Agent Foundational Toolkit");
         assert_eq!(get["default"], "deny");
-        assert_eq!(option_ids(get), ["allow_once", "allow_scope", "deny"]);
+        let expected = if get.get("command").is_some() {
+            &["allow_once", "deny"][..]
+        } else {
+            &["allow_once", "allow_scope", "deny"][..]
+        };
+        assert_eq!(option_ids(get), expected);
         assert!(get.get("expiresAtMs").is_none());
         assert_tool_answer(
             reply_at(s, answer_at, "phone", "consent.answer"),

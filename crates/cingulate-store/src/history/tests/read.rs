@@ -299,6 +299,12 @@ fn every_app_shows_the_same_word_for_an_answer() {
             true,
         ),
         (
+            json!({"effect":"grant","id":"allow_scope",
+                 "label":"Until this worker ends, allow reading everything in garden"}),
+            "Allowed for this worker",
+            true,
+        ),
+        (
             json!({"effect":"grant","id":"allow","duration":"permanent"}),
             "Always allowed",
             true,

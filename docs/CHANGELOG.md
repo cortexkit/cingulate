@@ -4,6 +4,12 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Cards for files and commands say more exactly what you give: "Always allow reading everything in orchard", "Until this
+  worker ends, allow …", "Always let these programs run outside the sandbox in this project". A worker without a name of
+  its own is "One of Cedar's workers". Every changed text has a new phrase code; the others keep theirs.
+- A command inside the sandbox and a request that names no file offer only "Allow once" and "Don't allow". Nothing
+  remembered a lasting answer to them. `allow_scope` from the person is refused with `elicitation_choice_not_offered`, also
+  on cards that were open before the update; a lead can still send it for its worker, and it counts once.
 - A permission is revoked, a "Don't allow" is removed: the history, the question before it and `ck doctor` use these words
   now, as the apps do. Entries that the history has already keep theirs. No wire name changes.
 - The history also shows permissions that ended because you switched off a plugin or an ability, or removed a tool

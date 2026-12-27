@@ -46,7 +46,7 @@
               "value": "Reads files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "/example/orchard/plan.md"
             },
             {
@@ -126,7 +126,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/plan.md"
               },
               {
@@ -270,7 +270,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "/example/orchard/notes.md"
             },
             {
@@ -350,7 +350,7 @@
                 "value": "Changes files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/notes.md"
               },
               {
@@ -500,10 +500,6 @@
             {
               "label": "Reason",
               "value": "Prune the orchard branches"
-            },
-            {
-              "label": "Covers",
-              "value": "*"
             }
           ],
           "kind": "tool_permission",
@@ -513,11 +509,6 @@
               "effect": "grant",
               "id": "allow_once",
               "label": "Allow once"
-            },
-            {
-              "effect": "grant",
-              "id": "allow_scope",
-              "label": "Always allow every command"
             },
             {
               "effect": "decline",
@@ -584,10 +575,6 @@
               {
                 "label": "Reason",
                 "value": "Prune the orchard branches"
-              },
-              {
-                "label": "Covers",
-                "value": "*"
               }
             ],
             "kind": "tool_permission",
@@ -597,11 +584,6 @@
                 "effect": "grant",
                 "id": "allow_once",
                 "label": "Allow once"
-              },
-              {
-                "effect": "grant",
-                "id": "allow_scope",
-                "label": "Always allow every command"
               },
               {
                 "effect": "decline",
@@ -796,7 +778,7 @@
               "value": "Reads files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "/example/orchard/seeds.csv"
             },
             {
@@ -825,7 +807,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Allow reading seeds.csv until this worker ends"
+              "label": "Until this worker ends, allow reading seeds.csv"
             },
             {
               "effect": "decline",
@@ -888,7 +870,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/seeds.csv"
               },
               {
@@ -917,7 +899,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Allow reading seeds.csv until this worker ends"
+                "label": "Until this worker ends, allow reading seeds.csv"
               },
               {
                 "effect": "decline",
@@ -1169,7 +1151,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/repeat.md"
               },
               {
@@ -1253,7 +1235,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/repeat.md"
               },
               {
@@ -1400,7 +1382,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/withdrawn.md"
               },
               {
@@ -1503,7 +1485,7 @@
               "value": "Reads files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "/example/orchard/summary.txt"
             },
             {
@@ -1574,7 +1556,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/summary.txt"
               },
               {
@@ -1651,7 +1633,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/summary.txt"
               },
               {
@@ -1751,7 +1733,7 @@
               "value": "Changes files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "/example/orchard/irrigation.conf"
             },
             {
@@ -1829,7 +1811,7 @@
                 "value": "Changes files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/irrigation.conf"
               },
               {
@@ -1913,7 +1895,7 @@
                 "value": "Changes files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "/example/orchard/irrigation.conf"
               },
               {

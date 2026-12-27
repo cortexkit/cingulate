@@ -181,12 +181,23 @@ impl AccessRecord {
         }
     }
 
-    pub fn session_choice_not_offered(&self, choice: &str) -> bool {
-        self.quick_session() && choice == "allow_scope"
+    /// Nobody remembers an answer to a command, neither Approvals nor the module that
+    /// asks. So "allow in this scope" covers just this one run of it.
+    pub(crate) fn command(&self) -> Option<&str> {
+        match &self.request {
+            AccessRequest::ToolPermission { command, .. } => command.as_deref(),
+            AccessRequest::MacosPermission { .. } => None,
+        }
+    }
+
+    pub fn user_choice_not_offered(&self, choice: &str) -> bool {
+        // Without a file, nobody could say what a lasting answer allows.
+        let no_file = || matches!(&self.request, AccessRequest::ToolPermission { paths, .. } if paths.is_empty());
+        choice == "allow_scope" && (self.quick_session() || self.command().is_some() || no_file())
     }
 
     fn user_answers(&self) -> Vec<&'static str> {
-        if self.session_choice_not_offered("allow_scope") {
+        if self.user_choice_not_offered("allow_scope") {
             vec!["allow_once", "deny"]
         } else {
             vec!["allow_once", "allow_scope", "deny"]
@@ -208,7 +219,7 @@ impl AccessRecord {
         }
     }
     pub fn wire(&self, phone: bool, block: Option<i64>) -> Value {
-        self.wire_with_asker_name(phone, block, None)
+        self.wire_with_names(phone, block, None, None)
     }
 
     pub fn requester_read_wire(&self, block: Option<i64>) -> Value {
@@ -221,15 +232,21 @@ impl AccessRecord {
         value
     }
 
-    pub fn phone_wire(&self, block: Option<i64>, asker_name: Option<&str>) -> Value {
-        self.wire_with_asker_name(true, block, asker_name)
+    pub fn phone_wire(
+        &self,
+        block: Option<i64>,
+        asker_name: Option<&str>,
+        subject_name: Option<&str>,
+    ) -> Value {
+        self.wire_with_names(true, block, asker_name, subject_name)
     }
 
-    fn wire_with_asker_name(
+    fn wire_with_names(
         &self,
         phone: bool,
         block: Option<i64>,
         asker_name: Option<&str>,
+        subject_name: Option<&str>,
     ) -> Value {
         let mut value = serde_json::to_value(&self.request).expect("access request serialization");
         let object = value.as_object_mut().expect("access request object");
@@ -291,7 +308,7 @@ impl AccessRecord {
             let mut subject = json!({
                 "agentId": agent_id,
                 "headAgentId": agent_id,
-                "label": self.subject_label(None),
+                "label": self.subject_label(subject_name),
             });
             if self.identity.scope_kind == "worker" {
                 subject["viaWorker"] = json!(true);
@@ -318,7 +335,7 @@ impl AccessRecord {
                 };
                 object.insert("state".into(), json!(state));
             }
-            let (title, prompt, mut facts) = self.phone_description(asker_name);
+            let (title, prompt, mut facts) = self.phone_description(asker_name, subject_name);
             if let Some(note) = &self.escalation_note {
                 facts.push(Pair::labeled("Fonso's note", "fonso_note", note));
             }
@@ -410,8 +427,9 @@ impl AccessRecord {
     /// The label and the effect of an answer, as apps show it.
     pub(crate) fn shown_choice(&self, id: &str) -> (CardText, &'static str) {
         match id {
-            "allow_once" => (CardText::fixed("Allow once", "allow_once"), "grant"),
-            "allow_scope" => (self.lasting_choice(), "grant"),
+            // A lead can answer a command of its worker with `allow_scope`.
+            "allow_scope" if self.command().is_none() => (self.lasting_choice(), "grant"),
+            "allow_scope" | "allow_once" => (CardText::fixed("Allow once", "allow_once"), "grant"),
             _ => (CardText::fixed("Don't allow", "do_not_allow"), "decline"),
         }
     }
@@ -424,7 +442,6 @@ impl AccessRecord {
             operation,
             paths,
             pattern,
-            command,
             ..
         } = &self.request
         else {
@@ -435,7 +452,7 @@ impl AccessRecord {
         let worker = self.identity.scope_kind == "worker";
         let label = |what: &str| {
             if worker {
-                format!("Allow {what} until this worker ends")
+                format!("Until this worker ends, allow {what}")
             } else {
                 format!("Always allow {what}")
             }
@@ -443,53 +460,30 @@ impl AccessRecord {
         // The lasting answer and the worker's allow different things, so each has a phrase
         // of its own that no translator can shorten into the other.
         let (what, codes, values): (String, _, _) = match (operation.as_str(), folder, file) {
-            ("exec", ..) if matches!(pattern.as_str(), "*" | "**") => (
-                "every command".into(),
-                [
-                    "always_allow_every_command",
-                    "allow_every_command_for_worker",
-                ],
-                None,
-            ),
-            ("exec", ..) if command.as_deref() == Some(pattern) => (
-                "this command".into(),
-                ["always_allow_this_command", "allow_this_command_for_worker"],
-                None,
-            ),
-            ("exec", Some(folder), _) => (
-                format!("commands in {folder}"),
-                ["always_allow_commands_in", "allow_commands_in_for_worker"],
-                Some(json!({"folder":folder})),
-            ),
-            ("exec", ..) => {
-                let pattern = shortened(pattern);
-                (
-                    format!("commands like {pattern}"),
-                    [
-                        "always_allow_commands_like",
-                        "allow_commands_like_for_worker",
-                    ],
-                    Some(json!({"pattern":pattern})),
-                )
-            }
             ("read", Some(folder), _) => (
-                format!("reading in {folder}"),
-                ["always_allow_reading_in", "allow_reading_in_for_worker"],
+                format!("reading everything in {folder}"),
+                [
+                    "always_allow_reading_everything_in",
+                    "until_worker_ends_reading_everything_in",
+                ],
                 Some(json!({"folder":folder})),
             ),
             ("read", _, Some(file)) => (
                 format!("reading {file}"),
-                ["always_allow_reading", "allow_reading_for_worker"],
+                ["always_allow_reading", "until_worker_ends_reading"],
                 Some(json!({"file":file})),
             ),
             ("write", Some(folder), _) => (
-                format!("changes in {folder}"),
-                ["always_allow_changes_in", "allow_changes_in_for_worker"],
+                format!("changes to everything in {folder}"),
+                [
+                    "always_allow_changes_to_everything_in",
+                    "until_worker_ends_changes_to_everything_in",
+                ],
                 Some(json!({"folder":folder})),
             ),
             ("write", _, Some(file)) => (
                 format!("changes to {file}"),
-                ["always_allow_changes", "allow_changes_for_worker"],
+                ["always_allow_changes", "until_worker_ends_changes"],
                 Some(json!({"file":file})),
             ),
             // Any other pattern stands in the facts, under this name.
@@ -497,7 +491,7 @@ impl AccessRecord {
                 "reading everything under “Covers”".into(),
                 [
                     "always_allow_reading_covered",
-                    "allow_reading_covered_for_worker",
+                    "until_worker_ends_reading_covered",
                 ],
                 None,
             ),
@@ -505,11 +499,20 @@ impl AccessRecord {
                 "changes to everything under “Covers”".into(),
                 [
                     "always_allow_changes_covered",
-                    "allow_changes_covered_for_worker",
+                    "until_worker_ends_changes_covered",
                 ],
                 None,
             ),
-            _ => return CardText::new(label("everything under “Covers”"), None),
+            _ => {
+                return CardText::new(
+                    if worker {
+                        "Allow everything under “Covers” until this worker ends"
+                    } else {
+                        "Always allow everything under “Covers”"
+                    },
+                    None,
+                )
+            }
         };
         CardText::new(
             label(&what),
@@ -522,6 +525,7 @@ impl AccessRecord {
     pub(crate) fn phone_description(
         &self,
         asker_name: Option<&str>,
+        lead_name: Option<&str>,
     ) -> (CardText, CardText, Vec<Pair>) {
         match &self.request {
             AccessRequest::ToolPermission {
@@ -539,7 +543,8 @@ impl AccessRecord {
                 } else {
                     CardText::fixed("Fonso permission", "fonso_permission")
                 };
-                let prompt = self.tool_prompt(asker_name, operation, paths, command.as_deref());
+                let prompt =
+                    self.tool_prompt(asker_name, lead_name, operation, paths, command.as_deref());
                 // Name the operation in plain words. An unknown token is shown as is.
                 let (action, phrase) = match operation.as_str() {
                     "read" => ("Reads files", Some("reads_files")),
@@ -555,7 +560,7 @@ impl AccessRecord {
                     let (label, code) = if command.is_some() && paths.len() == 1 {
                         ("Folder", "folder")
                     } else {
-                        ("Paths", "paths")
+                        ("Files and folders", "files_and_folders")
                     };
                     facts.push(Pair::labeled(label, code, paths.join("\n")));
                 }
@@ -569,8 +574,9 @@ impl AccessRecord {
                 // The pattern restates coverage the paths already show when it
                 // equals the only path, so it is omitted then. Otherwise it is
                 // the covered scope: a folder with everything in it, or the
-                // pattern as filed.
-                if !(paths.len() == 1 && paths[0] == *pattern) {
+                // pattern as filed. A command has no lasting answer that could
+                // cover more than the command itself.
+                if command.is_none() && !(paths.len() == 1 && paths[0] == *pattern) {
                     facts.push(match covered_folder(pattern) {
                         Some(dir) => {
                             Pair::labeled("Covers", "covers", format!("{dir} and everything in it"))
@@ -578,6 +584,10 @@ impl AccessRecord {
                                     "folder_and_everything",
                                     json!({"folder": dir}),
                                 ))
+                        }
+                        None if matches!(pattern.as_str(), "*" | "**") => {
+                            Pair::labeled("Covers", "covers", "Everything")
+                                .with_value(Phrase::new("everything"))
                         }
                         None => Pair::labeled("Covers", "covers", pattern),
                     });
@@ -615,14 +625,20 @@ impl AccessRecord {
     fn tool_prompt(
         &self,
         asker: Option<&str>,
+        lead: Option<&str>,
         operation: &str,
         paths: &[String],
         command: Option<&str>,
     ) -> CardText {
-        let (actor, mut values) = match asker.filter(|name| !name.trim().is_empty()) {
-            Some(name) => (name, json!({"who":"named","asker":name})),
-            None if self.quick_session() => ("A quick session", json!({"who":"session"})),
-            None => ("A Fonso", json!({"who":"unnamed"})),
+        let lead =
+            lead.filter(|name| self.identity.scope_kind == "worker" && !name.trim().is_empty());
+        let (actor, mut values) = match (asker.filter(|name| !name.trim().is_empty()), lead) {
+            (Some(name), _) => (name.into(), json!({"who":"named","asker":name})),
+            (None, Some(name)) => (worker_of(name), json!({"who":"worker_of","lead":name})),
+            (None, None) if self.quick_session() => {
+                ("A quick session".into(), json!({"who":"session"}))
+            }
+            (None, None) => ("A Fonso".into(), json!({"who":"unnamed"})),
         };
         let verb = if operation == "write" {
             "change"
@@ -634,11 +650,12 @@ impl AccessRecord {
             (format!("{actor} wants to run: {command}"), "wants_to_run")
         } else {
             let (target, read, change) = match paths {
-                [] => (
-                    "a file, but didn't say which one".into(),
-                    "wants_to_read_unknown",
-                    "wants_to_change_unknown",
+                [] if matches!(operation, "read" | "write") => (
+                    "a file, but didn't say which one. Only allow it if you expected this.".into(),
+                    "wants_to_read_unnamed_file",
+                    "wants_to_change_unnamed_file",
                 ),
+                [] => ("a file, but didn't say which one".into(), "", ""),
                 [path] => {
                     values["path"] = json!(path);
                     (path.clone(), "wants_to_read", "wants_to_change")
@@ -725,6 +742,10 @@ impl AccessRecord {
         }
         body
     }
+}
+
+pub(crate) fn worker_of(lead: &str) -> String {
+    format!("One of {lead}'s workers")
 }
 
 /// The deepest folder that holds every path, if there is one.
@@ -895,7 +916,7 @@ impl ConsentStore {
             let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
             record.follow_everyday_check(self.everyday_check());
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
-            crate::card_size::check([record.phone_wire(None, None), record.requester_read_wire(None)], 0)?;
+            crate::card_size::check([record.phone_wire(None, None, None), record.requester_read_wire(None)], 0)?;
             let (folder, program) = match &record.request { AccessRequest::MacosPermission { folder, program, .. } => (Some(folder), Some(program)), _ => (None, None) };
             tx.execute("INSERT INTO access_asks(elicitation_id,principal,owner,call_key,folder,program,state,record_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", params![record.elicitation_id,record.identity.principal,serde_json::to_string(&record.identity.asker)?,record.request.call_key(),folder,program,record.state,serde_json::to_string(&record)?])?;
             enqueue(tx, &record, if record.state == "pending:head" { "head_ask" } else { "user_ask" })?;
@@ -994,7 +1015,7 @@ impl ConsentStore {
                 || record.state != "pending:user"
             {
                 Some("access_wrong_leg")
-            } else if record.session_choice_not_offered(&answer.answer) {
+            } else if record.user_choice_not_offered(&answer.answer) {
                 Some(CardAnswerRefusal::ChoiceNotOffered.code())
             } else if !record.answers().contains(&answer.answer.as_str()) {
                 Some("elicitation_invalid_choice")
@@ -1323,6 +1344,17 @@ mod phone_tests {
     }
 
     #[test]
+    fn only_a_workers_question_names_the_lead() {
+        let mut case = tool("read", json!(["/test"]), None);
+        let prompt =
+            |case: &AccessRecord| case.phone_wire(None, None, Some("Cedar"))["prompt"].clone();
+        assert_eq!(prompt(&case), "One of Cedar's workers wants to read /test");
+        case.identity.scope_kind = "head".into();
+        case.identity.asker.agent_id = Some("agent-cedar".into());
+        assert_eq!(prompt(&case), "A Fonso wants to read /test");
+    }
+
+    #[test]
     fn out_of_range_phrase_values_leave_the_entire_card_in_english() {
         let cases = [
             tool("read", json!([format!("/{}", "a".repeat(400))]), None),
@@ -1332,7 +1364,7 @@ mod phone_tests {
                 "program":"Example","steps":"Open System Settings","words":{"steps":"as_written"}})),
         ];
         for case in cases {
-            let card = case.phone_wire(None, None);
+            let card = case.phone_wire(None, None, None);
             assert!(card["prompt"].is_string());
             assert!(card.get("words").is_none(), "{card}");
         }
@@ -1348,14 +1380,14 @@ mod phone_tests {
         };
         *operation = "unknown".into();
         paths.clear();
-        assert!(case.phone_wire(None, None).get("words").is_none());
+        assert!(case.phone_wire(None, None, None).get("words").is_none());
 
         let mut case = tool("read", json!(["/test"]), None);
         let AccessRequest::ToolPermission { paths, .. } = &mut case.request else {
             unreachable!()
         };
         *paths = ('A'..='U').map(|drive| format!("{drive}:\\test")).collect();
-        assert!(case.phone_wire(None, None).get("words").is_none());
+        assert!(case.phone_wire(None, None, None).get("words").is_none());
     }
 
     #[test]
@@ -1494,7 +1526,7 @@ mod phone_tests {
             .as_array()
             .unwrap()
             .iter()
-            .any(|fact| fact["label"] == "Paths"));
+            .any(|fact| fact["label"] == "Files and folders"));
     }
 
     #[test]
@@ -1511,7 +1543,10 @@ mod phone_tests {
             ("exec", json!(["/a", "/b"]), Some("ls")),
             ("read", json!(["/home/anna/garden/plan.md"]), None),
         ] {
-            assert_eq!(facts(operation, paths, command)[1]["label"], "Paths");
+            assert_eq!(
+                facts(operation, paths, command)[1]["label"],
+                "Files and folders"
+            );
         }
     }
 
@@ -1521,7 +1556,7 @@ mod phone_tests {
             let card = tool(operation, json!([]), None).wire(true, None);
             assert_eq!(
                 card["prompt"],
-                format!("A Fonso wants to {verb} a file, but didn't say which one")
+                format!("A Fonso wants to {verb} a file, but didn't say which one. Only allow it if you expected this.")
             );
             assert_eq!(card["facts"][1]["label"], "Reason");
         }
@@ -1633,18 +1668,29 @@ mod phone_tests {
                 assert!(!text.chars().any(is_sentence_hidden), "{key}: {text:?}");
             }
         }
-        assert!(facts
-            .iter()
-            .any(|f| f["label"] == "Paths" && f["value"] == "/tmp/a\u{fffd}gpj\n/tmp/b\u{fffd}"));
+        assert!(facts.iter().any(|f| f["label"] == "Files and folders"
+            && f["value"] == "/tmp/a\u{fffd}gpj\n/tmp/b\u{fffd}"));
         assert!(facts
             .iter()
             .any(|f| f["label"] == "Reason" && f["value"] == "Read \u{fffd}files\u{fffd}"));
-        assert!(facts
-            .iter()
-            .any(|f| f["label"] == "Covers" && f["value"].as_str().unwrap().contains('\u{fffd}')));
+        assert!(facts.iter().all(|f| f["label"] != "Covers"));
         assert!(facts
             .iter()
             .any(|f| f["label"] == "Fonso's note" && f["value"] == "Check \u{fffd}this"));
+
+        let AccessRequest::ToolPermission {
+            operation, command, ..
+        } = &mut tool_record.request
+        else {
+            unreachable!()
+        };
+        *operation = "read".into();
+        *command = None;
+        let phone = tool_record.wire(true, None);
+        let facts = phone["facts"].as_array().unwrap();
+        let covers = facts.iter().find(|f| f["label"] == "Covers").unwrap();
+        let covers = covers["value"].as_str().unwrap();
+        assert!(covers.contains('\u{fffd}') && !covers.chars().any(is_sentence_hidden));
 
         let mac = record(json!({"kind":"macos_permission", "folder":"/tmp/x\u{202e}",
                 "program":"Ter\u{200b}minal", "steps":"Open \u{202e}Settings"}));

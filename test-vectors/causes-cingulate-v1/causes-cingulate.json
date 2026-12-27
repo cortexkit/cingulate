@@ -89,95 +89,9 @@
       "about": "Label of a fact: what is to be done, such as \"Reads files\"."
     },
     {
-      "code": "allow_changes_covered_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
-    },
-    {
-      "code": "allow_changes_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer.",
-      "values": [
-        {
-          "name": "file",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "allow_changes_in_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer.",
-      "values": [
-        {
-          "name": "folder",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "allow_commands_in_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer.",
-      "values": [
-        {
-          "name": "folder",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "allow_commands_like_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer.",
-      "values": [
-        {
-          "name": "pattern",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "allow_every_command_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
-    },
-    {
       "code": "allow_once",
       "as": "button",
       "about": "Allows this one request."
-    },
-    {
-      "code": "allow_reading_covered_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
-    },
-    {
-      "code": "allow_reading_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer.",
-      "values": [
-        {
-          "name": "file",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "allow_reading_in_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer.",
-      "values": [
-        {
-          "name": "folder",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "allow_this_command_for_worker",
-      "as": "button",
-      "about": "Allows it until this worker has finished its task, not longer."
     },
     {
       "code": "always_allow_changes",
@@ -196,47 +110,15 @@
       "about": "Allows it until the person takes it back."
     },
     {
-      "code": "always_allow_changes_in",
+      "code": "always_allow_changes_to_everything_in",
       "as": "button",
-      "about": "Allows it until the person takes it back.",
+      "about": "Allows changes to everything in this folder until the person takes the permission back.",
       "values": [
         {
           "name": "folder",
           "type": "name"
         }
       ]
-    },
-    {
-      "code": "always_allow_commands_in",
-      "as": "button",
-      "about": "Allows it until the person takes it back.",
-      "values": [
-        {
-          "name": "folder",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "always_allow_commands_like",
-      "as": "button",
-      "about": "Allows it until the person takes it back.",
-      "values": [
-        {
-          "name": "pattern",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "always_allow_every_command",
-      "as": "button",
-      "about": "Allows it until the person takes it back."
-    },
-    {
-      "code": "always_allow_programs",
-      "as": "button",
-      "about": "Lets the programs shown on the card run outside the sandbox in this project, until the person takes it back."
     },
     {
       "code": "always_allow_reading",
@@ -255,9 +137,9 @@
       "about": "Allows it until the person takes it back."
     },
     {
-      "code": "always_allow_reading_in",
+      "code": "always_allow_reading_everything_in",
       "as": "button",
-      "about": "Allows it until the person takes it back.",
+      "about": "Allows reading everything in this folder until the person takes the permission back.",
       "values": [
         {
           "name": "folder",
@@ -266,9 +148,9 @@
       ]
     },
     {
-      "code": "always_allow_this_command",
+      "code": "always_let_programs_run_outside",
       "as": "button",
-      "about": "Allows it until the person takes it back."
+      "about": "Lets the programs shown on the card run outside the sandbox in this project, until the person takes it back."
     },
     {
       "code": "changes_files",
@@ -301,6 +183,16 @@
       "about": "The command does not run."
     },
     {
+      "code": "everything",
+      "as": "value",
+      "about": "Beside the label Covers when the pattern covers everything."
+    },
+    {
+      "code": "files_and_folders",
+      "as": "label",
+      "about": "Label of a fact: one or more files or folders."
+    },
+    {
       "code": "folder",
       "as": "label",
       "about": "Label of a fact: a folder."
@@ -330,11 +222,6 @@
       "code": "macos_permission",
       "as": "title",
       "about": "Title of the card about a folder that macOS keeps closed for a program."
-    },
-    {
-      "code": "paths",
-      "as": "label",
-      "about": "Label of a fact: one or more files or folders."
     },
     {
       "code": "program_needs_folder",
@@ -377,9 +264,9 @@
       "about": "Beside the label Action."
     },
     {
-      "code": "runs_outside_sandbox",
+      "code": "runs_outside_sandbox_level",
       "as": "sentence",
-      "about": "What it means when a command runs without the limits. level is the name of the limits that would count otherwise.",
+      "about": "What it means when a command runs outside the sandbox. Translate level as the matching settings label: Credentials only, Standard, or Strict.",
       "values": [
         {
           "name": "level",
@@ -403,12 +290,71 @@
       "about": "What the card outside the sandbox is about."
     },
     {
+      "code": "until_worker_ends_changes",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "until_worker_ends_changes_covered",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone."
+    },
+    {
+      "code": "until_worker_ends_changes_to_everything_in",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "until_worker_ends_reading",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "until_worker_ends_reading_covered",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone."
+    },
+    {
+      "code": "until_worker_ends_reading_everything_in",
+      "as": "button",
+      "about": "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.",
+      "values": [
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
       "code": "wants_to_change",
       "as": "sentence",
-      "about": "The question on the card: somebody wants to change this file or folder. With who = named, asker is its name.",
+      "about": "The question on the card: somebody wants to change this file or folder. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "lead",
           "type": "name",
           "optional": true
         },
@@ -422,7 +368,8 @@
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
@@ -430,7 +377,7 @@
     {
       "code": "wants_to_change_in",
       "as": "sentence",
-      "about": "The question when several files or folders in one folder are to be changed. count is 2 or more. With who = named, asker is its name.",
+      "about": "The question when several files or folders in one folder are to be changed. count is 2 or more. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
@@ -446,12 +393,18 @@
           "type": "name"
         },
         {
+          "name": "lead",
+          "type": "name",
+          "optional": true
+        },
+        {
           "name": "who",
           "type": "choice",
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
@@ -459,7 +412,7 @@
     {
       "code": "wants_to_change_these",
       "as": "sentence",
-      "about": "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, asker is its name.",
+      "about": "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
@@ -471,6 +424,11 @@
           "type": "count"
         },
         {
+          "name": "lead",
+          "type": "name",
+          "optional": true
+        },
+        {
           "name": "paths",
           "type": "names"
         },
@@ -480,18 +438,24 @@
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
     },
     {
-      "code": "wants_to_change_unknown",
+      "code": "wants_to_change_unnamed_file",
       "as": "sentence",
-      "about": "The question when the request names no file. With who = named, asker is its name.",
+      "about": "The question when the request names no file. Warn the person to allow it only if they expected it. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "lead",
           "type": "name",
           "optional": true
         },
@@ -501,7 +465,8 @@
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
@@ -509,10 +474,15 @@
     {
       "code": "wants_to_read",
       "as": "sentence",
-      "about": "The question on the card: somebody wants to read this file or folder. With who = named, asker is its name.",
+      "about": "The question on the card: somebody wants to read this file or folder. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "lead",
           "type": "name",
           "optional": true
         },
@@ -526,7 +496,8 @@
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
@@ -534,7 +505,7 @@
     {
       "code": "wants_to_read_in",
       "as": "sentence",
-      "about": "The question when several files or folders in one folder are to be read. count is 2 or more. With who = named, asker is its name.",
+      "about": "The question when several files or folders in one folder are to be read. count is 2 or more. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
@@ -550,12 +521,18 @@
           "type": "name"
         },
         {
+          "name": "lead",
+          "type": "name",
+          "optional": true
+        },
+        {
           "name": "who",
           "type": "choice",
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
@@ -563,7 +540,7 @@
     {
       "code": "wants_to_read_these",
       "as": "sentence",
-      "about": "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, asker is its name.",
+      "about": "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
@@ -575,6 +552,11 @@
           "type": "count"
         },
         {
+          "name": "lead",
+          "type": "name",
+          "optional": true
+        },
+        {
           "name": "paths",
           "type": "names"
         },
@@ -584,18 +566,24 @@
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
     },
     {
-      "code": "wants_to_read_unknown",
+      "code": "wants_to_read_unnamed_file",
       "as": "sentence",
-      "about": "The question when the request names no file. With who = named, asker is its name.",
+      "about": "The question when the request names no file. Warn the person to allow it only if they expected it. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "lead",
           "type": "name",
           "optional": true
         },
@@ -605,7 +593,8 @@
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]
@@ -613,7 +602,7 @@
     {
       "code": "wants_to_run",
       "as": "sentence",
-      "about": "The question about a command. command stands exactly as it would run. With who = named, asker is its name.",
+      "about": "The question about a command. command stands exactly as written. With who = named, use asker; with worker_of, say one of lead's workers.",
       "values": [
         {
           "name": "asker",
@@ -625,12 +614,18 @@
           "type": "name"
         },
         {
+          "name": "lead",
+          "type": "name",
+          "optional": true
+        },
+        {
           "name": "who",
           "type": "choice",
           "options": [
             "named",
             "unnamed",
-            "session"
+            "session",
+            "worker_of"
           ]
         }
       ]

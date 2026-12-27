@@ -4192,7 +4192,7 @@ mod tests {
             if kind == "worker" {
                 record.escalation_note = Some("Please decide".into());
             }
-            let card = record.phone_wire(None, None);
+            let card = record.phone_wire(None, None, None);
             for key in ["title", "prompt"] {
                 check(card[key].as_str().unwrap());
             }

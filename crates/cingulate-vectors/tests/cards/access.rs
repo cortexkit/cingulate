@@ -1,5 +1,5 @@
 use crate::access;
-use serde_json::Value;
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, fs};
 #[tokio::test]
@@ -18,7 +18,7 @@ async fn permission_served_vectors_regenerate_byte_for_byte() {
 fn permission_manifest_pins_and_covers_exact_bytes() {
     check_manifest(
         &access::root(),
-        "e6c2845772a1120add4342e6d24d0a9244a10bfd10752f6e4711eedcaa9ed84d",
+        "a5d1332d4679c2878dfec3c057bddef707c87d22a702e28b3723eecbc473093c",
         105,
     );
     check_manifest(
@@ -170,7 +170,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
             card["options"],
             serde_json::json!([
                 {"id":"allow_once","label":"Allow once","effect":"grant"},
-                {"id":"allow_scope","label":"Allow reading y until this worker ends","effect":"grant"},
+                {"id":"allow_scope","label":"Until this worker ends, allow reading y","effect":"grant"},
                 {"id":"deny","label":"Don't allow","effect":"decline"}
             ])
         );
@@ -178,7 +178,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
             card["facts"],
             serde_json::json!([
                 {"label":"Action","value":"Reads files"},
-                {"label":"Paths","value":"/x/y"},
+                {"label":"Files and folders","value":"/x/y"},
                 {"label":"Reason","value":"Inspect the requested path"},
                 {"label":"Fonso's note","value":"Please approve this read"}
             ])
@@ -304,4 +304,101 @@ fn pinned_scope_grant_names_the_worker_and_hidden_leg_has_no_card() {
     let hidden = get("phone-head-leg-reply.json");
     assert_eq!(hidden["result"]["code"], "access_wrong_leg");
     assert!(hidden["result"].get("elicitation").is_none());
+}
+
+fn one_time_request(command: bool, key: &str) -> Value {
+    let mut body = crate::card_words::permission(key, &[], "*");
+    if command {
+        // A known directory should not restore the lasting command option.
+        body["paths"] = json!(["/example/orchard"]);
+        body["command"] = json!("ls");
+        body["operation"] = json!("exec");
+    }
+    body
+}
+
+#[tokio::test]
+async fn command_and_unnamed_file_cards_offer_only_allow_once_and_deny() {
+    use crate::support::{answer_routes, worker, Fixture};
+    use ck_cingulate::Stamp;
+    use subc_protocol::scope::ScopeKind;
+
+    let f = Fixture::open(None).await;
+    let head = worker::stamp("aft", ScopeKind::Head);
+    let phone = Stamp::from_bind(&answer_routes::phone_bind());
+    for (command, key) in [(true, "command"), (false, "unnamed-file")] {
+        let filed = f
+            .ok(&head, "consent.request", one_time_request(command, key))
+            .await;
+        let card = f
+            .ok(
+                &phone,
+                "consent.get",
+                json!({"elicitationId":filed["elicitation_id"]}),
+            )
+            .await;
+        assert_eq!(
+            card["options"],
+            json!([
+                {"id":"allow_once", "label":"Allow once", "effect":"grant"},
+                {"id":"deny", "label":"Don't allow", "effect":"decline"}
+            ]),
+            "{key}"
+        );
+        assert_eq!(card["default"], "deny");
+    }
+}
+
+#[tokio::test]
+async fn stale_scope_answers_are_refused_on_phone_paired_and_local_desktop() {
+    use crate::support::{answer_routes, worker, Fixture};
+    use ck_cingulate::Stamp;
+    use subc_protocol::scope::ScopeKind;
+
+    let mut f = Fixture::open(None).await;
+    let head = worker::stamp("aft", ScopeKind::Head);
+    let mut ids = Vec::new();
+    for (command, key) in [(true, "command"), (false, "unnamed-file")] {
+        let filed = f
+            .ok(&head, "consent.request", one_time_request(command, key))
+            .await;
+        let id = filed["elicitation_id"].as_str().unwrap().to_owned();
+        // On an older card, the recorded user surface still lists allow_scope.
+        assert_eq!(f.sql().execute(
+            "UPDATE access_asks SET record_json=json_set(record_json,'$.surfaces[0].answers',json(?2)) WHERE elicitation_id=?1",
+            [&id, &json!(["allow_once", "allow_scope", "deny"]).to_string()],
+        ).unwrap(), 1);
+        ids.push(id);
+    }
+    f.restart(None).await;
+    for id in ids {
+        for bind in [
+            answer_routes::phone_bind(),
+            answer_routes::paired_bind(),
+            answer_routes::local_bind(),
+        ] {
+            let route = Stamp::from_bind(&bind);
+            let refused = f
+                .ok(
+                    &route,
+                    "consent.answer",
+                    json!({"elicitationId":id,"choiceId":"allow_scope"}),
+                )
+                .await;
+            assert_eq!(refused["ok"], false, "{bind:?}: {refused}");
+            assert_eq!(
+                refused["code"], "elicitation_choice_not_offered",
+                "{bind:?}"
+            );
+            assert_eq!(refused["elicitation"]["state"], "pending");
+        }
+        let outcome = f
+            .ok(
+                &Stamp::from_bind(&answer_routes::phone_bind()),
+                "consent.answer",
+                json!({"elicitationId":id,"choiceId":"allow_once"}),
+            )
+            .await;
+        assert_eq!(outcome["ok"], true);
+    }
 }

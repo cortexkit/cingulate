@@ -9,48 +9,36 @@ const fn name(value: &'static str) -> Value {
     Value::new(value, ValueType::Name)
 }
 
-const WHO: Value = Value::choice("who", &["named", "unnamed", "session"]);
+const WHO: Value = Value::choice("who", &["named", "unnamed", "session", "worker_of"]);
 const ASKER: Value = name("asker").optional();
+const LEAD: Value = name("lead").optional();
 const COUNT: Value = Value::new("count", ValueType::Count);
 const FOLDER: Value = name("folder");
 const PATH: Value = name("path");
 
 const LASTING: &str = "Allows it until the person takes it back.";
-const WHILE_WORKER: &str = "Allows it until this worker has finished its task, not longer.";
+const WHILE_WORKER: &str = "Start with the time limit: this permission ends when the worker finishes, and the end of the label can be cut off on a phone.";
 
 pub(super) const PHRASES: &[Phrase] = &[
     Phrase::new("action", "label", "Label of a fact: what is to be done, such as \"Reads files\"."),
-    Phrase::new("allow_changes_covered_for_worker", "button", WHILE_WORKER),
-    Phrase::new("allow_changes_for_worker", "button", WHILE_WORKER).with_values(&[name("file")]),
-    Phrase::new("allow_changes_in_for_worker", "button", WHILE_WORKER).with_values(&[FOLDER]),
-    Phrase::new("allow_commands_in_for_worker", "button", WHILE_WORKER).with_values(&[FOLDER]),
-    Phrase::new(
-        "allow_commands_like_for_worker",
-        "button",
-        WHILE_WORKER,
-    )
-    .with_values(&[name("pattern")]),
-    Phrase::new("allow_every_command_for_worker", "button", WHILE_WORKER),
     Phrase::new("allow_once", "button", "Allows this one request."),
-    Phrase::new("allow_reading_covered_for_worker", "button", WHILE_WORKER),
-    Phrase::new("allow_reading_for_worker", "button", WHILE_WORKER).with_values(&[name("file")]),
-    Phrase::new("allow_reading_in_for_worker", "button", WHILE_WORKER).with_values(&[FOLDER]),
-    Phrase::new("allow_this_command_for_worker", "button", WHILE_WORKER),
     Phrase::new("always_allow_changes", "button", LASTING).with_values(&[name("file")]),
     Phrase::new("always_allow_changes_covered", "button", LASTING),
-    Phrase::new("always_allow_changes_in", "button", LASTING).with_values(&[FOLDER]),
-    Phrase::new("always_allow_commands_in", "button", LASTING).with_values(&[FOLDER]),
-    Phrase::new("always_allow_commands_like", "button", LASTING).with_values(&[name("pattern")]),
-    Phrase::new("always_allow_every_command", "button", LASTING),
     Phrase::new(
-        "always_allow_programs",
+        "always_allow_changes_to_everything_in", "button",
+        "Allows changes to everything in this folder until the person takes the permission back.",
+    ).with_values(&[FOLDER]),
+    Phrase::new("always_allow_reading", "button", LASTING).with_values(&[name("file")]),
+    Phrase::new("always_allow_reading_covered", "button", LASTING),
+    Phrase::new(
+        "always_allow_reading_everything_in", "button",
+        "Allows reading everything in this folder until the person takes the permission back.",
+    ).with_values(&[FOLDER]),
+    Phrase::new(
+        "always_let_programs_run_outside",
         "button",
         "Lets the programs shown on the card run outside the sandbox in this project, until the person takes it back.",
     ),
-    Phrase::new("always_allow_reading", "button", LASTING).with_values(&[name("file")]),
-    Phrase::new("always_allow_reading_covered", "button", LASTING),
-    Phrase::new("always_allow_reading_in", "button", LASTING).with_values(&[FOLDER]),
-    Phrase::new("always_allow_this_command", "button", LASTING),
     Phrase::new("changes_files", "value", "Beside the label Action."),
     Phrase::new("command", "label", "Label of a fact: a command."),
     Phrase::new(
@@ -65,6 +53,8 @@ pub(super) const PHRASES: &[Phrase] = &[
     ),
     Phrase::new("do_not_allow", "button", "Allows nothing."),
     Phrase::new("do_not_run", "button", "The command does not run."),
+    Phrase::new("everything", "value", "Beside the label Covers when the pattern covers everything."),
+    Phrase::new("files_and_folders", "label", "Label of a fact: one or more files or folders."),
     Phrase::new("folder", "label", "Label of a fact: a folder."),
     Phrase::new(
         "folder_and_everything",
@@ -87,7 +77,6 @@ pub(super) const PHRASES: &[Phrase] = &[
         "title",
         "Title of the card about a folder that macOS keeps closed for a program.",
     ),
-    Phrase::new("paths", "label", "Label of a fact: one or more files or folders."),
     Phrase::new(
         "program_needs_folder",
         "sentence",
@@ -104,9 +93,9 @@ pub(super) const PHRASES: &[Phrase] = &[
     ),
     Phrase::new("runs_command", "value", "Beside the label Action."),
     Phrase::new(
-        "runs_outside_sandbox",
+        "runs_outside_sandbox_level",
         "sentence",
-        "What it means when a command runs without the limits. level is the name of the limits that would count otherwise.",
+        "What it means when a command runs outside the sandbox. Translate level as the matching settings label: Credentials only, Standard, or Strict.",
     )
     .with_values(&[Value::choice("level", &["credentials", "standard", "strict"])]),
     Phrase::new(
@@ -115,60 +104,66 @@ pub(super) const PHRASES: &[Phrase] = &[
         "Title of the same card when a quick session asks, a chat without a Fonso.",
     ),
     Phrase::new("shell_command", "label", "What the card outside the sandbox is about."),
+    Phrase::new("until_worker_ends_changes", "button", WHILE_WORKER).with_values(&[name("file")]),
+    Phrase::new("until_worker_ends_changes_covered", "button", WHILE_WORKER),
+    Phrase::new("until_worker_ends_changes_to_everything_in", "button", WHILE_WORKER).with_values(&[FOLDER]),
+    Phrase::new("until_worker_ends_reading", "button", WHILE_WORKER).with_values(&[name("file")]),
+    Phrase::new("until_worker_ends_reading_covered", "button", WHILE_WORKER),
+    Phrase::new("until_worker_ends_reading_everything_in", "button", WHILE_WORKER).with_values(&[FOLDER]),
     Phrase::new(
         "wants_to_change",
         "sentence",
-        "The question on the card: somebody wants to change this file or folder. With who = named, asker is its name.",
+        "The question on the card: somebody wants to change this file or folder. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, PATH]),
+    .with_values(&[WHO, ASKER, LEAD, PATH]),
     Phrase::new(
         "wants_to_change_in",
         "sentence",
-        "The question when several files or folders in one folder are to be changed. count is 2 or more. With who = named, asker is its name.",
+        "The question when several files or folders in one folder are to be changed. count is 2 or more. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, COUNT, FOLDER]),
+    .with_values(&[WHO, ASKER, LEAD, COUNT, FOLDER]),
     Phrase::new(
         "wants_to_change_these",
         "sentence",
-        "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, asker is its name.",
+        "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, COUNT, Value::new("paths", ValueType::Names)]),
+    .with_values(&[WHO, ASKER, LEAD, COUNT, Value::new("paths", ValueType::Names)]),
     Phrase::new(
-        "wants_to_change_unknown",
+        "wants_to_change_unnamed_file",
         "sentence",
-        "The question when the request names no file. With who = named, asker is its name.",
+        "The question when the request names no file. Warn the person to allow it only if they expected it. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER]),
+    .with_values(&[WHO, ASKER, LEAD]),
     Phrase::new(
         "wants_to_read",
         "sentence",
-        "The question on the card: somebody wants to read this file or folder. With who = named, asker is its name.",
+        "The question on the card: somebody wants to read this file or folder. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, PATH]),
+    .with_values(&[WHO, ASKER, LEAD, PATH]),
     Phrase::new(
         "wants_to_read_in",
         "sentence",
-        "The question when several files or folders in one folder are to be read. count is 2 or more. With who = named, asker is its name.",
+        "The question when several files or folders in one folder are to be read. count is 2 or more. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, COUNT, FOLDER]),
+    .with_values(&[WHO, ASKER, LEAD, COUNT, FOLDER]),
     Phrase::new(
         "wants_to_read_these",
         "sentence",
-        "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, asker is its name.",
+        "The question when the files or folders are in different places. paths has all of them, count is how many. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, COUNT, Value::new("paths", ValueType::Names)]),
+    .with_values(&[WHO, ASKER, LEAD, COUNT, Value::new("paths", ValueType::Names)]),
     Phrase::new(
-        "wants_to_read_unknown",
+        "wants_to_read_unnamed_file",
         "sentence",
-        "The question when the request names no file. With who = named, asker is its name.",
+        "The question when the request names no file. Warn the person to allow it only if they expected it. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER]),
+    .with_values(&[WHO, ASKER, LEAD]),
     Phrase::new(
         "wants_to_run",
         "sentence",
-        "The question about a command. command stands exactly as it would run. With who = named, asker is its name.",
+        "The question about a command. command stands exactly as written. With who = named, use asker; with worker_of, say one of lead's workers.",
     )
-    .with_values(&[WHO, ASKER, name("command")]),
+    .with_values(&[WHO, ASKER, LEAD, name("command")]),
     Phrase::new(
         "worker_permission",
         "title",

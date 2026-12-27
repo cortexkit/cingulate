@@ -26,7 +26,7 @@
           "label": "Don't run"
         }
       ],
-      "prompt": "Runs outside the standard sandbox, with full access to your logins and files.",
+      "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
       "requester_label": "reserved:aft",
       "sandbox_escape": {
         "background": true,

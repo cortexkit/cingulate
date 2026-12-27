@@ -240,6 +240,8 @@ fn a_permission_request_says_who_answered_and_from_where() {
     let f = Scratch::new();
     let phone = f.ask("head", "phone", |_| {});
     let here = f.ask("head", "here", |request| {
+        request["operation"] = json!("read");
+        request.as_object_mut().unwrap().remove("command");
         request["require_presence"] = json!(true);
     });
     let own = f.ask("worker", "worker", |_| {});
@@ -305,7 +307,6 @@ fn a_permission_request_says_who_answered_and_from_where() {
                 {"label":"Folder","value":"/Users/zoe/garden"},
                 {"label":"Command","value":"npm test","code":true},
                 {"label":"Reason","value":"Runs the tests."},
-                {"label":"Covers","value":"/Users/zoe/garden and everything in it"},
             ],
             "choice": {"id":"allow_once","label":"Allow once","effect":"grant"},
             "answered_by": {"kind":"fonso","agent_id":"agent-cedar"},
@@ -314,7 +315,6 @@ fn a_permission_request_says_who_answered_and_from_where() {
                 "facts":[
                     {"l":{"c":"action"},"p":[{"c":"runs_command"}]},
                     {"l":{"c":"folder"}}, {"l":{"c":"command"}}, {"l":{"c":"reason"}},
-                    {"l":{"c":"covers"},"p":[{"c":"folder_and_everything","v":{"folder":"/Users/zoe/garden"}}]},
                 ],
             },
         })
@@ -322,7 +322,7 @@ fn a_permission_request_says_who_answered_and_from_where() {
     assert_eq!(rows[0].4["choice"]["label"], "Don't allow");
     assert_eq!(
         rows[1].4["choice"]["label"],
-        "Always allow commands in garden"
+        "Always allow reading everything in garden"
     );
 }
 

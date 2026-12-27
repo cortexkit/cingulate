@@ -40,11 +40,17 @@ fn english(phrase: &Value) -> String {
     if let Some(value) = history::value(code, values) {
         return value;
     }
-    let actor = || match get("who") {
-        "named" => get("asker"),
-        "unnamed" => "A Fonso",
-        "session" => "A quick session",
-        _ => panic!("bad who: {phrase}"),
+    let actor = || {
+        let who = get("who");
+        assert_eq!(values.get("asker").is_some(), who == "named");
+        assert_eq!(values.get("lead").is_some(), who == "worker_of");
+        match who {
+            "named" => get("asker").to_owned(),
+            "worker_of" => format!("One of {}'s workers", get("lead")),
+            "unnamed" => "A Fonso".into(),
+            "session" => "A quick session".into(),
+            _ => panic!("bad who: {phrase}"),
+        }
     };
     let fixed = match code {
         "fonso_permission" => "Fonso permission",
@@ -58,7 +64,7 @@ fn english(phrase: &Value) -> String {
         "shell_command" => "Shell command",
         "run_once" => "Run once",
         "do_not_run" => "Don't run",
-        "always_allow_programs" => "Always allow these programs for this project",
+        "always_let_programs_run_outside" => "Always let these programs run outside the sandbox in this project",
         "command_not_read_in_full" => "AFT couldn't read every part of this command, so it may use files that aren't shown here.",
         _ => "",
     };
@@ -72,22 +78,27 @@ fn english(phrase: &Value) -> String {
             get("program"),
             get("folder")
         ),
-        "runs_outside_sandbox" => {
-            let level = get("level");
-            assert!(matches!(level, "credentials" | "standard" | "strict"));
-            format!("Runs outside the {level} sandbox, with full access to your logins and files.")
-        }
+        "runs_outside_sandbox_level" => format!(
+            "Runs outside the “{}” sandbox, with full access to your logins and files.",
+            match get("level") {
+                "credentials" => "Credentials only",
+                "standard" => "Standard",
+                "strict" => "Strict",
+                other => panic!("unknown level: {other}"),
+            },
+        ),
         "wants_to_run" => format!("{} wants to run: {}", actor(), get("command")),
         _ if code.starts_with("wants_to_") => {
             let code = code.strip_prefix("wants_to_").unwrap();
             let (verb, scope) = code.split_once('_').unwrap_or((code, ""));
             assert!(matches!(verb, "read" | "change"));
-            assert_eq!(values.get("asker").is_some(), get("who") == "named");
             let count = &values["count"];
             let what = match scope {
                 "" => get("path").into(),
                 "in" => format!("{count} files or folders in {}", get("folder")),
-                "unknown" => "a file, but didn't say which one".into(),
+                "unnamed_file" => {
+                    "a file, but didn't say which one. Only allow it if you expected this.".into()
+                }
                 "these" => {
                     let paths = values["paths"]["names"].as_array().unwrap();
                     assert_eq!(count.as_u64().unwrap() as usize, paths.len());
@@ -104,17 +115,13 @@ fn english(phrase: &Value) -> String {
         _ => {
             let lasting = code.strip_prefix("always_allow_");
             let scope = lasting
-                .or_else(|| code.strip_prefix("allow_")?.strip_suffix("_for_worker"))
+                .or_else(|| code.strip_prefix("until_worker_ends_"))
                 .unwrap_or_else(|| panic!("unknown phrase {phrase}"));
             let what = match scope {
                 "reading" => format!("reading {}", get("file")),
-                "reading_in" => format!("reading in {}", get("folder")),
+                "reading_everything_in" => format!("reading everything in {}", get("folder")),
                 "changes" => format!("changes to {}", get("file")),
-                "changes_in" => format!("changes in {}", get("folder")),
-                "every_command" => "every command".into(),
-                "this_command" => "this command".into(),
-                "commands_in" => format!("commands in {}", get("folder")),
-                "commands_like" => format!("commands like {}", get("pattern")),
+                "changes_to_everything_in" => format!("changes to everything in {}", get("folder")),
                 "reading_covered" => "reading everything under “Covers”".into(),
                 "changes_covered" => "changes to everything under “Covers”".into(),
                 _ => panic!("unknown button {phrase}"),
@@ -122,7 +129,7 @@ fn english(phrase: &Value) -> String {
             if lasting.is_some() {
                 format!("Always allow {what}")
             } else {
-                format!("Allow {what} until this worker ends")
+                format!("Until this worker ends, allow {what}")
             }
         }
     }
@@ -173,7 +180,8 @@ fn check_card(card: &Value, source: &str, can_have_filed_words: bool) {
             equal_text(&words["label"], &fact["label"], source);
             if fact["label"] == "Action"
                 || (fact["label"] == "Covers"
-                    && str_at(fact, "value").ends_with(" and everything in it"))
+                    && (fact["value"] == "Everything"
+                        || str_at(fact, "value").ends_with(" and everything in it")))
             {
                 equal_text(&words["value"], &fact["value"], source);
             } else if fact["label"] == "Reason" && card["callKey"] != "worker" {
@@ -270,9 +278,127 @@ fn recorded_permission_words_recreate_every_english_text() {
 async fn live_permission_words_recreate_every_english_text() {
     let cases = recorded().await;
     for (name, exchange) in &cases {
-        if (name.ends_with("-app") || name == "file-app-after-name") && own_kind(result(exchange)) {
+        if (name.ends_with("-app") || name.ends_with("-app-after-name"))
+            && own_kind(result(exchange))
+        {
             check_card(result(exchange), name, true);
         }
+    }
+}
+
+#[tokio::test]
+async fn permission_words_recreate_english_for_every_file_scope_and_actor() {
+    let f = Fixture::open(None).await;
+    f.handler
+        .set_access_runtime(worker::Runtime::new(Ok(ck_cingulate::ScopeLife::Live(
+            worker::head(),
+        ))));
+    let file = "/example/orchard/inventory.txt";
+    let directory = "/example/orchard/**";
+    for (kind, is_worker) in [(ScopeKind::Head, false), (ScopeKind::Worker, true)] {
+        let filer = worker::stamp("aft", kind);
+        for operation in ["read", "write", "exec"] {
+            for (index, (paths, pattern)) in [
+                (vec![], file),
+                (vec![], directory),
+                (vec![], "*"),
+                (vec![file], file),
+                (vec![file], directory),
+                (vec![file], "**"),
+                (vec![file, "/example/orchard/plan.md"], directory),
+                (vec![r"C:\orchard\plan.md", r"D:\inventory.txt"], "*"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let key = format!("{is_worker}-{operation}-{index}");
+                let mut body = permission(&key, &paths, pattern);
+                body["operation"] = json!(operation);
+                if operation == "exec" {
+                    body["command"] = json!("ls");
+                }
+                if is_worker {
+                    body["head_policy"] = json!("not_held");
+                }
+                let filed = f.ok(&filer, "consent.request", body).await;
+                let id = str_at(&filed, "elicitation_id");
+                if is_worker {
+                    let head = crate::support::stamp("reserved:prefrontal");
+                    let answer = f
+                        .ok(
+                            &head,
+                            "consent.answer",
+                            json!({
+                                "elicitation_id":id,"answer":"escalate","answered_by":worker::head()
+                            }),
+                        )
+                        .await;
+                    assert_eq!(answer["ok"], true);
+                }
+                let app = get(&f, id, json!([])).await;
+                check_card(result(&app), &key, true);
+                let covers = result(&app)["facts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|fact| fact["label"] == "Covers");
+                if operation == "exec" {
+                    assert!(covers.is_none(), "{key}");
+                } else if matches!(pattern, "*" | "**") {
+                    assert_eq!(covers.unwrap()["value"], "Everything", "{key}");
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn changed_permission_labels_get_new_codes_and_unchanged_labels_keep_theirs() {
+    let cases = recorded().await;
+    for (name, text, code) in [
+        (
+            "folder-app",
+            "Always allow reading everything in orchard",
+            "always_allow_reading_everything_in",
+        ),
+        (
+            "worker-folder-app-after-name",
+            "Until this worker ends, allow reading everything in orchard",
+            "until_worker_ends_reading_everything_in",
+        ),
+        (
+            "file-app",
+            "Always allow reading inventory.txt",
+            "always_allow_reading",
+        ),
+        (
+            "separate-folders-app",
+            "Always allow reading everything under “Covers”",
+            "always_allow_reading_covered",
+        ),
+        (
+            "sandbox-always-app",
+            "Always let these programs run outside the sandbox in this project",
+            "always_let_programs_run_outside",
+        ),
+    ] {
+        let card = result(&cases[name]);
+        let id = if name == "sandbox-always-app" {
+            "always_programs"
+        } else {
+            "allow_scope"
+        };
+        let option = card["options"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|option| option["id"] == id)
+            .unwrap();
+        assert_eq!(option["label"], text, "{name}");
+        assert_eq!(
+            card["words"]["options"][id]["label"]["code"], code,
+            "{name}"
+        );
     }
 }
 
@@ -282,7 +408,7 @@ async fn permission_words_follow_worker_scope_and_late_names() {
     let worker = result(&cases["worker-app"]);
     assert_eq!(
         worker["words"]["options"]["allow_scope"]["label"]["code"],
-        "allow_reading_for_worker"
+        "until_worker_ends_reading"
     );
     assert_eq!(
         worker["words"]["options"]["allow_once"]["label"]["code"],
@@ -295,6 +421,21 @@ async fn permission_words_follow_worker_scope_and_late_names() {
     assert!(before["words"]["prompt"]["values"].get("asker").is_none());
     assert_eq!(after["words"]["prompt"]["values"]["who"], "named");
     assert_eq!(after["words"]["prompt"]["values"]["asker"], "Cedar");
+    assert_eq!(
+        worker["prompt"],
+        "A Fonso wants to read /example/orchard/inventory.txt"
+    );
+    let named_lead = result(&cases["worker-app-after-name"]);
+    assert_eq!(
+        named_lead["prompt"],
+        "One of Cedar's workers wants to read /example/orchard/inventory.txt"
+    );
+    assert_eq!(
+        named_lead["words"]["prompt"]["values"],
+        json!({
+            "who":"worker_of", "lead":"Cedar", "path":"/example/orchard/inventory.txt"
+        })
+    );
 }
 
 #[tokio::test]

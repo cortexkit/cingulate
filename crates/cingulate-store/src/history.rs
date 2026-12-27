@@ -428,7 +428,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             verified: record.presence.as_deref() == Some("verified"),
         }
     };
-    let (title, prompt, facts) = record.phone_description(None);
+    let (title, prompt, facts) = record.phone_description(None, None);
     let bare = Entry {
         v: 1,
         summary: summary::of_request(&record.request),
@@ -441,6 +441,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             id: line(id),
             label: Some(label.text),
             effect: Some(effect.into()),
+            once: id == "allow_scope" && record.command().is_some(),
             ..Choice::default()
         },
         answered_by,

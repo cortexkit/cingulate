@@ -1367,9 +1367,16 @@ requests gets `elicitation_too_many_open` for another one (0.76.0).
 | `schema_pin` | Optional nonblank string; opaque. |
 | `head_policy` | Required on workers only: `allow` or `not_held`. AFT attests whether the head holds a covering permission. |
 
-The fixed options are `allow_once`, `allow_scope` (effect `grant`) and `deny`
-(effect `decline`, default). Heads also have `escalate`. A head with `not_held`
-is offered only `deny` and `escalate`. Unavailable answers are omitted.
+A person's options are `allow_once` (effect `grant`) and `deny` (effect
+`decline`, default). `allow_scope` (effect `grant`) is also offered except in
+quick sessions and, since 0.90.0, for commands or requests with no paths.
+An `allow_scope` answer to one of these cards returns `elicitation_choice_not_offered`,
+even if the card was filed before the update.
+
+The head's options are unchanged. A head can deny or `escalate`. It can also
+answer `allow_once` or `allow_scope` when it holds a covering permission and the
+card does not require the person to verify their presence. Unavailable answers
+are omitted.
 
 `macos_permission` has required string `folder` (an
 [absolute path](#absolute-paths-0760)), `program`
@@ -1855,6 +1862,7 @@ card is unchanged.
 The additional choice `always_programs` (effect `grant`) follows the
 [same approval rules as `run_once`](consent-phone-v2.md#always-allow-these-programs-0430)
 and also covers one run of the recorded command. `decline` stays the default.
+Since 0.90.0, its label is "Always let these programs run outside the sandbox in this project".
 When `worktrees` is present, the operator must send `includeWorktrees` as a
 boolean with this choice; otherwise the field is forbidden. `consent.get`,
 `consent.await` and `consent.answers` return `answered_choice_id: "always_programs"`

@@ -26,6 +26,14 @@ impl SandboxLevel {
             Self::Strict => "strict",
         }
     }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Credentials => "Credentials only",
+            Self::Standard => "Standard",
+            Self::Strict => "Strict",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -145,7 +153,7 @@ impl AlwaysPrograms {
 
 impl SandboxEscape {
     fn texts(&self) -> SandboxTexts {
-        let level = self.escapes_level.choice();
+        let level = self.escapes_level.label();
         let mut options = vec![
             ("run_once", CardText::fixed("Run once", "run_once"), "grant"),
             (
@@ -158,8 +166,8 @@ impl SandboxEscape {
             options.push((
                 "always_programs",
                 CardText::fixed(
-                    "Always allow these programs for this project",
-                    "always_allow_programs",
+                    "Always let these programs run outside the sandbox in this project",
+                    "always_let_programs_run_outside",
                 ),
                 "grant",
             ));
@@ -171,10 +179,10 @@ impl SandboxEscape {
             ),
             prompt: CardText::with(
                 format!(
-                    "Runs outside the {level} sandbox, with full access to your logins and files."
+                    "Runs outside the “{level}” sandbox, with full access to your logins and files."
                 ),
-                "runs_outside_sandbox",
-                json!({"level":level}),
+                "runs_outside_sandbox_level",
+                json!({"level":self.escapes_level.choice()}),
             ),
             target: CardText::fixed("Shell command", "shell_command"),
             options,

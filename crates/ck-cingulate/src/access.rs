@@ -149,8 +149,8 @@ fn access_named_agents(record: &AccessRecord) -> BTreeSet<String> {
         .collect()
 }
 
-/// Worker cards are grouped under their lead agent, but the headline names the
-/// agent whose stamped scope opened the ask.
+/// Worker cards are grouped under their lead agent. The question uses the
+/// worker's name when it is known.
 fn access_phone_asker_id(record: &AccessRecord) -> Option<&str> {
     let asker = record.identity.asker.agent_id.as_deref();
     asker.filter(|id| {
@@ -576,10 +576,7 @@ impl Handler {
         names: &BTreeMap<String, String>,
     ) -> Value {
         let names = AccessPhoneNames::new(record, names);
-        let mut value = record.phone_wire(block, names.asker);
-        if let Some(subject) = names.subject {
-            value["subject"]["label"] = json!(record.subject_label(Some(subject)));
-        }
+        let mut value = record.phone_wire(block, names.asker, names.subject);
         if let Some(name) = requester_name(&record.identity.principal) {
             value["requesterName"] = json!(name);
         }
@@ -812,7 +809,7 @@ impl Handler {
                                 .filter(|record| {
                                     record.state == "pending:user"
                                         && !record.request.informational()
-                                        && !record.session_choice_not_offered(&answer.answer)
+                                        && !record.user_choice_not_offered(&answer.answer)
                                         && record.requires_presence()
                                 })
                         } else {

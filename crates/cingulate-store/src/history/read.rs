@@ -199,7 +199,10 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
         // Entries from before 0.87.0 say "Allow for this task" for every session.
         _ if id == "allow_scope" => match label {
             Some(label) if label.starts_with("Always allow") => ("Always allowed", true),
-            Some(label) if label.ends_with("until this worker ends") => {
+            Some(label)
+                if label.ends_with("until this worker ends")
+                    || label.starts_with("Until this worker ends, ") =>
+            {
                 ("Allowed for this worker", true)
             }
             _ => ("Allowed for this task", true),
@@ -341,6 +344,21 @@ impl HistoryEntry {
                 }),
             });
         });
+        // The history already looks up the lead on a worker's card. Change
+        // only the actor that Approvals wrote, not the command or paths after it.
+        if self.wire.get("kind").and_then(Value::as_str) == Some("tool_permission") {
+            let lead = self
+                .wire
+                .get("subject")
+                .filter(|subject| subject["viaWorker"] == true)
+                .and_then(|subject| subject["headAgentId"].as_str())
+                .and_then(|id| names.agents.get(id));
+            if let (Some(lead), Some(Value::String(prompt))) = (lead, self.wire.get_mut("prompt")) {
+                if let Some(rest) = prompt.strip_prefix("A Fonso wants to ") {
+                    *prompt = format!("{} wants to {rest}", crate::access::worker_of(lead));
+                }
+            }
+        }
         if let Some(device) = self.device().and_then(|id| names.devices.get(id)) {
             let by = &mut self.wire["answeredBy"];
             if let Some(name) = &device.name {

@@ -237,7 +237,7 @@
               "value": "Reads files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "/example/orchard/ledger.csv"
             },
             {
@@ -542,7 +542,7 @@
                   "value": "Reads files"
                 },
                 {
-                  "label": "Paths",
+                  "label": "Files and folders",
                   "value": "/example/orchard/ledger.csv"
                 },
                 {

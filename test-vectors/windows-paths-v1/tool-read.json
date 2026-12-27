@@ -29,7 +29,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "C:\\Users\\zoe\\report.txt"
               },
               {
@@ -123,7 +123,7 @@
               "value": "Reads files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "C:\\Users\\zoe\\report.txt"
             },
             {
@@ -237,7 +237,7 @@
                 "value": "Reads files"
               },
               {
-                "label": "Paths",
+                "label": "Files and folders",
                 "value": "C:\\Users\\zoe\\report.txt"
               },
               {
@@ -331,7 +331,7 @@
               "value": "Reads files"
             },
             {
-              "label": "Paths",
+              "label": "Files and folders",
               "value": "C:\\Users\\zoe\\report.txt"
             },
             {

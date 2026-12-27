@@ -91,9 +91,9 @@ does not affect collection of an existing card, including its one-time answer.
 ## Sandbox-escape card text (0.28.0)
 
 Unlike producer-authored card text, a `sandbox_escape` card uses fixed wording.
-The title is “Run one command outside the sandbox?” The prompt is “Runs outside
-the `<level>` sandbox, with full access to your logins and files.” Substitute
-`credentials`, `standard` or `strict` for `<level>` according to `escapes_level`.
+The title is “Run one command outside the sandbox?” Since 0.90.0, the prompt is
+`Runs outside the “<level>” sandbox, with full access to your logins and files.`
+Use `Credentials only`, `Standard` or `Strict` according to `escapes_level`.
 
 Show the stamped agent's name and, when `subject.viaWorker` is true, “A worker
 asked.” Display the exact command as plain data in a fixed-width block. Preserve
@@ -124,7 +124,7 @@ Added to the fixed sandbox-escape text, only when the card offers the third opti
 
 - A "Project" line with `project_root`.
 - A "Programs" list, one fixed-width path per line, never shortened.
-- The option "Always allow these programs for this project".
+- The option "Always let these programs run outside the sandbox in this project" (0.90.0).
 - Under the option, as its only warning: "The Fonso can make these programs run any code, through
   their options or the project's build files, with your full access."
   The card body is unchanged; surfaces show this fixed text themselves.
@@ -150,4 +150,18 @@ as card facts.
 
 ## Access card facts
 
-Tool permission cards name the operation in plain words under `Action`: `read` → "Reads files", `write` → "Changes files", `exec` → "Runs a command"; any other token is shown as is. The one path of a command is the folder it runs in and is labelled `Folder` (0.76.0); every other list of paths is labelled `Paths`. A request to read or write that names no file says so in the `prompt`: "Cedar wants to read a file, but didn't say which one". The `Pattern` fact is omitted when the pattern equals the only path; otherwise it is labelled `Covers`, with a `<dir>/**` pattern shown as "<dir> and everything in it" and any other pattern shown as is. For a [Windows folder](consent-requester-v2.md#absolute-paths-0760) the pattern is `<dir>\**`: `C:\Users\zoe\garden\**` is shown as "C:\Users\zoe\garden and everything in it" and `C:\**` as "C:\ and everything in it". A pattern that mixes both forms is shown as is. macOS folder cards label their folder `Folder` for one path and `Folders` for several.
+Tool permission cards name the operation under `Action`: `read` is "Reads files",
+`write` is "Changes files", and `exec` is "Runs a command". Any other token is shown
+as is. The one path of a command is the folder it runs in and is labelled `Folder`
+(0.76.0). Since 0.90.0, every other list of paths is labelled `Files and folders`.
+A request that names no file says "Cedar wants to read a file, but didn't say which
+one. Only allow it if you expected this." For a write request it says "change".
+
+If the pattern equals the only path, the card omits `Covers`, and so does every
+card for a command (0.90.0), because its answers cover just that run. Otherwise `Covers`
+shows `<dir>/**` as "<dir> and everything in it" and, since 0.90.0, `*` and `**` as
+"Everything". For a [Windows folder](consent-requester-v2.md#absolute-paths-0760),
+`C:\Users\zoe\garden\**` is shown as "C:\Users\zoe\garden and everything in it" and
+`C:\**` as "C:\ and everything in it". Other patterns are shown as filed, including
+patterns that mix the two forms. macOS folder cards label their folder `Folder`
+for one path and `Folders` for several.

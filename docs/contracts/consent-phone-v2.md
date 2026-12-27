@@ -140,6 +140,11 @@ Approvals adds `words` for apps on `tool_permission`, `macos_permission` and
 and appear only when the note does. Show a card without `words` in English,
 including when the service that filed it didn't describe its own texts.
 
+Since 0.90.0, a worker's question can use `who: "worker_of"` with the lead's
+display name in `lead` and no `asker` value. Changed permission-card wording uses
+new phrase codes; unchanged wording keeps its codes. The current definitions
+are in `ck-cingulate --causes`.
+
 Show **the whole card in the person's language, or the whole card in English**.
 Never mix languages in the card or substitute a general sentence. Use the English
 if any phrase or value can't be read in the person's language. Mark it as English
@@ -301,24 +306,27 @@ second form `\` separates its parts (0.76.0,
 [samples](../../test-vectors/windows-paths-v1/README.md)). Cingulate sets the short `title` to
 "Worker permission" for a stamped worker scope, "Session permission" for a
 quick session, and "Fonso permission" otherwise. The `prompt` headline uses the
-asker's display name when available, otherwise "A quick session" for a quick
-session or "A Fonso" for Fonso and worker cards. The provider's `requesterName`
+asker's display name when available. Since 0.90.0, an unnamed worker with a known
+lead appears as "One of Cedar's workers". Otherwise the prompt says "A quick session"
+for a quick session or "A Fonso". The provider's `requesterName`
 is not a stand-in for the asker's name. A supplied escalation note appears under
 "Fonso's note". Since 0.76.0 `subject.label` names the project of the asking
 session, as on other cards: "Cedar in project Garden". Tool cards have no `target`
 or expiry field.
-`options` are exactly `allow_once` and `allow_scope` (effect `grant`) and
-`deny` (effect `decline`); `default` is `deny`, never auto-submitted. Show the served
-`label` of each: `allow_once` is "Allow once", `deny` "Don't allow". (0.87.0) The label of
-`allow_scope` says what the answer covers and until when: "Always allow reading in
-pictures" for a main agent, whose permission stays until the person removes it, and
-"Allow reading in pictures until this worker ends" for a worker. For writing it says
-"changes in pictures", for a single file "reading plan.md". For commands it says "this
-command", "commands in garden", "commands like wc *" or "every command". Any other pattern
-stands in the facts, and the label points there: "reading everything under “Covers”". A
-name or pattern over 40 characters loses its middle. Before, the label was "Allow for this
-task" for all. Phone cards
-never offer `escalate`. Grants apply to `asker` only, including an escalated worker.
+`options` include `allow_once` (effect `grant`) and `deny` (effect `decline`). The
+default is `deny`, never auto-submitted. Show the served labels: "Allow once" and
+"Don't allow". Since 0.90.0, cards for a command or a request with no paths offer
+only these two choices, as quick sessions already do. An `allow_scope` answer to
+one of these cards returns `elicitation_choice_not_offered` and leaves it pending.
+
+Other tool cards also offer `allow_scope` (effect `grant`). The label says what
+it covers and until when. Since 0.90.0, a folder's label is "Always allow reading
+everything in pictures" for a main agent or "Until this worker ends, allow reading
+everything in pictures" for a worker. For writing it says "changes to everything
+in pictures"; for a single file, "reading plan.md" or "changes to plan.md". Other
+patterns appear under “Covers” and the label points there. A file or folder name
+over 40 characters loses its middle. Phone cards never offer `escalate`. Grants
+apply to `asker` only, including an escalated worker.
 
 Informational macOS cards carry `folder`, `program`, `steps`, `options: []` and
 no default. Render the program/folder and System Settings instructions, not an
@@ -1299,7 +1307,8 @@ Declare `sandbox-escape-always` in `clientFeatures` alongside
 `consent.watch_pending` and `consent.answer`. For cards filed with
 [`always_programs`](consent-requester-v2.md#always-allow-these-programs-0430),
 these readers receive `sandboxEscape.always_programs` and the
-`always_programs` option (effect `grant`). Other sandbox-escape renderers still
+`always_programs` option (effect `grant`), labelled "Always let these programs run
+outside the sandbox in this project" since 0.90.0. Other sandbox-escape renderers still
 receive the card with only `run_once` and `decline`. `decline` stays the default.
 
 Send `choiceId: "always_programs"` only if offered. It is an unknown choice

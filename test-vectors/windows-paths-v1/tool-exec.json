@@ -40,10 +40,6 @@
               {
                 "label": "Reason",
                 "value": "Bring the garden report up to date."
-              },
-              {
-                "label": "Covers",
-                "value": "wc *"
               }
             ],
             "kind": "tool_permission",
@@ -53,11 +49,6 @@
                 "effect": "grant",
                 "id": "allow_once",
                 "label": "Allow once"
-              },
-              {
-                "effect": "grant",
-                "id": "allow_scope",
-                "label": "Always allow commands like wc *"
               },
               {
                 "effect": "decline",
@@ -144,10 +135,6 @@
             {
               "label": "Reason",
               "value": "Bring the garden report up to date."
-            },
-            {
-              "label": "Covers",
-              "value": "wc *"
             }
           ],
           "kind": "tool_permission",
@@ -157,11 +144,6 @@
               "effect": "grant",
               "id": "allow_once",
               "label": "Allow once"
-            },
-            {
-              "effect": "grant",
-              "id": "allow_scope",
-              "label": "Always allow commands like wc *"
             },
             {
               "effect": "decline",
@@ -268,10 +250,6 @@
               {
                 "label": "Reason",
                 "value": "Bring the garden report up to date."
-              },
-              {
-                "label": "Covers",
-                "value": "wc *"
               }
             ],
             "kind": "tool_permission",
@@ -281,11 +259,6 @@
                 "effect": "grant",
                 "id": "allow_once",
                 "label": "Allow once"
-              },
-              {
-                "effect": "grant",
-                "id": "allow_scope",
-                "label": "Always allow commands like wc *"
               },
               {
                 "effect": "decline",
@@ -372,10 +345,6 @@
             {
               "label": "Reason",
               "value": "Bring the garden report up to date."
-            },
-            {
-              "label": "Covers",
-              "value": "wc *"
             }
           ],
           "kind": "tool_permission",
@@ -385,11 +354,6 @@
               "effect": "grant",
               "id": "allow_once",
               "label": "Allow once"
-            },
-            {
-              "effect": "grant",
-              "id": "allow_scope",
-              "label": "Always allow commands like wc *"
             },
             {
               "effect": "decline",

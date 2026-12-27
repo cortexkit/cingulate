@@ -1242,8 +1242,13 @@ async fn permission_headline_is_neutral_when_asker_name_is_unresolved() {
 }
 
 #[tokio::test]
-async fn permission_headline_is_neutral_when_only_provider_is_known() {
-    assert_permission_headline(ScopeKind::Worker, None, "A Fonso wants to read /tmp/work").await;
+async fn permission_headline_names_the_lead_when_the_worker_is_unnamed() {
+    assert_permission_headline(
+        ScopeKind::Worker,
+        None,
+        "One of Lead's workers wants to read /tmp/work",
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -1359,7 +1364,7 @@ async fn head_allow_requires_held_permission() {
 async fn permission_presence_requires_the_person_after_head_escalation() {
     let f = Fixture::new(false).await;
     let aft = stamp("aft", ScopeKind::Worker);
-    let mut body = request(Some("allow"));
+    let mut body = read_request(Some("allow"));
     body["require_presence"] = json!(true);
     let id = f.ask(&aft, body).await;
     let pending = f.get(&id).await;
@@ -1409,6 +1414,32 @@ async fn head_allow_and_scope_grant_are_for_the_asking_worker() {
         assert_eq!(record["outcome"], answer);
         assert_eq!(record["asker"]["scope_ref"], "Worker-session");
     }
+}
+
+#[tokio::test]
+async fn worker_command_scope_answer_is_once_in_history_and_names_the_lead() {
+    let f = Fixture::with_options(
+        false,
+        Options {
+            resolver: Arc::new(PermissionNames),
+            ..Options::default()
+        },
+    )
+    .await;
+    let id = f
+        .ask(&stamp("aft", ScopeKind::Worker), request(Some("allow")))
+        .await;
+    assert_eq!(f.relay(&id, "allow_scope").await["ok"], true);
+    let history = f.ok(&phone(), "consent.history", json!({})).await;
+    let entry = &history["entries"][0];
+    assert_eq!(entry["id"], id);
+    assert_eq!(entry["prompt"], "One of Lead's workers wants to run: pwd");
+    assert_eq!(
+        entry["choice"],
+        json!({
+            "id":"allow_scope", "label":"Allow once", "effect":"grant", "answer":"Allowed once"
+        })
+    );
 }
 #[tokio::test]
 async fn phone_cannot_answer_or_fetch_head_leg() {
@@ -1495,7 +1526,10 @@ async fn wrong_head_or_epoch_or_agent_leaves_ask_pending() {
 async fn escalation_carries_note_and_phone_rule_is_unchanged() {
     let f = Fixture::new(true).await;
     let id = f
-        .ask(&stamp("aft", ScopeKind::Worker), request(Some("not_held")))
+        .ask(
+            &stamp("aft", ScopeKind::Worker),
+            read_request(Some("not_held")),
+        )
         .await;
     assert_eq!(f.ok(&core(),"consent.answer",json!({"elicitation_id":id,"answer":"escalate","note":"Please decide","answered_by":head()})).await["ok"],true);
     let records = f.ok(&phone(), "consent.list_pending", json!({})).await;
@@ -1547,13 +1581,16 @@ async fn a_permission_ask_refuses_a_signed_list() {
 async fn escalated_phone_answers_keep_choices_and_remain_readable() {
     let options = json!([
         {"id":"allow_once","label":"Allow once","effect":"grant"},
-        {"id":"allow_scope","label":"Allow commands in work until this worker ends","effect":"grant"},
+        {"id":"allow_scope","label":"Until this worker ends, allow reading everything in work","effect":"grant"},
         {"id":"deny","label":"Don't allow","effect":"decline"}
     ]);
     for choice in ["allow_once", "allow_scope", "deny"] {
         let f = Fixture::new(true).await;
         let id = f
-            .ask(&stamp("aft", ScopeKind::Worker), request(Some("allow")))
+            .ask(
+                &stamp("aft", ScopeKind::Worker),
+                read_request(Some("allow")),
+            )
             .await;
         assert_eq!(f.relay(&id, "escalate").await["ok"], true);
         let pending = f
@@ -1632,7 +1669,7 @@ async fn escalated_phone_non_user_endings_are_readable_without_a_choice() {
             .await;
         assert_eq!(card["state"], "withdrawn", "{ending}");
         assert_eq!(card["options"], pending["options"]);
-        assert_eq!(card["options"].as_array().unwrap().len(), 3);
+        assert_eq!(card["options"].as_array().unwrap().len(), 2);
         assert!(card.get("answeredChoiceId").is_none());
         assert_eq!(card["subject"], pending["subject"]);
         assert_eq!(card["requesterName"], pending["requesterName"]);
@@ -3402,7 +3439,7 @@ async fn permission_phone_pages_and_request_bodies_obey_shared_byte_budgets() {
         "elicitation_request_too_large"
     );
     for n in 0..4 {
-        let mut req = request(None);
+        let mut req = read_request(None);
         req["call_key"] = json!(format!("large-{n}"));
         req["pattern"] = json!("p".repeat(1_000_000));
         f.ask(&asker, req).await;

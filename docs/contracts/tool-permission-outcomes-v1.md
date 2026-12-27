@@ -2,14 +2,16 @@
 
 This contract lists the terminal outcomes and request refusals for `tool_permission` and `macos_permission` asks. Only `allow_once` and `allow_scope` grant. Every other code listed here, including `deny`, grants nothing and is a terminal refusal that is never retried. A reader that encounters an unknown code treats it the same way: a terminal refusal, never a grant or a reason to retry.
 
+Since 0.90.0, a person's `allow_scope` answer to a command or a request with no paths is refused with `elicitation_choice_not_offered`, as it already is in a quick session. This is a refusal of the answer, not an outcome of the ask. It leaves the card pending, even for a request filed before the update. A head may still answer `allow_scope` for its worker; for a command, history shows "Allow once".
+
 Harness-only means a table row emitted by `thalamus-harness` or `aft`, but not by `cingulate`. Cingulate sends `session.notice` messages to the Prefrontal component (`reserved:prefrontal`), which waits for the ask's result and returns it to the requesting agent. A settled notice puts the outcome in `fields.outcome`. These messages never contain harness-only codes. Before adding such a code to them, update every component that reads `session.notice` so it recognizes the code. `access_withdrawn` also covers a cancelled call, provider withdrawal, or route close in the Thalamus harness. For both Cingulate and the Thalamus harness, `elicitation_invalid_request` is used for any request field that breaks the request limits.
 
 A code that can arise both ways lists both stages. Its vectors are `<code>.json` for the request-time refusal and `<code>.outcome.json` for the `consent.await` outcome; a code with one stage has only `<code>.json`, in that stage's shape.
 
 | code | when it happens (one line) | who emits it | when it arises |
 | --- | --- | --- | --- |
-| `allow_once` | The person chose to allow this invocation only. | `cingulate` | `outcome` |
-| `allow_scope` | The person chose to allow within the requested scope. | `cingulate` | `outcome` |
+| `allow_once` | The person or lead chose to allow this invocation only. | `cingulate` | `outcome` |
+| `allow_scope` | The person or lead chose to allow within the requested scope. For a command, the lead's answer allows only this invocation. | `cingulate` | `outcome` |
 | `deny` | The person explicitly declined the ask. | `cingulate` | `outcome` |
 | `access_no_head` | A worker's ask is refused if it does not identify the session that started the worker, or if that session has ended. | `cingulate` | `request` |
 | `access_head_gone` | A pending head-side ask settles refused after its supervising head is confirmed gone. | `cingulate` | `outcome` |
