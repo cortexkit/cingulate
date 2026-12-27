@@ -1,0 +1,382 @@
+use super::*;
+use subc_protocol::scope::{ScopeKind, ScopeStamp};
+
+const METHOD: &str = "permissions.report_removed";
+
+fn module() -> Stamp {
+    stamp("reserved:plexus")
+}
+
+fn row(id: &str, agent: &str, label: &str) -> Value {
+    json!({"id":id,"holder":{"kind":"agent","agent_id":agent},"scope_label":label})
+}
+
+fn report() -> Value {
+    json!({"id":"press-1","removed_at_ms":120,"scope":"all_computers","pressed":"plugin_off",
+        "rows":[row("perm-1", "agent-cedar", "Cedar may use Mail")]})
+}
+
+async fn send(f: &Fixture, who: &Stamp, params: Value) {
+    assert_eq!(
+        ok(&f.handler, who, METHOD, params).await,
+        json!({"recorded":true})
+    );
+}
+
+async fn entries(f: &Fixture, filter: Value) -> Vec<Value> {
+    ok(&f.handler, &operator(), "consent.history", filter).await["entries"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
+#[test]
+fn report_removed_is_advertised_as_a_module_command_only() {
+    let wire = serde_json::to_value(ck_cingulate::manifest()).unwrap();
+    assert!(wire["capabilities"]["provides"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("history-removals/v1")));
+    assert_eq!(
+        wire["operation_titles"][METHOD],
+        "Report removed permissions"
+    );
+    assert!(ck_cingulate::OPERATIONS.contains(&(METHOD, ManagementOperationKind::Mutate)));
+    assert!(
+        !wire["provider_declarations"]["callosum"]["phone_operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|op| op["name"] == METHOD)
+    );
+}
+
+#[tokio::test]
+async fn report_removed_accepts_only_the_modules_own_route() {
+    let f = Fixture::open(None).await;
+    let session = Stamp {
+        scope: Some(
+            ScopeStamp::new(
+                Principal::Reserved {
+                    module_id: "prefrontal".into(),
+                },
+                "invented-scope",
+                1,
+                ScopeKind::Head,
+            )
+            .with_owner_authorized(true),
+        ),
+        ..module()
+    };
+    let carried = Stamp {
+        carried_agent_id: "agent-cedar".into(),
+        ..module()
+    };
+    let paired = bound_surface(
+        Principal::Reserved {
+            module_id: "callosum".into(),
+        },
+        "fed-phone:0123456789abcdef0123456789abcdef",
+    );
+    for who in [&session, &carried, &paired, &direct()] {
+        error(
+            &f.handler,
+            who,
+            METHOD,
+            report(),
+            "elicitation_requester_refused",
+        )
+        .await;
+    }
+    assert!(entries(&f, json!({})).await.is_empty());
+    send(&f, &module(), report()).await;
+    assert_eq!(entries(&f, json!({})).await.len(), 1);
+}
+
+#[tokio::test]
+async fn report_removed_uses_the_press_time_and_caps_a_future_time() {
+    let f = Fixture::open(None).await;
+    f.clock.set(700);
+    send(&f, &module(), report()).await;
+    let mut future = report();
+    future["id"] = json!("a-future-press");
+    future["removed_at_ms"] = json!(789);
+    send(&f, &module(), future).await;
+    assert_eq!(
+        entries(&f, json!({}))
+            .await
+            .iter()
+            .map(|one| &one["answeredAtMs"])
+            .collect::<Vec<_>>(),
+        vec![&json!(700), &json!(120)]
+    );
+}
+
+#[tokio::test]
+async fn report_removed_keeps_the_first_press_and_each_modules_id_space() {
+    let f = Fixture::open(None).await;
+    send(&f, &module(), report()).await;
+    let first = entries(&f, json!({})).await;
+    send(&f, &module(), report()).await;
+    let mut different = report();
+    different["rows"][0]["scope_label"] = json!("Other access");
+    send(&f, &module(), different.clone()).await;
+    assert_eq!(entries(&f, json!({})).await, first);
+
+    send(&f, &stamp("reserved:cerebellum"), different).await;
+    let both = entries(&f, json!({})).await;
+    assert_eq!(both.len(), 2);
+    assert_ne!(both[0]["id"], both[1]["id"]);
+    assert!(both
+        .iter()
+        .any(|one| one["summary"] == "Removed: Other access"));
+}
+
+#[tokio::test]
+async fn report_removed_counts_distinct_permissions_and_finds_every_fonso() {
+    let f = Fixture::open(None).await;
+    let mut params = report();
+    params["rows"] = json!([
+        row("first", "agent-cedar", "Cedar may use Mail"),
+        row("duplicate", "agent-cedar", "Cedar may use Mail"),
+        row("third", "agent-birch", "Birch may use Mail"),
+    ]);
+    params["rows"][1]["future_member"] = json!(null);
+    params["more"] = json!(6);
+    send(&f, &module(), params).await;
+    let all = entries(&f, json!({})).await;
+    assert_eq!(all.len(), 1);
+    let one = &all[0];
+    assert_eq!(one["summary"], "Removed: Cedar may use Mail, and 7 more");
+    assert_eq!(one["about"], json!(["agent-cedar", "agent-birch"]));
+    assert!(one.get("subject").is_none());
+    assert_eq!(
+        one["details"],
+        json!([
+            {"label":"Removed with","value":"Switching the plugin off"},
+            {"label":"Permission","value":"Cedar may use Mail"},
+            {"label":"Permission","value":"Birch may use Mail"},
+            {"label":"Permission","value":"and 6 more"},
+            {"label":"Kept by","value":"Service Connections"},
+            {"label":"Removed on","value":"All computers"},
+        ])
+    );
+    for id in ["agent-birch", "agent-cedar"] {
+        assert_eq!(entries(&f, json!({"agent_id":id})).await, all);
+    }
+}
+
+/// The words are the same, but somebody else had it, or it was a denial.
+#[tokio::test]
+async fn permissions_that_only_read_alike_are_counted_apart() {
+    let f = Fixture::open(None).await;
+    let mut params = report();
+    let mut denial = row("third", "agent-cedar", "Can use Mail.");
+    denial["effect"] = json!("deny");
+    params["rows"] = json!([
+        row("first", "agent-cedar", "Can use Mail."),
+        row("second", "agent-birch", "Can use Mail."),
+        denial,
+    ]);
+    send(&f, &module(), params).await;
+    let one = &entries(&f, json!({})).await[0];
+    assert_eq!(one["summary"], "Removed: Can use Mail, and 2 more");
+    let labels: Vec<_> = one["details"].as_array().unwrap()[1..4]
+        .iter()
+        .map(|line| line["label"].as_str().unwrap())
+        .collect();
+    assert_eq!(labels, ["Permission", "Permission", "Don't allow"]);
+}
+
+#[tokio::test]
+async fn report_removed_keeps_the_count_when_details_are_shortened() {
+    let f = Fixture::open(None).await;
+    let mut params = report();
+    params["rows"] = json!((0..64)
+        .map(|i| row(
+            "permission",
+            "agent-cedar",
+            &format!("{i}: {}", "\"".repeat(400))
+        ))
+        .collect::<Vec<_>>());
+    params["more"] = json!(6);
+    send(&f, &module(), params).await;
+    let entry = &entries(&f, json!({})).await[0];
+    assert_eq!(entry["shortened"], true);
+    assert!(entry["summary"]
+        .as_str()
+        .unwrap()
+        .ends_with(", and 69 more"));
+    assert_eq!(entry["subject"]["agentId"], "agent-cedar");
+    let details = entry["details"].as_array().unwrap();
+    let shown = details
+        .iter()
+        .filter(|line| line["value"].as_str().unwrap().contains(": \""))
+        .count();
+    assert!((1..64).contains(&shown));
+    assert_eq!(
+        details[details.len() - 3]["value"],
+        format!("and {} more", 70 - shown)
+    );
+    assert_eq!(details[details.len() - 2]["label"], "Kept by");
+    assert_eq!(details[details.len() - 1]["label"], "Removed on");
+}
+
+#[tokio::test]
+async fn report_removed_shows_device_and_verification_but_not_surface_or_unknown_press() {
+    let f = Fixture::open(None).await;
+    let device = "0123456789abcdef0123456789abcdef";
+    let mut params = report();
+    params["pressed"] = json!("future_switch");
+    params["by"] = json!({"place":"future_place","device":device,"verified":true});
+    params["rows"][0]["effect"] = json!("deny");
+    params["rows"][0]["subject_label"] = json!("Mail");
+    send(
+        &f,
+        &Stamp {
+            operator_app: Some("invented-app".into()),
+            ..module()
+        },
+        params,
+    )
+    .await;
+    let entry = &entries(&f, json!({})).await[0];
+    assert_eq!(entry["answeredBy"]["kind"], "person");
+    assert_eq!(entry["answeredBy"]["device"], device);
+    assert_eq!(entry["answeredBy"]["verified"], true);
+    assert!(entry["answeredBy"].get("surface").is_none());
+    assert_eq!(
+        entry["summary"],
+        "Removed a \"Don't allow\": Cedar may use Mail"
+    );
+    assert_eq!(
+        entry["details"],
+        json!([
+            {"label":"About","value":"Mail"},
+            {"label":"Permission","value":"Cedar may use Mail"},
+            {"label":"Kept by","value":"Service Connections"},
+            {"label":"Removed on","value":"All computers"},
+        ])
+    );
+    assert!(!entry.to_string().contains("future_switch"));
+}
+
+#[tokio::test]
+async fn report_removed_rejects_bad_members_without_writing() {
+    let f = Fixture::open(None).await;
+    for (field, invalid_value) in [
+        ("extra", json!(true)),
+        ("id", json!("bad.press")),
+        ("id", json!("p".repeat(65))),
+        ("scope", json!("elsewhere")),
+        ("removed_at_ms", json!(-1)),
+        ("pressed", json!("a".repeat(33))),
+        ("pressed", json!(null)),
+        ("more", json!(0)),
+        ("more", json!(-2)),
+        ("more", json!(null)),
+        ("by", json!(null)),
+        ("by", json!({"verified":false})),
+        ("by", json!({"device":"not-a-fingerprint"})),
+        ("by", json!({"surface":"anything"})),
+        ("rows", json!([])),
+        ("rows", json!(vec![row("a", "cedar", "Mail"); 65])),
+        (
+            "rows",
+            json!([{"id":"a","scope_label":"Mail","holder":null}]),
+        ),
+        ("rows", json!([{"id":"a","holder":{}}])),
+        (
+            "rows",
+            json!([{"id":"a","scope_label":"Mail","holder":{},"effect":null}]),
+        ),
+    ] {
+        let mut params = report();
+        params[field] = invalid_value;
+        error(&f.handler, &module(), METHOD, params, "invalid_params").await;
+    }
+    assert!(entries(&f, json!({})).await.is_empty());
+}
+
+#[tokio::test]
+async fn report_removed_a_failed_write_has_causes_and_can_be_retried() {
+    let assert_store_error = |reply| match reply {
+        HandlerOutcome::ErrorWithDetail { code, detail, .. } => {
+            assert_eq!(code, "elicitation_store_error");
+            assert!(detail["causes"]
+                .as_array()
+                .is_some_and(|causes| !causes.is_empty()));
+        }
+        other => panic!("expected a store error with causes, got {other:?}"),
+    };
+    let unopened = Fixture::unopened();
+    assert_store_error(outcome(&unopened.handler, &module(), METHOD, report()).await);
+
+    let f = Fixture::open(None).await;
+    let db = f.db();
+    db.execute_batch(
+        "CREATE TRIGGER no_history BEFORE INSERT ON answer_history
+                      BEGIN SELECT RAISE(ABORT, 'no room for the entry'); END;",
+    )
+    .unwrap();
+    assert_store_error(outcome(&f.handler, &module(), METHOD, report()).await);
+    db.execute_batch("DROP TRIGGER no_history").unwrap();
+    assert!(entries(&f, json!({})).await.is_empty());
+    send(&f, &module(), report()).await;
+    assert_eq!(entries(&f, json!({})).await.len(), 1);
+}
+
+/// What Service Connections sends after real presses in its store.
+#[tokio::test]
+async fn recorded_removal_reports_read_well_in_the_history() {
+    let f = Fixture::open(None).await;
+    f.clock.set(1_798_355_420_000);
+    let reports = include_str!("../fixtures/service-removal-reports-v1/reports.jsonl");
+    for line in reports.lines() {
+        let report: Value = serde_json::from_str(line).unwrap();
+        assert_eq!(report["method"], METHOD);
+        send(&f, &module(), report["params"].clone()).await;
+    }
+    let entries = entries(&f, json!({})).await;
+    let read: Vec<_> = entries
+        .iter()
+        .rev()
+        .map(|entry| {
+            assert_eq!(entry["answeredBy"], json!({"kind":"person"}));
+            let details = entry["details"].as_array().unwrap();
+            let with = details.iter().find(|line| line["label"] == "Removed with");
+            (
+                entry["summary"].as_str().unwrap(),
+                with.unwrap()["value"].as_str().unwrap(),
+                details.last().unwrap()["value"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    let off = "Switching the plugin off";
+    let server = "Removing the tool server";
+    let terminal = "Using the command line";
+    assert_eq!(
+        read,
+        [
+            ("Removed: Can use Notes.", off, "This computer"),
+            ("Removed: Can use Notes.", off, "All computers"),
+            ("Removed: Can use Docs, and 1 more", server, "This computer"),
+            (
+                "Removed: Cedar may use “Files” for Write note",
+                "Accepting a change to the tool server",
+                "This computer"
+            ),
+            ("Removed: Can use Notes.", terminal, "This computer"),
+            (
+                "Removed: Cedar may use “Notebook” for any action",
+                terminal,
+                "This computer"
+            ),
+            (
+                "Removed a \"Don't allow\": Cedar may not use “Sites” for any action — site01.example.com, and 65 more",
+                server,
+                "This computer"
+            ),
+        ]
+    );
+}

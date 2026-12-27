@@ -40,6 +40,8 @@ mod filed_words;
 mod flow_install_grants;
 #[path = "module/history.rs"]
 mod history;
+#[path = "module/history_removals.rs"]
+mod history_removals;
 #[path = "module/option_grants.rs"]
 mod option_grants;
 #[path = "module/pending_visibility.rs"]
@@ -118,12 +120,14 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
             "declared paired-client operation {name} has no title"
         );
     }
+    // The removal report has a title but is only for modules, not paired clients.
     assert_eq!(
         manifest.operation_titles.len(),
         declarations["callosum"]["phone_operations"]
             .as_array()
             .unwrap()
             .len()
+            + 1
     );
 }
 
@@ -679,6 +683,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "consent-detach-secret-use/v1",
             "card-check-setting/v1",
             "answer-history/v1",
+            "history-removals/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
             "consent-open-cards/v1",
@@ -725,6 +730,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("restore.here", false),
         ("permissions.list_all", false),
         ("permissions.revoke", true),
+        ("permissions.report_removed", true),
         ("permissions.went_back_seen", true),
         ("permissions.prepare", false),
         ("fleet.setting_publish", true),
@@ -754,6 +760,8 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "presence_device_not_allowed"
             } else if method.starts_with("presence.") {
                 "presence_read_not_allowed"
+            } else if method == "permissions.report_removed" {
+                "elicitation_requester_refused"
             } else if method.starts_with("permissions.") {
                 "permissions_operator_required"
             } else if method.starts_with("fleet.") {
@@ -951,6 +959,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "consent-detach-secret-use/v1",
             "card-check-setting/v1",
             "answer-history/v1",
+            "history-removals/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
             "consent-open-cards/v1",

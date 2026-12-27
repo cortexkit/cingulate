@@ -344,6 +344,18 @@ fn distinct<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
 /// One line of at most `MAX_CHARS`, with a name's length for each id that a name
 /// will replace.
 pub(super) fn short(text: &str) -> String {
+    short_to(text, MAX_CHARS)
+}
+
+/// A count at the end of a summary still has to be visible when its text is cut.
+pub(super) fn short_with_suffix(text: &str, suffix: &str) -> String {
+    format!(
+        "{}{suffix}",
+        short_to(text, MAX_CHARS - suffix.chars().count())
+    )
+}
+
+fn short_to(text: &str, limit: usize) -> String {
     let text = line(text.trim());
     let mut taken = 0;
     // Where the text can be cut so that there is still room for the "…".
@@ -360,11 +372,11 @@ pub(super) fn short(text: &str) -> String {
             None => (first.len_utf8(), 1),
         };
         taken += chars;
-        if taken > MAX_CHARS {
+        if taken > limit {
             return format!("{}…", text[..end].trim_end());
         }
         rest = &rest[bytes..];
-        if taken < MAX_CHARS {
+        if taken < limit {
             end = text.len() - rest.len();
         }
     }

@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The history also shows permissions that ended because you switched off a plugin or an ability, or removed a tool
+  server. A module reports them with the new call `permissions.report_removed` (`history-removals/v1`).
+
 ## 0.89.0 (ck-cingulate), 0.19.60 (cingulate-vectors)
 
 - Approval cards can carry the facts behind their English texts, so that an app can show the whole card in the person's

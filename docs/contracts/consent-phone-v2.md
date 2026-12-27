@@ -759,7 +759,13 @@ Approvals records it after the service answers (or as `pending` when only the
 stored removal is known), before waiting for the message bus. If Approvals itself stops between
 storing a removal and recording its history, the removal can go ahead without an entry.
 
-- `summary` is `Removed: ` and the permission's `scope_label`, and for a denial
+(0.90.0) A module can also report permissions that ended with a switch or button of
+its own, such as a plugin's. That gives one entry for the press, even if it ended
+several permissions: `summary` names the first one and counts the others (`, and 3
+more`), and `details` has a line for each. If different Fonsos had them, there is no
+`subject`, and `about` lists the Fonsos.
+
+- For one permission, `summary` is `Removed: ` and its `scope_label`, and for a denial
   `Removed a "Don't allow": ` and its `scope_label`. When the permission couldn't be
   read, it says so.
 - `subject` is who had it: `agentId` for a Fonso, a `label` for others.

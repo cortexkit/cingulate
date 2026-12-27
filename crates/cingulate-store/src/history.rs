@@ -44,7 +44,7 @@ use phrase::{Line, Said, Summary};
 pub use read::{
     HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPosition,
 };
-pub use removal::{HistoryPerson, RemovedPermission};
+pub use removal::{HistoryPerson, RemovalReport, RemovedPermission};
 
 /// The longest entry in bytes of JSON.
 const LONGEST_ENTRY: usize = 8 * 1024;
@@ -90,6 +90,8 @@ struct Entry {
     shortened: bool,
     #[serde(skip)]
     card_words: Option<Value>,
+    #[serde(skip)]
+    removal_rows: Option<removal::Rows>,
 }
 
 /// One line of an entry: what it is, and what it says.
@@ -621,10 +623,14 @@ fn fit(mut entry: Entry) -> Option<String> {
     }
     let without = |mut lines: usize| {
         let mut entry = entry.clone();
-        for list in [&mut entry.refused, &mut entry.details, &mut entry.facts] {
-            let kept = list.len().saturating_sub(lines);
-            lines -= list.len() - kept;
-            list.truncate(kept);
+        if let Some(rows) = entry.removal_rows {
+            rows.without(&mut entry.details, lines);
+        } else {
+            for list in [&mut entry.refused, &mut entry.details, &mut entry.facts] {
+                let kept = list.len().saturating_sub(lines);
+                lines -= list.len() - kept;
+                list.truncate(kept);
+            }
         }
         json(&entry)
     };

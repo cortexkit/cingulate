@@ -1079,6 +1079,59 @@ Samples: [`permissions-deny-revoke-v1`](../../test-vectors/permissions-deny-revo
 | `permissions_operator_required` | The route lacks the authority required for this operation. |
 | `permissions_unavailable` | The daemon's `catalog.list` failed or timed out; the complete provider inventory is unknown. This whole-request refusal is retryable, never an empty inventory. On revoke no provider request was sent, so retrying is safe, unlike `module_unreachable`. |
 
+### `permissions.report_removed` (0.90.0)
+
+When a person's switch or button ends permissions that your module keeps, report
+the press to Approvals. Call only if Approvals advertises `history-removals/v1`.
+Use the module's own route, without a Fonso's session or a relayed device. Do not
+report automatic removals, answers on approval cards, or removals Approvals
+already asked for through `permissions.revoke`.
+
+```json
+{
+  "id": "press-42",
+  "removed_at_ms": 1798355417912,
+  "scope": "all_computers",
+  "pressed": "plugin_off",
+  "by": {"place": "this_computer"},
+  "rows": [{
+    "id": "mail-access",
+    "holder": {"kind": "agent", "agent_id": "agent-cedar"},
+    "scope_label": "Cedar may use Mail"
+  }]
+}
+```
+
+- `id` is your id for the press, 1–64 ASCII letters, digits, underscores or
+  hyphens. `removed_at_ms` is the time of the press, in Unix milliseconds. A future
+  time counts as now. Use `scope: "all_computers"` if at least one of the removed
+  permissions was also signed for other computers; otherwise use `"this_computer"`.
+- `pressed` is a word of 1–32 characters. Known words are `plugin_off`,
+  `server_removed`, `server_change_accepted`, `ability_off`, `ability_reduced`,
+  and `command_line`. An unknown word adds no line to the history.
+- Omit `by` or send only what you know. `place` can be `this_computer`,
+  `paired_computer` or `phone`; an unknown word is ignored. `device` is the paired
+  device's fingerprint from the route (32 lowercase hex digits). Send
+  `verified: true` only if this press passed “Verify it's you”. Don't guess.
+- Send 1–64 `rows` as they stood in your list before the press. Each needs its
+  `id`, `scope_label` and `holder`. Use `effect: "deny"` for a removed “Don't allow”;
+  leave it out for a permission. Other row members can be present. If a permission
+  wasn't listed, use the same form with a stable id and the words your page shows.
+  Long labels aren't refused: the history cuts what doesn't fit. Only the whole
+  call has a limit, 1,310,720 bytes.
+  Rows with the same holder, effect and scope label are shown once, even if their
+  ids differ. If some permissions aren't in `rows`, give their count in `more`,
+  a positive integer.
+
+The reply is `{"recorded": true}`. Invalid parameters are refused with
+`invalid_params`; a call from another route is refused. Save the report in the
+same transaction as the removal. If the call has no answer or fails with
+`elicitation_store_error`, retry with the same id. The first report from your
+module with that id stands for as long as Approvals keeps it; later reports get
+the same reply and add nothing. Keep at most 200 presses for 30 days while
+Approvals is unavailable, and discard them on seeing an Approvals without the
+capability. See the [samples](../../test-vectors/history-removals-v1/README.md).
+
 ### Shared permissions (0.45.0)
 
 These additions are for the next Cingulate release. On a fleet grant, the

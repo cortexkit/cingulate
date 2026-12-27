@@ -4,7 +4,7 @@ use rusqlite::Connection;
 use serde_json::{json, Value};
 
 use super::{
-    insert, line,
+    insert, known, line,
     phrase::{thing, Phrase, Summary},
     sentence, summary, write, AnsweredBy, Choice, Entry, EntrySubject, Pair, Row,
 };
@@ -42,6 +42,33 @@ pub struct RemovedPermission<'a> {
     pub all_computers: bool,
 }
 
+/// One press reported by the module that ended the permissions.
+pub struct RemovalReport<'a> {
+    pub id: &'a str,
+    pub pressed: &'a str,
+    pub rows: &'a [&'a Value],
+    pub more: u64,
+}
+
+/// The part of the details that can be dropped, apart from the place and module.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Rows {
+    start: usize,
+    len: usize,
+    more: u64,
+}
+
+impl Rows {
+    pub(super) fn without(self, details: &mut Vec<Pair>, drop: usize) {
+        let drop = drop.min(self.len);
+        let end = self.start + self.len;
+        details.splice(
+            end - drop..end + usize::from(self.more != 0),
+            more_line(self.more + drop as u64),
+        );
+    }
+}
+
 impl RemovedPermission<'_> {
     /// An installed module chooses its own label. Both the confirmation and the
     /// history need the id too, even when two modules choose the same name.
@@ -61,12 +88,32 @@ impl ConsentStore {
         by: HistoryPerson<'_>,
         now_ms: i64,
     ) -> Result<()> {
+        self.write_removal(removed, None, by, now_ms)
+    }
+
+    pub fn record_removal_report(
+        &self,
+        removed: RemovedPermission<'_>,
+        report: RemovalReport<'_>,
+        by: HistoryPerson<'_>,
+        removed_at_ms: i64,
+    ) -> Result<()> {
+        self.write_removal(removed, Some(report), by, removed_at_ms)
+    }
+
+    fn write_removal(
+        &self,
+        removed: RemovedPermission<'_>,
+        report: Option<RemovalReport<'_>>,
+        by: HistoryPerson<'_>,
+        answered_at_ms: i64,
+    ) -> Result<()> {
         let (choice, place) = if removed.all_computers {
             ("all_computers", "All computers")
         } else {
             ("this_computer", "This computer")
         };
-        let bare = Entry {
+        let mut bare = Entry {
             v: 1,
             kind: "permission_removed".into(),
             summary: Summary::new(
@@ -83,9 +130,11 @@ impl ConsentStore {
             ..Entry::default()
         };
         let text = |member: &str| removed.row?.get(member)?.as_str().map(str::trim);
-        let details = [
+        let single = [
             ("About", "about", text("subject_label"), None),
             ("Permission", "permission", text("scope_label"), None),
+        ];
+        let kept_and_place = [
             (
                 "Kept by",
                 "kept_by",
@@ -102,34 +151,154 @@ impl ConsentStore {
                 Some(Phrase::new(choice)),
             ),
         ];
+        let mut about = Vec::new();
+        let mut details = Vec::new();
+        let (subject, removal_rows) = if let Some(report) = &report {
+            details.extend(pressed_line(report.pressed));
+            let first = report.rows.first().and_then(|row| reported_holder(row));
+            let rest = report.rows.len().saturating_sub(1) as u64 + report.more;
+            if rest == 0 {
+                details.extend(single.into_iter().filter_map(detail));
+                (first, None)
+            } else {
+                let subject = first.filter(|first| {
+                    first.agent_id.is_some()
+                        && report.rows.iter().all(|row| {
+                            reported_holder(row).and_then(|who| who.agent_id) == first.agent_id
+                        })
+                });
+                if subject.is_none() {
+                    for row in report.rows {
+                        if let Some(id) =
+                            reported_holder(row).and_then(|who| known(who.agent_id.as_deref()?))
+                        {
+                            if !about.contains(&id) {
+                                about.push(id);
+                            }
+                        }
+                    }
+                }
+                let start = details.len();
+                details.extend(report.rows.iter().map(|row| permission_line(row)));
+                details.extend(more_line(report.more));
+                bare.summary = batch_summary(removed.summary, removed.row, rest);
+                (
+                    subject,
+                    Some(Rows {
+                        start,
+                        len: report.rows.len(),
+                        more: report.more,
+                    }),
+                )
+            }
+        } else {
+            details.extend(single.into_iter().filter_map(detail));
+            (removed.row.and_then(holder), None)
+        };
+        details.extend(kept_and_place.into_iter().filter_map(detail));
         let full = Entry {
-            subject: removed.row.and_then(holder),
-            details: details
-                .into_iter()
-                .filter_map(|(label, code, value, phrase)| {
-                    let mut pair = Pair::labeled(
-                        label,
-                        code,
-                        sentence(value.filter(|value| !value.is_empty())?),
-                    );
-                    pair.phrases.p.extend(phrase);
-                    Some(pair)
-                })
-                .collect(),
+            subject,
+            details,
+            removal_rows,
             ..bare.clone()
         };
         let agent_id = full.subject.as_ref().and_then(|who| who.agent_id.clone());
         self.transaction(|tx| {
-            let id = own_id(tx, "rm", now_ms)?;
+            let id = if let Some(report) = report {
+                // The report id cannot contain the colon that separates it from the module.
+                let id = format!("rm_report_{}:{}", removed.module_id, report.id);
+                let exists = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM answer_history WHERE elicitation_id=?1)",
+                    [&id],
+                    |row| row.get::<_, bool>(0),
+                )?;
+                if exists {
+                    return Ok(());
+                }
+                id
+            } else {
+                own_id(tx, "rm", answered_at_ms)?
+            };
             let row = Row {
-                answered_at_ms: now_ms,
+                answered_at_ms,
                 agent_id,
                 by_person: true,
                 entry_json: write(&id, Some(full), bare),
-                about: Vec::new(),
+                about,
             };
             insert(tx, &id, Some(row))
         })
+    }
+}
+
+fn detail(
+    (label, code, value, phrase): (&'static str, &'static str, Option<&str>, Option<Phrase>),
+) -> Option<Pair> {
+    let mut pair = Pair::labeled(
+        label,
+        code,
+        sentence(value.filter(|value| !value.is_empty())?),
+    );
+    pair.phrases.p.extend(phrase);
+    Some(pair)
+}
+
+fn pressed_line(pressed: &str) -> Option<Pair> {
+    let (text, code) = match pressed {
+        "plugin_off" => ("Switching the plugin off", "removed_plugin_off"),
+        "server_removed" => ("Removing the tool server", "removed_server"),
+        "server_change_accepted" => (
+            "Accepting a change to the tool server",
+            "removed_server_change",
+        ),
+        "ability_off" => ("Switching the ability off", "removed_ability_off"),
+        "ability_reduced" => (
+            "Keeping fewer choices for the ability",
+            "removed_ability_reduced",
+        ),
+        "command_line" => ("Using the command line", "removed_command_line"),
+        _ => return None,
+    };
+    Some(Pair::labeled("Removed with", "removed_with", text).with_value(Phrase::new(code)))
+}
+
+fn permission_line(row: &Value) -> Pair {
+    let text = row["scope_label"].as_str().unwrap_or_default().trim();
+    let (label, code) = if row["effect"] == "deny" {
+        ("Don't allow", "removed_dont_allow")
+    } else {
+        ("Permission", "permission")
+    };
+    Pair::labeled(label, code, sentence(text))
+}
+
+fn more_line(count: u64) -> Option<Pair> {
+    (count != 0).then(|| {
+        Pair::labeled("Permission", "permission", format!("and {count} more"))
+            .with_value(Phrase::with("removed_more", json!({"count": count})))
+    })
+}
+
+/// The summary of one removal, and how many ended with it. The count follows the
+/// text of the first one, so a full stop at its end goes.
+fn batch_summary(first: &str, row: Option<&Value>, count: u64) -> Summary {
+    let row = row.unwrap_or(&Value::Null);
+    let without_stop = |text: &str| text.trim().trim_end_matches('.').to_owned();
+    let label = without_stop(row["scope_label"].as_str().unwrap_or_default());
+    Summary::new(
+        summary::short_with_suffix(&without_stop(first), &format!(", and {count} more")),
+        Phrase::with(
+            "permissions_removed",
+            json!({"label": label, "denied": row["effect"] == "deny", "count": count}),
+        ),
+    )
+}
+
+fn reported_holder(row: &Value) -> Option<EntrySubject> {
+    match row["holder"]["kind"].as_str()? {
+        "agent" | "worker" | "project" | "operator" | "module" | "installed_module"
+        | "enrolled" | "flow" | "federated" => holder(row),
+        _ => None,
     }
 }
 

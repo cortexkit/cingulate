@@ -7,7 +7,7 @@ pub(crate) const CAPABILITY: &str = "consent-own-cards/v1";
 
 /// The module itself, without a session or an agent. A plain local program and the
 /// route of phones and paired computers are no such module.
-fn on_own_route(stamp: &Stamp) -> bool {
+pub(super) fn on_own_route(stamp: &Stamp) -> bool {
     let label = stamp.label();
     label.starts_with("reserved:") && label != "reserved:callosum" && !off_own_route(stamp)
 }

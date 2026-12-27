@@ -631,6 +631,54 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
     }
 }
 
+#[test]
+fn reported_removals_keep_the_facts_behind_their_new_words() {
+    let f = Scratch::new();
+    let allow = json!({"scope_label":"Send mail", "holder":{"kind":"agent", "agent_id":"cedar"}});
+    let deny = json!({"scope_label":"Read mail", "holder":{"kind":"agent", "agent_id":"cedar"}, "effect":"deny"});
+    for (pressed, words) in [
+        ("plugin_off", "Switching the plugin off"),
+        ("server_removed", "Removing the tool server"),
+        (
+            "server_change_accepted",
+            "Accepting a change to the tool server",
+        ),
+        ("ability_off", "Switching the ability off"),
+        ("ability_reduced", "Keeping fewer choices for the ability"),
+        ("command_line", "Using the command line"),
+    ] {
+        f.db()
+            .record_removal_report(
+                RemovedPermission {
+                    summary: "Removed a \"Don't allow\": Read mail",
+                    row: Some(&deny),
+                    module: "Service Connections",
+                    module_id: "plexus",
+                    all_computers: false,
+                },
+                RemovalReport {
+                    id: pressed,
+                    pressed,
+                    rows: &[&deny, &allow],
+                    more: 2,
+                },
+                HistoryPerson::default(),
+                1001,
+            )
+            .unwrap();
+        let rows = f.rows();
+        let entry = &rows.last().unwrap().4;
+        assert_eq!(
+            entry["summary"],
+            "Removed a \"Don't allow\": Read mail, and 3 more"
+        );
+        assert_eq!(entry["details"][0]["value"], words);
+        assert_eq!(entry["details"][1]["label"], "Don't allow");
+        assert_eq!(entry["details"][3]["value"], "and 2 more");
+        completeness::assert_complete(entry, 0);
+    }
+}
+
 /// A name is shown apart from the sentence, but it can still turn the text around.
 #[test]
 fn hidden_characters_are_replaced_in_every_value_of_a_phrase() {
