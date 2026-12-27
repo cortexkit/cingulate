@@ -31,7 +31,7 @@ fn main() -> ExitCode {
         };
     }
     if command.as_deref() == Some(OsStr::new("--causes")) {
-        print!("{}", ck_cingulate::causes::LIST.to_list().to_json());
+        print!("{}", ck_cingulate::causes::list().to_json());
         return ExitCode::SUCCESS;
     }
     if let Err(error) = serve() {

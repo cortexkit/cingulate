@@ -1,11 +1,15 @@
 //! The causes that Approvals publishes, and the entries that it sends with refusals and
-//! with the findings of `ck doctor`.
+//! with the findings of `ck doctor`. The phrases of its cards stand in the same list.
+
+mod phrases;
 
 use cingulate_decode::Refusal;
 use cortexkit_causes::{
-    Cause, Causes, Started, StaticCauseDefinition as Definition, StaticCauseList,
+    Cause, CauseList, Causes, Started, StaticCauseDefinition as Definition, StaticCauseList,
     StaticValueSpec as Value, ValueType,
 };
+
+use phrases::PHRASES;
 
 const APP_TOO_OLD: Definition = Definition::new(
     "app_too_old",
@@ -66,7 +70,7 @@ pub(super) const TOO_MANY_PERMISSIONS: Definition = Definition::new(
     "There are too many permissions to confirm at once. Choose fewer and try again.",
 );
 
-pub const LIST: StaticCauseList = StaticCauseList::new(
+const LIST: StaticCauseList = StaticCauseList::new(
     crate::MODULE_ID,
     &[
         APP_TOO_OLD,
@@ -82,6 +86,11 @@ pub const LIST: StaticCauseList = StaticCauseList::new(
         TOO_MANY_PERMISSIONS,
     ],
 );
+
+/// What Approvals publishes: its causes and the phrases of its own cards.
+pub fn list() -> CauseList {
+    LIST.to_list_with_phrases(PHRASES)
+}
 
 pub(super) fn entry(definition: Definition) -> Cause {
     Cause::new(definition.code, definition.group)

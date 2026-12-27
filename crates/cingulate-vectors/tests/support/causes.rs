@@ -155,8 +155,8 @@ impl PermissionsRuntime for SilentCatalog {
 /// database means for the person comes before the reason.
 pub fn codes(detail: &Value) -> Vec<String> {
     let causes = Causes::from_detail(detail).unwrap_or_else(|| panic!("no causes in {detail}"));
-    let [ours, stores] =
-        [ck_cingulate::causes::LIST, cortexkit_store::causes::LIST].map(|list| list.to_list());
+    let ours = ck_cingulate::causes::list();
+    let stores = cortexkit_store::causes::LIST.to_list();
     for cause in causes.iter() {
         let list = match cause.module.as_deref() {
             None => &ours,
@@ -279,7 +279,7 @@ async fn removals() -> Value {
 }
 
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
-    let list = ck_cingulate::causes::LIST.to_list();
+    let list = ck_cingulate::causes::list();
     list.check().unwrap();
 
     let fixture = Fixture::open(None).await;

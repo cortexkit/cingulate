@@ -37,7 +37,7 @@ fn checked(home: &Path, mode: Mode) -> Vec<Finding> {
         .iter()
         .all(|finding| finding.fix().class() == FixClass::None));
     let lists = [
-        causes::LIST.to_list(),
+        causes::list(),
         cortexkit_store::causes::LIST.to_list(),
         cortexkit_doctor::causes::LIST.to_list(),
     ];

@@ -1,6 +1,7 @@
 use std::{fs, path::Path};
 
 use ck_cingulate::Stamp;
+use cortexkit_causes::Text;
 use serde_json::{json, Value};
 use subc_protocol::scope::ScopeKind;
 
@@ -27,6 +28,8 @@ fn str_at<'a>(value: &'a Value, key: &str) -> &'a str {
 /// card builder. A translator needs to say exactly what the original says.
 fn english(phrase: &Value) -> String {
     assert_eq!(phrase["module"], "cingulate", "{phrase}");
+    let listed = ck_cingulate::causes::list().allows_text(&Text::from_json(phrase).unwrap());
+    assert!(listed.is_ok(), "{phrase}: {listed:?}");
     let values = &phrase["values"];
     let get = |key| str_at(values, key);
     let code = str_at(phrase, "code");
@@ -113,7 +116,6 @@ fn english(phrase: &Value) -> String {
                 "commands_like" => format!("commands like {}", get("pattern")),
                 "reading_covered" => "reading everything under “Covers”".into(),
                 "changes_covered" => "changes to everything under “Covers”".into(),
-                "covered" => "everything under “Covers”".into(),
                 _ => panic!("unknown button {phrase}"),
             };
             if lasting.is_some() {

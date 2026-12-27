@@ -432,84 +432,89 @@ impl AccessRecord {
         };
         let folder = covered_folder(pattern).map(short_name);
         let file = paths.contains(pattern).then(|| short_name(pattern));
-        let (what, lasting, worker, values) = match (operation.as_str(), folder, file) {
+        let worker = self.identity.scope_kind == "worker";
+        let label = |what: &str| {
+            if worker {
+                format!("Allow {what} until this worker ends")
+            } else {
+                format!("Always allow {what}")
+            }
+        };
+        // The lasting answer and the worker's allow different things, so each has a phrase
+        // of its own that no translator can shorten into the other.
+        let (what, codes, values): (String, _, _) = match (operation.as_str(), folder, file) {
             ("exec", ..) if matches!(pattern.as_str(), "*" | "**") => (
                 "every command".into(),
-                "always_allow_every_command",
-                "allow_every_command_for_worker",
+                [
+                    "always_allow_every_command",
+                    "allow_every_command_for_worker",
+                ],
                 None,
             ),
             ("exec", ..) if command.as_deref() == Some(pattern) => (
                 "this command".into(),
-                "always_allow_this_command",
-                "allow_this_command_for_worker",
+                ["always_allow_this_command", "allow_this_command_for_worker"],
                 None,
             ),
             ("exec", Some(folder), _) => (
                 format!("commands in {folder}"),
-                "always_allow_commands_in",
-                "allow_commands_in_for_worker",
+                ["always_allow_commands_in", "allow_commands_in_for_worker"],
                 Some(json!({"folder":folder})),
             ),
             ("exec", ..) => {
                 let pattern = shortened(pattern);
                 (
                     format!("commands like {pattern}"),
-                    "always_allow_commands_like",
-                    "allow_commands_like_for_worker",
+                    [
+                        "always_allow_commands_like",
+                        "allow_commands_like_for_worker",
+                    ],
                     Some(json!({"pattern":pattern})),
                 )
             }
             ("read", Some(folder), _) => (
                 format!("reading in {folder}"),
-                "always_allow_reading_in",
-                "allow_reading_in_for_worker",
+                ["always_allow_reading_in", "allow_reading_in_for_worker"],
                 Some(json!({"folder":folder})),
             ),
             ("read", _, Some(file)) => (
                 format!("reading {file}"),
-                "always_allow_reading",
-                "allow_reading_for_worker",
+                ["always_allow_reading", "allow_reading_for_worker"],
                 Some(json!({"file":file})),
             ),
             ("write", Some(folder), _) => (
                 format!("changes in {folder}"),
-                "always_allow_changes_in",
-                "allow_changes_in_for_worker",
+                ["always_allow_changes_in", "allow_changes_in_for_worker"],
                 Some(json!({"folder":folder})),
             ),
             ("write", _, Some(file)) => (
                 format!("changes to {file}"),
-                "always_allow_changes",
-                "allow_changes_for_worker",
+                ["always_allow_changes", "allow_changes_for_worker"],
                 Some(json!({"file":file})),
             ),
             // Any other pattern stands in the facts, under this name.
             ("read", ..) => (
                 "reading everything under “Covers”".into(),
-                "always_allow_reading_covered",
-                "allow_reading_covered_for_worker",
+                [
+                    "always_allow_reading_covered",
+                    "allow_reading_covered_for_worker",
+                ],
                 None,
             ),
             ("write", ..) => (
                 "changes to everything under “Covers”".into(),
-                "always_allow_changes_covered",
-                "allow_changes_covered_for_worker",
+                [
+                    "always_allow_changes_covered",
+                    "allow_changes_covered_for_worker",
+                ],
                 None,
             ),
-            _ => (
-                "everything under “Covers”".into(),
-                "always_allow_covered",
-                "allow_covered_for_worker",
-                None,
-            ),
+            _ => return CardText::new(label("everything under “Covers”"), None),
         };
-        let (text, code) = if self.identity.scope_kind == "worker" {
-            (format!("Allow {what} until this worker ends"), worker)
-        } else {
-            (format!("Always allow {what}"), lasting)
-        };
-        CardText::new(text, words::card_phrase(code, values))
+        CardText::new(
+            label(&what),
+            words::card_phrase(codes[usize::from(worker)], values),
+        )
     }
 
     /// Title, prompt and facts as apps show them, before hidden characters are

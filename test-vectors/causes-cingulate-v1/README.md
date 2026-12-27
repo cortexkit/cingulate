@@ -1,6 +1,7 @@
 # Why Approvals refused a call
 
-`causes-cingulate.json` is the published list of causes, byte for byte as printed by `ck-cingulate --causes`.
+`causes-cingulate.json` is the published list of causes, byte for byte as printed by `ck-cingulate --causes`. It also
+has the `phrases` of the cards that Approvals writes itself; [`card-words-v1`](../card-words-v1/README.md) shows such cards.
 Each other JSON file shows actual replies from Approvals. `health.json` has its answers to `health.check`.
 `module-list-unread.json` and `module-removals.json` show what Approvals passes on when another module says why; they
 are described at the end. All others are error replies, and the filename names the cause in `detail.causes`.

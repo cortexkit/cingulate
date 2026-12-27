@@ -24,7 +24,7 @@ fn published_causes_stay_compatible() {
     // This starts with the first list prepared for release. Renew it from the
     // released artifact only after a release publishes a newer list.
     let old = CauseList::parse(include_bytes!("causes-last-release.json")).unwrap();
-    let new = ck_cingulate::causes::LIST.to_list();
+    let new = ck_cingulate::causes::list();
     new.check().unwrap();
     let breaks = compatible(&old, &new);
     assert!(breaks.is_empty(), "{breaks:?}");

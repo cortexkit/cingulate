@@ -562,6 +562,7 @@ first. The findings of `ck doctor` have causes, too: these of the library, and f
 `database_open_to_others`, `never_started`, `permissions_expired` and `removals_waiting`.
 
 `ck-cingulate --causes` prints the same `causes-cingulate.json` list that ships with the release.
+Its `phrases` are those of the [cards that Approvals writes itself](#the-facts-of-a-cards-texts-0890).
 
 ## consent.watch_pending
 
