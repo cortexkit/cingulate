@@ -58,7 +58,7 @@ offer every choice it was served:
 - **What an app signs, it must read in full.** In a grant record, a vault
   statement or a settings plan, an unknown member leaves only Decline. A member
   beside the plan isn't signed. An app that doesn't know `fieldTexts`,
-  `fieldDirections`, `changedBy` or `answerNote` may ignore it.
+  `fieldDirections`, `changedBy`, `answerNote` or `declineDoes` may ignore it.
 - **Compare data, never wording.** Beside signed content, a card repeats it for
   people: `title`, `prompt`, `facts`, `lines`, a permission's `card` and the rows of an
   automation's install card. Another version may word or order these differently, so
@@ -97,6 +97,7 @@ under the same id:
   same plan, which is what the person signs
 - `changedBy`, `answerNote` and the option labels supplied with the note on a
   settings card (0.89.0): added if the card didn't have them before
+- `declineDoes` on a settings card: added if the card didn't have it before
 - `unverified` on a settings card, when an earlier approval of the same plan
   couldn't be verified (0.76.0); `round` stays as it is
 
@@ -2457,6 +2458,23 @@ the button that was pressed in `choice.label`.
 
 See the [requester contract](consent-requester-v2.md#who-changed-a-setting-and-what-the-two-answers-do-0890)
 and the [samples](../../test-vectors/config-plan-authors-v1/README.md).
+
+### A code for what declining does
+
+`config-plan-decline-does/v1` in `capabilities.provides` means the service can
+serve `declineDoes` beside `configPlan`, wherever it serves `answerNote`. No
+additional client feature is needed. The code can be present without a note, or
+alongside one. An app that understands the code can tell what declining does
+without comparing the note or labels:
+
+- `leaves_the_file`: the file stays as it is and the new settings don't count.
+- `restores_the_file`: the approved contents are put back in the file.
+
+Say nothing based on a missing or unknown code. The note and labels keep their
+usual meaning. A missing code may arrive in a `changed` item with the same
+`elicitationId`; once present, it stays. It does not go in the statement, digest
+or answer and does not change the available choices. See the
+[requester contract](consent-requester-v2.md#a-code-for-what-declining-does).
 
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 

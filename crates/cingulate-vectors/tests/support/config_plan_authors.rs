@@ -38,6 +38,26 @@ pub fn with_answer_words(mut params: Value) -> Value {
     params
 }
 
+pub fn project_file() -> Value {
+    let mut params = with_answer_words(filing());
+    params["config_plan"]["changes"] = json!([params["config_plan"]["changes"][1]]);
+    params["changed_by"] = json!([params["changed_by"][1]]);
+    params["decline_does"] = json!("leaves_the_file");
+    params
+}
+
+pub fn user_file() -> Value {
+    let mut params = filing();
+    params["config_plan"]["changes"] = json!([params["config_plan"]["changes"][0]]);
+    params["config_plan"]
+        .as_object_mut()
+        .unwrap()
+        .remove("affected_projects");
+    params["changed_by"] = json!([params["changed_by"][0]]);
+    params["decline_does"] = json!("restores_the_file");
+    params
+}
+
 pub fn without_authors(mut params: Value) -> Value {
     params.as_object_mut().unwrap().remove("changed_by");
     params
@@ -224,6 +244,11 @@ pub async fn generate(root: &Path) -> BTreeMap<String, Vec<u8>> {
         ),
         ("unchanged.json", unchanged().await),
         ("added-in-place.json", added_in_place().await),
+        ("project-decline-does.json", card(project_file()).await),
+        (
+            "user-decline-does.json",
+            answered("decline", user_file()).await,
+        ),
         ("refusals.json", refusals().await),
     ] {
         files.insert(name.to_owned(), config_plan_local::pretty(sample));

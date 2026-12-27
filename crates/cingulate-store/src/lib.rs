@@ -1054,13 +1054,16 @@ impl ConsentStore {
                     // Somebody may be signing the permissions that are on their
                     // screen, so those stay, and with them their deadline.
                     request.keep_permissions_of(&old.request);
-                    // Keep the first changed_by and answer_words. A later filing
-                    // can supply either only if the card lacks it.
+                    // Keep the first authors, answer words and decline code.
+                    // A later filing can only fill in fields the card lacks.
                     if old.request.changed_by.is_some() {
                         request.changed_by = old.request.changed_by;
                     }
                     if old.request.answer_words.is_some() {
                         request.answer_words = old.request.answer_words;
+                    }
+                    if old.request.decline_does.is_some() {
+                        request.decline_does = old.request.decline_does;
                     }
                     let delivery = request
                         .option_grants_delivery(now_ms, None)
@@ -2657,8 +2660,8 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     next.expires_in_ms = None;
     previous.requested_schema = None;
     next.requested_schema = None;
-    // The person signs the plan of a settings card, not the words for its changes.
-    // The same plan can come back with other words, or with some for the first time.
+    // The person signs the plan of a settings card, not the text or decline code
+    // that describes it. New display information doesn't replace the card.
     previous.field_texts = None;
     next.field_texts = None;
     previous.field_directions = None;
@@ -2669,6 +2672,8 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     // as before, with their ordinary labels.
     previous.answer_words = None;
     next.answer_words = None;
+    previous.decline_does = None;
+    next.decline_does = None;
     // The names on a permission card aren't signed and can be looked up anew for
     // a repeated filing. What the person allows are the ids, and those count.
     for grant in [&mut previous.grant, &mut next.grant].into_iter().flatten() {

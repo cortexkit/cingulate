@@ -252,6 +252,12 @@ pub struct ConsentRequest {
         deserialize_with = "flow_card_structure::present"
     )]
     pub answer_words: Option<ConfigAnswerWords>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "flow_card_structure::present"
+    )]
+    pub decline_does: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant: Option<GrantRequest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

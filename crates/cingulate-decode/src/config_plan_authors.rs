@@ -12,6 +12,7 @@ use crate::{
 
 pub(crate) const CHANGED_BY: &str = "changed_by";
 pub(crate) const ANSWER_WORDS: &str = "answer_words";
+pub(crate) const DECLINE_DOES: &str = "decline_does";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -82,7 +83,7 @@ impl ConfigAnswerWords {
 
 pub(crate) fn refuse_on_other_kinds(body: &Value) -> Result<(), Refusal> {
     if body.get("kind").and_then(Value::as_str) != Some("config_plan") {
-        for field in [CHANGED_BY, ANSWER_WORDS] {
+        for field in [CHANGED_BY, ANSWER_WORDS, DECLINE_DOES] {
             if body.get(field).is_some() {
                 return Err(Refusal::invalid(format!(
                     "{field} is only valid for config_plan cards"
@@ -198,6 +199,23 @@ pub(crate) fn answer_words(value: Value) -> Result<ConfigAnswerWords, Refusal> {
     check_text(&mut words.decline, 40, "answer_words.decline")?;
     check_text(&mut words.note, 240, "answer_words.note")?;
     Ok(words)
+}
+
+pub(crate) fn decline_does(value: Value) -> Result<String, Refusal> {
+    match value {
+        Value::String(code)
+            if code.len() <= 32
+                && code.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+                && code
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') =>
+        {
+            Ok(code)
+        }
+        _ => Err(Refusal::invalid(
+            "decline_does must be 1 to 32 lowercase letters, digits or _, starting with a letter",
+        )),
+    }
 }
 
 fn check_text(text: &mut String, max: usize, at: &str) -> Result<(), Refusal> {

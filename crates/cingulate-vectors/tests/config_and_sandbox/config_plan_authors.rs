@@ -22,6 +22,15 @@ fn assert_words(card: &Value, note: &str) {
     assert!(card.get("answer_words").is_none());
 }
 
+fn operator_card(read: &Value) -> &Value {
+    match read["method"].as_str().unwrap() {
+        "consent.list_pending" => &read["reply"]["result"]["records"][0],
+        "consent.get" => &read["reply"]["result"],
+        "consent.watch_pending" => &read["item"]["card"],
+        method => panic!("unexpected operator read: {method}"),
+    }
+}
+
 #[tokio::test]
 async fn the_note_and_labels_travel_together_on_every_route() {
     let filing = authors::with_answer_words(authors::filing());
@@ -30,11 +39,7 @@ async fn the_note_and_labels_travel_together_on_every_route() {
     assert_eq!(reads.len(), 9);
     for read in reads {
         assert_eq!(read["params"]["clientFeatures"], json!(["config-plan"]));
-        let card = match read["method"].as_str().unwrap() {
-            "consent.list_pending" => &read["reply"]["result"]["records"][0],
-            "consent.get" => &read["reply"]["result"],
-            _ => &read["item"]["card"],
-        };
+        let card = operator_card(read);
         assert_words(card, "answerNote");
         assert_eq!(card["changedBy"], filing["changed_by"]);
         assert_eq!(card["configPlan"], filing["config_plan"]);
@@ -55,6 +60,70 @@ async fn the_note_and_labels_travel_together_on_every_route() {
         let history = &sample["history"]["reply"]["result"]["entries"];
         assert_eq!(history.as_array().unwrap().len(), 1);
         assert_eq!(history[0]["choice"]["label"], label);
+    }
+}
+
+#[tokio::test]
+async fn the_decline_code_is_served_on_all_operator_routes() {
+    let filing = authors::project_file();
+    let sample = authors::card(filing.clone()).await;
+    let reads = sample["operator_reads"].as_array().unwrap();
+    for route in ["phone", "paired_desktop", "local_desktop"] {
+        for method in [
+            "consent.get",
+            "consent.list_pending",
+            "consent.watch_pending",
+        ] {
+            let read = reads
+                .iter()
+                .find(|read| read["route"] == route && read["method"] == method)
+                .unwrap();
+            assert_eq!(read["params"]["clientFeatures"], json!(["config-plan"]));
+            let card = operator_card(read);
+            assert_eq!(card["declineDoes"], "leaves_the_file");
+            assert!(card.get("decline_does").is_none());
+            assert_eq!(card["configPlan"], filing["config_plan"]);
+            assert_words(card, "answerNote");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_decline_code_without_a_note_is_read_back_by_the_filer() {
+    let sample = authors::answered("decline", authors::user_file()).await;
+    let app = &sample["answer"]["reply"]["result"]["elicitation"];
+    assert_eq!(app["declineDoes"], "restores_the_file");
+    assert_eq!(app["answeredChoiceId"], "decline");
+    assert_eq!(app["options"][1]["label"], "Decline");
+    assert!(app.get("answerNote").is_none());
+    let requester = &sample["requester_read"]["reply"]["result"];
+    assert_eq!(requester["decline_does"], "restores_the_file");
+    assert!(requester.get("declineDoes").is_none());
+    assert!(requester.get("answer_note").is_none());
+}
+
+#[tokio::test]
+async fn refiling_supplies_a_missing_decline_code_and_keeps_the_first_one() {
+    let f = support::Fixture::open(None).await;
+    let (filer, phone) = (config_plan::filer(), config_plan::phone());
+    let plain = authors::filing();
+    let id = f.request(&filer, plain.clone()).await;
+    let before = f.ok(&phone, "consent.get", config_plan::get(&id)).await;
+    assert!(before.get("declineDoes").is_none());
+
+    let mut filed = plain.clone();
+    filed["decline_does"] = json!("a_future_code2");
+    assert_eq!(f.request(&filer, filed.clone()).await, id);
+    let after = authors::list(&f).await;
+    assert_eq!(
+        after["reply"]["result"]["records"][0]["declineDoes"],
+        "a_future_code2"
+    );
+
+    filed["decline_does"] = json!("restores_the_file");
+    for repeat in [filed, plain] {
+        assert_eq!(f.request(&filer, repeat).await, id);
+        assert_eq!(authors::list(&f).await, after, "including the revision");
     }
 }
 
@@ -110,12 +179,15 @@ async fn the_first_authors_and_answer_words_arrive_in_place() {
 async fn display_members_leave_the_signed_statement_and_digests_unchanged() {
     let plain = authors::without_authors(authors::filing());
     let both = authors::with_answer_words(authors::filing());
+    let mut with_code = plain.clone();
+    with_code["decline_does"] = json!("a_future_code2");
     let mut baseline = None;
     for params in [
         plain.clone(),
         authors::filing(),
         authors::with_answer_words(plain.clone()),
         both,
+        with_code,
     ] {
         let f = support::Fixture::open(None).await;
         let id = f.request(&config_plan::filer(), params).await;

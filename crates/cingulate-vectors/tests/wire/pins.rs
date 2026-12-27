@@ -764,12 +764,16 @@ fn history_words_related_manifests_cover_exact_bytes() {
         "e0144cfaa58512c660aa0b967d17f96d9d78638d20b88de91d34b4141b16affe",
     );
     coverage(causes, 16);
+}
+
+#[test]
+fn config_plan_authors_manifest_covers_exact_bytes() {
     let settings = "config-plan-authors-v1";
     pin(
         settings,
-        "26ba2200abfcebff83c685be52faf44dc1bc65ea79755faad865e14f7be4c57b",
+        "5e856ea01a203af8d058ad572a446313383b759d7964086487595c728a0c90a7",
     );
-    coverage(settings, 8);
+    coverage(settings, 10);
 }
 
 #[test]

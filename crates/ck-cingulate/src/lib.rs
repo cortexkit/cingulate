@@ -507,6 +507,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "config-plan-no-expiry/v1".into(),
                 "config-plan-texts/v1".into(),
                 "config-plan-authors/v1".into(),
+                "config-plan-decline-does/v1".into(),
                 "consent-get-by-key/v1".into(),
                 own_cards::CAPABILITY.into(),
                 "consent-take-over/v1".into(),

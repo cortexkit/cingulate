@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 
 use crate::{
     config_field_texts::{self, FIELD_DIRECTIONS, FIELD_TEXTS},
-    config_plan_authors::{self, ANSWER_WORDS, CHANGED_BY},
+    config_plan_authors::{self, ANSWER_WORDS, CHANGED_BY, DECLINE_DOES},
     hidden_characters::has_hidden_characters,
     Refusal,
 };
@@ -614,6 +614,7 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     let mut take = |list: &str| body.as_object_mut().and_then(|body| body.remove(list));
     let (field_texts, field_directions) = (take(FIELD_TEXTS), take(FIELD_DIRECTIONS));
     let (changed_by, answer_words) = (take(CHANGED_BY), take(ANSWER_WORDS));
+    let decline_does = take(DECLINE_DOES);
     let plan = &body["config_plan"];
     if !plan.get("apply").is_some_and(Value::is_object) {
         return Err(Refusal::invalid("config_plan.apply must be an object"));
@@ -813,6 +814,9 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     }
     if let Some(words) = answer_words {
         request[ANSWER_WORDS] = json!(config_plan_authors::answer_words(words)?);
+    }
+    if let Some(code) = decline_does {
+        request[DECLINE_DOES] = json!(config_plan_authors::decline_does(code)?);
     }
     Ok(request)
 }

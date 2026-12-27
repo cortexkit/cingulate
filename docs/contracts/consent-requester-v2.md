@@ -3045,6 +3045,25 @@ The history keeps the label of the button the person pressed. See the
 [app contract](consent-phone-v2.md#who-changed-a-setting-and-what-the-two-answers-do-0890)
 and the [served samples](../../test-vectors/config-plan-authors-v1/README.md).
 
+### A code for what declining does
+
+When `capabilities.provides` lists `config-plan-decline-does/v1`, a `config_plan`
+filing may include `decline_does` beside `config_plan`. It is independent of
+`answer_words`: either, both or neither can be sent. The code must match
+`[a-z][a-z0-9_]{0,31}`. Null, other forms and use on another kind of card are
+refused with `elicitation_invalid_request`.
+
+- `leaves_the_file`: declining leaves the file as it is, without accepting its
+  new settings.
+- `restores_the_file`: declining puts the approved contents back in the file.
+
+Approvals passes other well-formed codes through unchanged. Requester reads show
+`decline_does`. A repeat under the same plan and `dedup_key` keeps the same card
+and its first code, even when the new filing omits it or sends another one. A
+repeat can fill in a missing code without changing the card id. The code describes
+the decline; it does not change the answer rules and is not part of the signed
+statement or any digest. See the [app contract](consent-phone-v2.md#a-code-for-what-declining-does).
+
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 
 `config-plan-local/v1` in the serving module's `capabilities.provides` means the

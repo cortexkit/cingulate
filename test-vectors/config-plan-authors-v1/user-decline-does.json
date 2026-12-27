@@ -1,0 +1,306 @@
+{
+  "answer": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "decline",
+      "clientFeatures": [
+        "config-plan"
+      ],
+      "elicitationId": "el_1",
+      "expectedRound": 0
+    },
+    "reply": {
+      "result": {
+        "alreadyAnswered": false,
+        "elicitation": {
+          "answerSeq": 1,
+          "answeredAtMs": 10000,
+          "answeredChoiceId": "decline",
+          "answeredDevice": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_0123456789abcdef",
+                  "by": "tool"
+                }
+              ],
+              "module_id": "example-tools",
+              "path": "/show_labels"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": true,
+                "new_source": "user",
+                "old": false,
+                "old_source": "default",
+                "path": "/show_labels"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "answered",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "ok": true
+      }
+    }
+  },
+  "filing": {
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        }
+      ],
+      "config_plan": {
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "decline_does": "restores_the_file",
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    }
+  },
+  "history": {
+    "method": "consent.history",
+    "params": {},
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 10000,
+            "answeredBy": {
+              "device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "kind": "person"
+            },
+            "choice": {
+              "answer": "Not allowed",
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            },
+            "details": [
+              {
+                "label": "Setting",
+                "value": "example-tools: /show_labels"
+              }
+            ],
+            "id": "el_1",
+            "kind": "config_plan",
+            "prompt": "Review this computer's settings changes.",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "summary": "Change settings of example-tools",
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_not_allowed",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "setting",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "setting_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "example-tools",
+                        "name": "example-tools"
+                      },
+                      "setting": "/show_labels"
+                    }
+                  }
+                }
+              ],
+              "summary": {
+                "code": "history_change_settings",
+                "module": "cingulate",
+                "values": {
+                  "modules": "example-tools"
+                }
+              }
+            }
+          }
+        ],
+        "names": {},
+        "servedAtMs": 10000
+      }
+    }
+  },
+  "requester_read": {
+    "method": "consent.get",
+    "params": {
+      "elicitation_id": "el_1"
+    },
+    "reply": {
+      "result": {
+        "answer_seq": 1,
+        "answered_at_ms": 10000,
+        "answered_choice_id": "decline",
+        "answered_device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answered_uptime_ms": 0,
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "changed_by": [
+          {
+            "authors": [
+              {
+                "agent_id": "agent_0123456789abcdef",
+                "by": "tool"
+              }
+            ],
+            "module_id": "example-tools",
+            "path": "/show_labels"
+          }
+        ],
+        "config_plan": {
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "42",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": true,
+              "new_source": "user",
+              "old": false,
+              "old_source": "default",
+              "path": "/show_labels"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "created_at_ms": 10000,
+        "decline_does": "restores_the_file",
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "default": "decline",
+        "elicitation_id": "el_1",
+        "facts": [],
+        "kind": "config_plan",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "choose",
+            "id": "approve",
+            "label": "Approve"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Decline"
+          }
+        ],
+        "prompt": "Review this computer's settings changes.",
+        "requester_label": "reserved:callosum",
+        "scope": {},
+        "state": "answered",
+        "subject": {
+          "label": "This computer's settings"
+        },
+        "target": {
+          "kind": "config_plan",
+          "label": "This computer's settings"
+        },
+        "title": "Settings change approval",
+        "urgency": "normal"
+      }
+    }
+  }
+}

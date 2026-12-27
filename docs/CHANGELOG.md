@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A settings card can tell apps whether declining leaves the file alone or puts the approved contents back, without apps
+  having to compare the English wording.
 - Apps can show the history of answers in the person's language: an entry of `consent.history` gets `words` beside its
   English, for all of its texts or not at all. `causes-cingulate.json` lists the new phrases.
 - A question from an automation on another of your computers says "automation" instead of "flow", as the apps do now.

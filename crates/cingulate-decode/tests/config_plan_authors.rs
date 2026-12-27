@@ -148,3 +148,59 @@ fn author_and_answer_word_members_have_closed_shapes() {
         );
     }
 }
+
+#[test]
+fn a_decline_code_is_optional_and_open_to_new_words() {
+    let mut plain = filing();
+    plain.as_object_mut().unwrap().remove("answer_words");
+    let request = serde_json::to_value(ConsentRequest::decode(plain.clone()).unwrap()).unwrap();
+    assert!(request.get("decline_does").is_none());
+
+    for code in [
+        "leaves_the_file".to_owned(),
+        "restores_the_file".to_owned(),
+        "a".to_owned(),
+        format!("a1_{}", "z".repeat(29)),
+    ] {
+        let mut filing = plain.clone();
+        filing["decline_does"] = json!(code);
+        let request = serde_json::to_value(ConsentRequest::decode(filing).unwrap()).unwrap();
+        assert_eq!(request["decline_does"], code);
+        assert!(request.get("answer_words").is_none());
+    }
+}
+
+#[test]
+fn an_invalid_decline_code_is_refused() {
+    for value in [
+        Value::Null,
+        json!(2),
+        json!({"code":"leaves_the_file"}),
+        json!(""),
+        json!("a".repeat(33)),
+        json!("1leaves_the_file"),
+        json!("_leaves_the_file"),
+        json!("lEaves_the_file"),
+        json!("leaves-the_file"),
+        json!("leaves_the_file "),
+        json!("léaves_the_file"),
+    ] {
+        let mut filing = filing();
+        filing["decline_does"] = value;
+        refused(
+            filing,
+            "decline_does must be 1 to 32 lowercase letters, digits or _, starting with a letter",
+        );
+    }
+}
+
+#[test]
+fn a_decline_code_is_refused_on_another_kind() {
+    let mut filing: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/elicitation-request-v1/valid/app-grant-once.json"
+    ))
+    .unwrap();
+    ConsentRequest::decode(filing.clone()).unwrap();
+    filing["decline_does"] = json!("leaves_the_file");
+    refused(filing, "decline_does is only valid for config_plan cards");
+}

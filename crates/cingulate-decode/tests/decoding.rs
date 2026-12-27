@@ -899,6 +899,7 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             field_directions: _,
             changed_by: _,
             answer_words: _,
+            decline_does: _,
             grant: _,
             sandbox_escape: _,
             secret_use: _,

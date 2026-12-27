@@ -1,0 +1,939 @@
+{
+  "filing": {
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "decline_does": "leaves_the_file",
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    }
+  },
+  "operator_reads": [
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+              "answerSeq": 0,
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_fedcba9876543210",
+                      "by": "command",
+                      "description": "Raise the wait for the long build",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "example-tools",
+                  "others": true,
+                  "path": "/wait",
+                  "project_id": "garden"
+                }
+              ],
+              "configPlan": {
+                "affected_projects": [
+                  "garden"
+                ],
+                "apply": {
+                  "modules": [],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "42",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": 8100,
+                    "new_source": "project",
+                    "old": 1800,
+                    "old_source": "default",
+                    "path": "/wait",
+                    "project_id": "garden"
+                  }
+                ],
+                "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "leaves_the_file",
+              "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Use the new settings"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Keep the approved ones"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "leaves_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "item": {
+        "card": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "leaves_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+              "answerSeq": 0,
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_fedcba9876543210",
+                      "by": "command",
+                      "description": "Raise the wait for the long build",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "example-tools",
+                  "others": true,
+                  "path": "/wait",
+                  "project_id": "garden"
+                }
+              ],
+              "configPlan": {
+                "affected_projects": [
+                  "garden"
+                ],
+                "apply": {
+                  "modules": [],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "42",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": 8100,
+                    "new_source": "project",
+                    "old": 1800,
+                    "old_source": "default",
+                    "path": "/wait",
+                    "project_id": "garden"
+                  }
+                ],
+                "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "leaves_the_file",
+              "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Use the new settings"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Keep the approved ones"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "leaves_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "item": {
+        "card": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "leaves_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+              "answerSeq": 0,
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_fedcba9876543210",
+                      "by": "command",
+                      "description": "Raise the wait for the long build",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "example-tools",
+                  "others": true,
+                  "path": "/wait",
+                  "project_id": "garden"
+                }
+              ],
+              "configPlan": {
+                "affected_projects": [
+                  "garden"
+                ],
+                "apply": {
+                  "modules": [],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "42",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "example-tools",
+                    "new": 8100,
+                    "new_source": "project",
+                    "old": 1800,
+                    "old_source": "default",
+                    "path": "/wait",
+                    "project_id": "garden"
+                  }
+                ],
+                "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "leaves_the_file",
+              "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Use the new settings"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Keep the approved ones"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "leaves_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "item": {
+        "card": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "leaves_the_file",
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "local_desktop"
+    }
+  ]
+}
