@@ -2711,6 +2711,18 @@ impl Handler {
                         "approving this config_plan requires clientFeatures config-plan-files; without it the card is Decline-only",
                     ));
                 }
+                // An approval without its signature is refused as incomplete further down.
+                if choice == Some("approve")
+                    && record.state == State::Pending
+                    && params.get("signature_b64url").is_some()
+                    && params.get("statement").is_some()
+                {
+                    let plan = record.request.config_plan.as_ref();
+                    if let Some(reason) = plan.and_then(cingulate_decode::ConfigPlan::decline_only)
+                    {
+                        return Err(Refusal::new("elicitation_invalid_choice", reason));
+                    }
+                }
                 // An older app can't read the signed bytes and only offers Decline.
                 if choice.is_some_and(|choice| choice != "decline")
                     && record.request.covers_signing_in()?

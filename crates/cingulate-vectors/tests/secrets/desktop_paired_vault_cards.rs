@@ -1,6 +1,5 @@
 use crate::config_plan;
 use crate::flow_secrets;
-use crate::frozen_corpus;
 use crate::secret_use;
 use crate::support;
 
@@ -25,12 +24,6 @@ use subc_protocol::{
 use support::{worker::principal, TestClock};
 
 const CORPUS: &str = "desktop-paired-vault-cards-v1";
-const FROZEN: &[&str] = &[
-    "config-plan-answer-sim-request.json",
-    "config-plan-answer-presence-declined-request.json",
-    "config-plan-answer-confirmed-request.json",
-    "config-plan-answer-confirmed-reply.json",
-];
 const DEVICE: &str = secret_use::DEVICE;
 const SIM: &str = "33333333333333333333333333333333";
 const PAIR: &str = "sample-pair";
@@ -78,7 +71,7 @@ fn samples() -> [Sample; 5] {
             name: "config-plan",
             now: support::NOW,
             filer: config_plan::filer(),
-            filing: config_plan::body(),
+            filing: config_plan::plain_body(),
             answer: config_plan::answer("", "approve"),
         },
         Sample {
@@ -357,10 +350,6 @@ async fn desktop_paired_vault_cards_vectors_match_real_handler() {
     for sample in samples() {
         record(&mut files, sample).await;
     }
-    for &name in FROZEN {
-        assert!(files.remove(name).is_some(), "{name}");
-    }
-    frozen_corpus::extend(&root, FROZEN, &mut files);
     files.insert(
         "README.md".into(),
         fs::read(root.join("README.md")).unwrap(),

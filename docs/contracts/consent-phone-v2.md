@@ -2207,7 +2207,13 @@ agent, even if the requester route carries an agent scope. The phone renders all
 recorded `old`/`new` JSON values and sources, and treats a field row's `apply` as an open string
 (known: `live`, `module_restart`, `daemon_restart`, `next_supervision`,
 `route_rebind`). Unknown field apply modes and `other_sections` remain visible as raw
-values, not silently omitted. Nonempty `other_sections` makes the card Decline-only.
+values, not silently omitted. Nonempty `other_sections` makes the card Decline-only:
+a signed `approve` is refused with `elicitation_invalid_choice` before any check of the
+person, whatever the app offered, and the card stays open. (Up to 0.90.0 Approvals
+left that to the app.)
+`old` and `new` are the exact values that count, so Approvals doesn't change them. If
+you show one, make line breaks, invisible characters and characters that turn the
+direction of the text visible; `fieldTexts` has them replaced already.
 The plan-level `apply` object is distinct from the field string and has a closed
 transition enum. Nested plan keys retain snake_case; only the
 record's top-level `config_plan` becomes `configPlan`. A card may carry

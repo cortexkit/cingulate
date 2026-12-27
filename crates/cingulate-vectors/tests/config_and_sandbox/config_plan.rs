@@ -1,7 +1,7 @@
-use crate::config_plan;
 use crate::phone;
 use crate::support;
 use crate::watch_pending;
+use crate::{config_plan, config_plan_desktop};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use cingulate_decode::ConsentRequest;
@@ -111,6 +111,62 @@ fn config_plan_text_and_json_bounds() {
     let mut b = body();
     b["config_plan"]["other_sections"] = json!([]);
     invalid(b, "other_sections");
+    for (sections, reason) in [
+        (json!({}), None),
+        (
+            json!({"future":null}),
+            Some("config_plan with other_sections is Decline-only"),
+        ),
+    ] {
+        let mut b = body();
+        b["config_plan"]["other_sections"] = sections;
+        let plan = ConsentRequest::decode(b).unwrap().config_plan.unwrap();
+        assert_eq!(plan.decline_only(), reason);
+    }
+    // A name could hide or reorder what the person reads. A value may have line breaks.
+    for field in ["module_id", "project_id", "path"] {
+        for name in ["exa\u{202e}mple", "exam\u{200b}ple", "exam\nple"] {
+            let mut b = body();
+            b["config_plan"]["changes"][0][field] = json!(name);
+            invalid(b, field);
+        }
+    }
+    let mut b = body();
+    b["config_plan"]["changes"][0]["new"] = json!("first\nsecond");
+    ConsentRequest::decode(b).unwrap();
+    for (filing, text, one_line) in [
+        (
+            all_sections_body(),
+            "/config_plan/apply/modules/0/explanation",
+            false,
+        ),
+        (
+            all_sections_body(),
+            "/config_plan/policy_changes/0/reason",
+            false,
+        ),
+        (
+            all_sections_body(),
+            "/config_plan/launch_manifests/0/programs/0/input",
+            true,
+        ),
+        (
+            rollback_body(),
+            "/config_plan/apply/rollback_programs/0/input",
+            true,
+        ),
+    ] {
+        let field = text.rsplit('/').next().unwrap();
+        for (written, refused) in [("bin\u{202e}/tool", true), ("bin\n/tool", one_line)] {
+            let mut b = filing.clone();
+            *b.pointer_mut(text).unwrap() = json!(written);
+            if refused {
+                invalid(b, field);
+            } else {
+                ConsentRequest::decode(b).unwrap();
+            }
+        }
+    }
     let mut b = body();
     b["config_plan"]["other_sections"] = Value::Null;
     invalid(b, "other_sections");
@@ -379,7 +435,7 @@ async fn config_plan_approve_requires_both_signed_fields() {
 #[tokio::test]
 async fn config_plan_requires_fresh_phone_presence_after_reopening() {
     let f = support::Fixture::open(None).await;
-    let mut filing = body();
+    let mut filing = plain_body();
     filing["require_presence"] = json!(true);
     let id = f.request(&filer(), filing).await;
     let mut phone = phone();
@@ -416,7 +472,7 @@ async fn config_plan_requires_fresh_phone_presence_after_reopening() {
 #[tokio::test]
 async fn config_plan_answer_encoding_size_and_choice_refusals() {
     let f = support::Fixture::open(None).await;
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     for field in ["statement", "signature_b64url"] {
         let code = if field == "statement" {
             "elicitation_config_plan_required"
@@ -467,7 +523,7 @@ async fn config_plan_passthrough_and_reopen_sequence() {
 
     let f = support::Fixture::open(None).await;
     f.uptime_ms.store(288, Ordering::SeqCst);
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     let approval = answer(&id, "approve");
     f.ok(&phone(), "consent.answer", approval.clone()).await;
     for method in ["consent.get", "consent.await"] {
@@ -593,7 +649,7 @@ async fn config_plan_passthrough_and_reopen_sequence() {
 #[tokio::test]
 async fn config_plan_report_guards() {
     let f = support::Fixture::open(None).await;
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     for seq in [0, 1] {
         assert_eq!(
             f.call(
@@ -664,7 +720,7 @@ async fn config_plan_report_guards() {
 #[tokio::test]
 async fn config_plan_reopen_rollback_keeps_settlement_and_audit() {
     let f = support::Fixture::open(None).await;
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     f.ok(&phone(), "consent.answer", answer(&id, "approve"))
         .await;
     // Abort after feed and notice deletion, before saving the pending record.
@@ -709,7 +765,7 @@ async fn config_plan_reopen_rollback_keeps_settlement_and_audit() {
 async fn config_plan_decline_withdraw_expiry_and_retention() {
     for mode in ["decline", "signed_decline", "withdraw", "expiry"] {
         let f = support::Fixture::open(None).await;
-        let id = f.request(&filer(), body()).await;
+        let id = f.request(&filer(), plain_body()).await;
         match mode {
             "decline" => {
                 f.ok(&phone(), "consent.answer", answer(&id, "decline"))
@@ -879,10 +935,54 @@ async fn config_plan_020_stored_card_keeps_exact_plan_shape() {
     );
 }
 
+/// An app that offers the button all the same must not get a yes recorded for content
+/// that it couldn't explain to the person.
+#[tokio::test]
+async fn a_plan_with_a_section_that_no_app_knows_cannot_be_approved() {
+    for (stamp, local) in [
+        (phone(), false),
+        (config_plan_desktop::desktop(), false),
+        (config_plan_desktop::local_desktop(), true),
+    ] {
+        let f = support::Fixture::open(None).await;
+        let mut filing = body();
+        filing["require_presence"] = json!(true);
+        let id = f.request(&filer(), filing).await;
+        let mut approve = answer(&id, "approve");
+        approve["statement"] =
+            json!(URL_SAFE_NO_PAD.encode(statement(&id, "approve", 0, local).to_string()));
+        let refused = f.call(&stamp, "consent.answer", approve).await.unwrap_err();
+        // Before the person is asked to verify that it's them.
+        assert_eq!(refused["code"], "elicitation_invalid_choice");
+        assert_eq!(
+            refused["message"],
+            "config_plan with other_sections is Decline-only"
+        );
+        let record = f.stored_record(&id);
+        assert_eq!(record.state, cingulate_store::State::Pending);
+        assert_eq!(record.answer_seq, Some(0));
+        let declined = f.ok(&stamp, "consent.answer", answer(&id, "decline")).await;
+        assert_eq!(declined["ok"], true);
+    }
+}
+
+/// The reply to a yes can be lost while Approvals is updated. The app sends it again and
+/// must read what was recorded.
+#[tokio::test]
+async fn an_approval_recorded_by_an_older_version_is_not_refused_again() {
+    let f = support::Fixture::open(None).await;
+    let id = f.request(&filer(), body()).await;
+    config_plan::approve_as_before(&f, &id, 0).await;
+    let again = f
+        .ok(&phone(), "consent.answer", answer(&id, "approve"))
+        .await;
+    assert_eq!(again["alreadyAnswered"], true);
+}
+
 #[tokio::test]
 async fn config_plan_legacy_stored_card_reads_decline_only() {
     let f = support::Fixture::open(None).await;
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     f.sql().execute(
         "UPDATE elicitation_records SET record_json=json_remove(record_json,'$.request.config_plan.apply') WHERE elicitation_id=?1",
         [&id],
@@ -917,7 +1017,7 @@ async fn config_plan_legacy_stored_card_reads_decline_only() {
 #[tokio::test]
 async fn config_plan_round_guard_refuses_stale_answers_without_writes() {
     let f = support::Fixture::open(None).await;
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     f.ok(&phone(), "consent.answer", answer(&id, "approve"))
         .await;
     f.ok(
@@ -963,7 +1063,7 @@ async fn config_plan_round_guard_refuses_stale_answers_without_writes() {
 #[tokio::test]
 async fn config_plan_round_guard_rejects_reused_statements_and_keeps_exact_retries() {
     let f = support::Fixture::open(None).await;
-    let id = f.request(&filer(), body()).await;
+    let id = f.request(&filer(), plain_body()).await;
     f.ok(&phone(), "consent.answer", answer(&id, "approve"))
         .await;
     assert_eq!(

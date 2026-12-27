@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A settings change with a part that no app can explain can't be approved any more, only declined. Apps have always
+  offered just that; now Approvals itself refuses the yes, too. And a setting's name on such a card can't hide or turn
+  around part of what you read. The settings card in `desktop-paired-vault-cards-v1` is one that can be approved now.
 - A settings card can tell apps whether declining leaves the file alone or puts the approved contents back, without apps
   having to compare the English wording.
 - Apps can show the history of answers in the person's language: an entry of `consent.history` gets `words` beside its

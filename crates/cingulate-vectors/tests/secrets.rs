@@ -13,8 +13,6 @@ mod desktop_answers_requester;
 mod flow_secrets;
 #[path = "support/forwarded_secrets.rs"]
 mod forwarded_secrets;
-#[path = "support/frozen_corpus.rs"]
-mod frozen_corpus;
 #[allow(dead_code)]
 #[path = "support/grant_card.rs"]
 mod grant_card;

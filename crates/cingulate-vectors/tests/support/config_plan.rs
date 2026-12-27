@@ -29,6 +29,42 @@ pub fn body() -> Value {
     }})
 }
 
+/// The same plan without the section that no app can explain, so it can be approved.
+pub fn plain_body() -> Value {
+    let mut b = body();
+    b["config_plan"]
+        .as_object_mut()
+        .unwrap()
+        .remove("other_sections");
+    b
+}
+
+/// Approve a card that nobody may approve any more, as versions up to 0.90.0 let an app
+/// do. The samples of what follows on such an answer keep their bytes.
+pub async fn approve_as_before(f: &support::Fixture, id: &str, round: u64) {
+    let sections = |function: &str| {
+        f.sql()
+            .execute(
+                &format!(
+                    "UPDATE elicitation_records SET record_json={function} WHERE elicitation_id=?1"
+                ),
+                [id],
+            )
+            .unwrap();
+    };
+    sections("json_remove(record_json,'$.request.config_plan.other_sections')");
+    f.ok(
+        &phone(),
+        "consent.answer",
+        answer_round(id, "approve", round),
+    )
+    .await;
+    let kept = body()["config_plan"]["other_sections"].to_string();
+    sections(&format!(
+        "json_set(record_json,'$.request.config_plan.other_sections',json('{kept}'))"
+    ));
+}
+
 pub fn all_sections_body() -> Value {
     let mut b = body();
     b["config_plan"]["apply"] = json!({"operation":"change","rollback_to":null,"modules":[{
@@ -314,8 +350,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     );
     // Settle with a v3 statement so the unchanged reopen and notice samples
     // can still be recorded. The old opaque-statement cases are frozen.
-    f.ok(&phone(), "consent.answer", answer(&id, "approve"))
-        .await;
+    approve_as_before(&f, &id, 0).await;
     cases.insert(
         "report-unverified.json",
         capture(
@@ -330,8 +365,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         "phone-reopened.json",
         capture(&f, &phone(), "consent.get", get(&id)).await,
     );
-    f.ok(&phone(), "consent.answer", answer_round(&id, "approve", 1))
-        .await;
+    approve_as_before(&f, &id, 1).await;
     let db = f.sql();
     let mut rows = db
         .prepare("SELECT body_json FROM queued_notices WHERE elicitation_id=?1 ORDER BY rowid")

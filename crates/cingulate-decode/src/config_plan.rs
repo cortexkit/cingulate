@@ -65,6 +65,18 @@ impl ConfigPlan {
             || self.safety_level.is_some()
             || self.replaces_unreadable_settings.is_some()
     }
+
+    /// Why nobody may approve this plan, if so. The person would approve something
+    /// that no app can explain, even if an app offers the button.
+    pub fn decline_only(&self) -> Option<&'static str> {
+        if self.apply.is_none() {
+            Some("config_plan without an apply summary is Decline-only")
+        } else if self.other_sections.as_ref().is_some_and(|s| !s.is_empty()) {
+            Some("config_plan with other_sections is Decline-only")
+        } else {
+            None
+        }
+    }
 }
 
 /// A settings file of a project or a workspace that the approval accepts.
@@ -443,7 +455,7 @@ fn validate_sections(plan: &ConfigPlan) -> Result<(), Refusal> {
                 128,
                 "config_plan.apply.rollback_programs.module_id",
             )?;
-            bounded(
+            display_text(
                 &row.input,
                 1024,
                 "config_plan.apply.rollback_programs.input",
@@ -487,12 +499,8 @@ fn validate_sections(plan: &ConfigPlan) -> Result<(), Refusal> {
             512,
             "config_plan.apply.modules.explanation",
         )?;
-        if row
-            .explanation
-            .chars()
-            .any(|character| character.is_control() && character != '\n')
-        {
-            return Err(Refusal::invalid("config_plan.apply.modules.explanation must be plain text without control characters except newline"));
+        if row.explanation.split('\n').any(has_hidden_characters) {
+            return Err(Refusal::invalid("config_plan.apply.modules.explanation must be plain text without control or invisible formatting characters except newline"));
         }
     }
     if let Some(projects) = &plan.affected_projects {
@@ -534,6 +542,9 @@ fn validate_sections(plan: &ConfigPlan) -> Result<(), Refusal> {
                     "config_plan.policy_changes.reason exceeds 512 bytes",
                 ));
             }
+            if (row.reason.iter()).any(|reason| reason.split('\n').any(has_hidden_characters)) {
+                return Err(Refusal::invalid("config_plan.policy_changes.reason must be plain text without control or invisible formatting characters except newline"));
+            }
         }
     }
     if let Some(manifests) = &plan.launch_manifests {
@@ -559,7 +570,7 @@ fn validate_sections(plan: &ConfigPlan) -> Result<(), Refusal> {
                 return Err(Refusal::invalid("config_plan.launch_manifests entry needs at least one program or program-change flag"));
             }
             for row in &manifest.programs {
-                bounded(
+                display_text(
                     &row.input,
                     1024,
                     "config_plan.launch_manifests.programs.input",
@@ -763,11 +774,13 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     list_bound(plan.changes.len(), 0, 64, "config_plan.changes")?;
     validate_sections(plan)?;
     for row in &plan.changes {
-        bounded(&row.module_id, 128, "config_plan.changes.module_id")?;
+        // `old` and `new` are left as they are: a setting may well have line breaks,
+        // and what the person signs must stay what was filed.
+        display_text(&row.module_id, 128, "config_plan.changes.module_id")?;
         if let Some(project) = &row.project_id {
-            bounded(project, 128, "config_plan.changes.project_id")?;
+            display_text(project, 128, "config_plan.changes.project_id")?;
         }
-        bounded(&row.path, 1024, "config_plan.changes.path")?;
+        display_text(&row.path, 1024, "config_plan.changes.path")?;
         bounded(&row.old_source, 64, "config_plan.changes.old_source")?;
         bounded(&row.new_source, 64, "config_plan.changes.new_source")?;
         bounded(&row.apply, 64, "config_plan.changes.apply")?;

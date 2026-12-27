@@ -42,18 +42,14 @@ statements are served in the card, not sent back in the answer. The data
 is invented; the test uses fake daemon route and presence facts and a
 scratch store. See the [app contract](../../docs/contracts/consent-phone-v2.md).
 
-`config-plan-answer-sim-request.json`, `config-plan-answer-presence-declined-request.json`,
-`config-plan-answer-confirmed-request.json` and `config-plan-answer-confirmed-reply.json`
-contain an opaque statement from before `config-plan-local/v1` and are checked
-by checksum only. The presence test still exercises a paired v3 answer and
-compares the unaffected frames. See [config-plan-local-v1](../config-plan-local-v1/README.md)
-for current statement behavior.
+The settings card in this folder can be approved. One with `other_sections` can't:
+see [config_plan](../../docs/contracts/consent-phone-v2.md#config-plan-approvals-0210).
 
 Check every byte (including `SHA256SUMS`, which covers every other file):
 
 ```sh
-cargo test -p cingulate-vectors --locked --test desktop_paired_vault_cards
+cargo test -p cingulate-vectors --locked --test secrets desktop_paired_vault_cards
 ```
 
 To regenerate, prefix that command with `CK_EMIT_DESKTOP_PAIRED_VAULT_CARDS_VECTORS=1`,
-then update this corpus's manifest pin in `crates/cingulate-vectors/tests/pins.rs`.
+then update this corpus's manifest pin in `crates/cingulate-vectors/tests/wire/pins.rs`.

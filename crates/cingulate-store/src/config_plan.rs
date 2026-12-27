@@ -175,18 +175,6 @@ impl ConsentStore {
                 "config_plan approve requires statement and signature_b64url",
             ));
         }
-        if choice == "approve"
-            && record
-                .request
-                .config_plan
-                .as_ref()
-                .is_none_or(|plan| plan.apply.is_none())
-        {
-            return Err(refuse(
-                "elicitation_invalid_choice",
-                "config_plan without an apply summary is Decline-only",
-            ));
-        }
         if let Some(signature) = signature {
             config_answer_bytes(signature, 1024, "signature_b64url").map_err(Error::Refused)?;
         }
@@ -199,6 +187,13 @@ impl ConsentStore {
                 value: AnswerOutcome::AlreadyAnswered(record),
                 settlements: vec![],
             });
+        }
+        // Not before the retry: an older version may have recorded such an answer.
+        if choice == "approve" {
+            let plan = record.request.config_plan.as_ref();
+            if let Some(reason) = plan.and_then(|plan| plan.decline_only()) {
+                return Err(refuse("elicitation_invalid_choice", reason));
+            }
         }
         let digest = bytes
             .as_ref()
@@ -379,6 +374,8 @@ mod tests {
             .unwrap();
             sample["params"]["config_plan"]["apply"] =
                 json!({"operation":"change","rollback_to":null,"modules":[],"review":null});
+            let plan = sample["params"]["config_plan"].as_object_mut().unwrap();
+            plan.remove("other_sections");
             if let Some(key) = key {
                 sample["params"]["dedup_key"] = json!(key);
             }
@@ -774,6 +771,31 @@ mod tests {
             State::Pending,
             "a reopened card waits as long as the first time"
         );
+    }
+
+    #[test]
+    fn a_plan_with_content_that_no_app_knows_is_not_approved() {
+        let mut f = Scratch::new();
+        f.open();
+        let id = f.file_keyed(None, |params| {
+            params["config_plan"]["other_sections"] = json!({"future":{"example":true}});
+        });
+        let answer = |choice, signed: bool| {
+            let answer = ConfigPlanAnswer {
+                choice,
+                route: Some(ConfigPlanAnswerRoute::Paired("fake-phone")),
+                statement: signed.then_some(PAIRED_STATEMENT),
+                signature: signed.then_some("AQ"),
+                expected_round: 0,
+            };
+            f.db().answer_config_plan(&id, answer, 101)
+        };
+        let refused = answer("approve", true).unwrap_err();
+        assert_eq!(refused.code(), "elicitation_invalid_choice");
+        assert!(matches!(
+            answer("decline", false).unwrap().value,
+            AnswerOutcome::Answered(_)
+        ));
     }
 
     #[test]
