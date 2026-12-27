@@ -101,7 +101,9 @@ async fn words_follow_no_answer_but_cannot_be_added_to_an_english_card() {
         .ok(&owner(), "consent.get", json!({"dedup_key":"daily-limit"}))
         .await;
     assert_eq!(requester["no_answer"], "Skip the run");
-    assert_eq!(requester["words"], filed["words"]);
+    assert!(requester.get("words").is_none());
+    let app = get(&f, &next, json!([])).await;
+    assert_eq!(result(&app)["words"], filed["words"]);
 }
 
 #[tokio::test]
@@ -138,8 +140,7 @@ async fn temporary_preview_words_follow_the_visible_marker() {
         .ok(&owner(), "consent.get", json!({"dedup_key":"daily-limit"}))
         .await;
     assert!(requester.get("transient_preview").is_none());
-    assert!(requester["words"].get("transient_preview").is_none());
-    assert!(requester["words"].get("preview_notes").is_none());
+    assert!(requester.get("words").is_none());
 }
 
 #[tokio::test]
@@ -147,7 +148,9 @@ async fn every_recorded_card_has_exactly_the_words_for_its_visible_texts() {
     let cases = recorded().await;
     let mut cards = Vec::new();
     for (name, exchange) in &cases {
-        if exchange["request"]["method"] == "consent.get" && name != "sandbox-app" {
+        let without_words = ["sandbox-app", "picks-requester-get"];
+        if exchange["request"]["method"] == "consent.get" && !without_words.contains(&name.as_str())
+        {
             cards.push(result(exchange));
         }
     }
@@ -158,7 +161,7 @@ async fn every_recorded_card_has_exactly_the_words_for_its_visible_texts() {
             .iter()
             .filter(|c| c["kind"] != "sandbox_escape"),
     );
-    assert!(cards.len() >= 12);
+    assert_eq!(cards.len(), 12);
     for card in cards {
         let mut wanted = BTreeSet::new();
         let mut actual = BTreeSet::new();
@@ -168,6 +171,7 @@ async fn every_recorded_card_has_exactly_the_words_for_its_visible_texts() {
     }
     assert!(result(&cases["sandbox-app"])["commandNote"].is_string());
     assert!(result(&cases["sandbox-app"]).get("words").is_none());
+    assert!(result(&cases["picks-requester-get"]).get("words").is_none());
 }
 
 fn word_paths(value: &Value, path: &str, paths: &mut BTreeSet<String>) {

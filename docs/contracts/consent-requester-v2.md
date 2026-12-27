@@ -511,7 +511,7 @@ Other `words` under the same `dedup_key` make a new card with a new id. The
 facts of `no_answer`, picks with a changed `picks_digest`, and texts that change
 in place on a sign-in card follow those texts. A card filed without `words`
 never gains them under the same id. An app decides by `id` and `effect`, never by
-`words`.
+`words`. Only apps get them: a read of your own card and its answer has no `words`.
 
 ## Card picks and "Verify it's you" (0.34.0)
 

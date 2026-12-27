@@ -388,8 +388,6 @@ impl ElicitationRecord {
         }
         if phone {
             self.project_phone_words(&mut value, false);
-        } else if let Some(words) = &self.request.words {
-            cingulate_decode::words::project(&mut value, words, |_| false);
         }
         value
     }

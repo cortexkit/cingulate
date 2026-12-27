@@ -1397,56 +1397,7 @@
           "label": "Calendar"
         },
         "title": "Choose calendars",
-        "urgency": "normal",
-        "words": {
-          "options": {
-            "allow": {
-              "label": {
-                "code": "allow_once"
-              }
-            },
-            "deny": {
-              "label": {
-                "code": "not_now"
-              }
-            }
-          },
-          "picks": {
-            "calendars": {
-              "item_noun": {
-                "code": "calendar_noun"
-              },
-              "label": {
-                "code": "calendar_heading"
-              },
-              "rows": {
-                "work": {
-                  "detail": "as_written",
-                  "label": "as_written",
-                  "name": "as_written"
-                },
-                "work-week": {
-                  "label": "as_written"
-                }
-              }
-            }
-          },
-          "prompt": {
-            "code": "which_calendars_to_read",
-            "values": {
-              "agent": {
-                "id": "agent_0123456789abcdef",
-                "name": "Cedar"
-              }
-            }
-          },
-          "target": {
-            "label": "as_written"
-          },
-          "title": {
-            "code": "choose_calendars"
-          }
-        }
+        "urgency": "normal"
       }
     },
     "request": {

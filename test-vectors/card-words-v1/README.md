@@ -5,7 +5,8 @@ cover a spending limit, a mail plugin, calendar picks, an automation update,
 a password field and a command that the filer could not read in full. An app
 that can't sign sees the mail choice for this computer. An app that can't run
 the check on the send choice doesn't get that choice. The command keeps its
-English note, which Approvals writes.
+English note, which Approvals writes. The module's own read of the calendar
+card (`picks-requester-get`) has no `words`.
 
 The spending request is filed again with different facts for the title; it
 gets a new id. Five filings show what is refused: too few facts, one too many,
