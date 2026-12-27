@@ -3631,19 +3631,9 @@ impl Handler {
                         }
                         AnswerOutcome::CardRefused { .. } => json!({"ok":false,"code":"not_found"}),
                         AnswerOutcome::Answered(record) => {
-                            if grant_signature.is_some()
-                                || flow_grant_signatures.is_some()
-                                || option_signatures.is_some()
-                                || matches!(
-                                    extended_grant_answer,
-                                    Some(
-                                        grant_card::ExtendedAnswer::Signatures(_)
-                                            | grant_card::ExtendedAnswer::Hour(..)
-                                    )
-                                )
-                            {
-                                self.inner.fleet_records.wake();
-                            }
+                            // The answer may have saved a signed permission, and an idle
+                            // publisher waits only for this. Without one it finds nothing.
+                            self.inner.fleet_records.wake();
                             json!({"ok":true,"alreadyAnswered":false,"elicitation":surface_options(secret_use::project(grant_card::project(self.project(&record, true), &record, &grant_names, shown)?, &record, &secret_use_names), shown, &record)})
                         }
                         AnswerOutcome::AlreadyAnswered(record) => {
