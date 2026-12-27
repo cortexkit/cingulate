@@ -743,8 +743,8 @@ For example, the words beside `Use "orchard" for example.com` and `Allowed once`
 ```json
 {
   "words": {
-    "summary": {"module":"cingulate", "code":"history_use_secret", "values":{"secret":"orchard", "places":{"names":["example.com"], "total":1}}},
-    "details": [{"label":"as_written", "value":{"module":"cingulate", "code":"sent_to", "values":{"places":{"names":["example.com"], "total":1}}}}],
+    "summary": {"module":"cingulate", "code":"history_use_secret", "values":{"secret":"orchard", "places":"example.com"}},
+    "details": [{"label":"as_written", "value":{"module":"cingulate", "code":"sent_to", "values":{"places":"example.com"}}}],
     "choice": {"answer":{"module":"cingulate", "code":"answer_once"}}
   }
 }

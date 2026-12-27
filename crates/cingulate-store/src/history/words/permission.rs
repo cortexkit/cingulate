@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 
 use super::{
-    agent, computer_value, list, named, named_thing, names, HistoryNames, Spelling, Spoken, EMPTY,
+    agent, computer_value, list, listed, named, named_thing, HistoryNames, Spelling, Spoken, EMPTY,
 };
 
 fn text<'a>(values: &'a Value, key: &str) -> Option<&'a str> {
@@ -32,7 +32,7 @@ pub(super) fn label(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "holder_computer" => "This computer",
         "holder_project" | "holder_automation" | "holder_package" => {
             let name = text(v, code.strip_prefix("holder_")?)?;
-            return Some(Spoken::phrase(code, v.clone(), name));
+            return Some(Spoken::new(json!("as_written"), name));
         }
         "holder_fonso" => {
             let id = v["fonso"]["id"].as_str()?;
@@ -79,13 +79,13 @@ fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoke
             let places = list(&v["places"])?;
             (
                 code,
-                json!({"places":names(&places)}),
-                format!("Sent only to {}", places.join(", ")),
+                json!({"places":listed(&places)}),
+                format!("Sent only to {}", listed(&places)),
             )
         }
         "methods" => {
             // These are protocol method names, not a clause that we wrote.
-            let english = list(&v["methods"])?.join(", ");
+            let english = listed(&list(&v["methods"])?);
             return Some(Spoken::new(json!({"written":english}), english));
         }
         "sudo_on" => {
@@ -125,8 +125,8 @@ fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoke
             };
             (
                 code,
-                json!({"what":names(&labels)}),
-                format!("Can {verb}: {}", labels.join(", ")),
+                json!({"what":listed(&labels)}),
+                format!("Can {verb}: {}", listed(&labels)),
             )
         }
         "automation_version" => {
@@ -151,15 +151,13 @@ fn value_with_facts(code: &str, v: &Value, known: &HistoryNames) -> Option<Spoke
                 .iter()
                 .map(|computer| computer_value(computer, known))
                 .collect::<Option<Vec<_>>>()?;
-            let named: Vec<_> = computers.iter().map(|(_, _, name)| *name).collect();
             let slots = computers
                 .iter()
                 .map(|(_, original, name)| Spelling::slot(original.clone(), name));
-            return Some(Spoken::spelled(
-                "computer_names",
-                json!({"computers":names(&named)}),
-                Spelling::join(slots, ", "),
-            ));
+            return Some(Spoken {
+                words: json!("as_written"),
+                text: Spelling::join(slots, ", "),
+            });
         }
         "may_read_entry" => (code, v.clone(), format!("read {}", text(v, "entry")?)),
         "may_read_category" => (

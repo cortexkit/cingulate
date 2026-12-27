@@ -333,8 +333,10 @@ fn list(list: &Value) -> Option<Vec<&str>> {
     list.as_array()?.iter().map(Value::as_str).collect()
 }
 
-fn names(list: &[&str]) -> Value {
-    json!({"names":list, "total":list.len()})
+/// Several names as one value. A list value would be read with "and" before its last
+/// name, but the entries are stored with commas alone, which every language can show.
+fn listed(names: &[&str]) -> String {
+    names.join(", ")
 }
 
 fn apply_filed(words: &Value, english: &Value) -> Option<Value> {

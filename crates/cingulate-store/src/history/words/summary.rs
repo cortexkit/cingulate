@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 
 use super::{
-    agent, computer_value, list, named, named_thing, names, HistoryNames, Spelling, Spoken, EMPTY,
+    agent, computer_value, list, listed, named, named_thing, HistoryNames, Spelling, Spoken, EMPTY,
 };
 
 pub(super) fn of(
@@ -22,7 +22,7 @@ pub(super) fn of(
         "use_secret" | "sign_in_with" => {
             let secret = field("secret")?;
             let places = list(&v["places"])?;
-            let destination = places.join(", ");
+            let destination = listed(&places);
             let (code, text) = if code == "use_secret" {
                 (
                     "history_use_secret",
@@ -34,7 +34,7 @@ pub(super) fn of(
                     format!("Sign in to {destination} with \"{secret}\""),
                 )
             };
-            (code, json!({"secret":secret,"places":names(&places)}), text)
+            (code, json!({"secret":secret,"places":destination}), text)
         }
         "use_secret_for_sudo" => (
             "history_use_secret_for_sudo",
@@ -106,8 +106,8 @@ pub(super) fn of(
             }
             (
                 "history_change_settings",
-                json!({"modules":names(&shown)}),
-                format!("Change settings of {}", shown.join(", ")),
+                json!({"modules":listed(&shown)}),
+                format!("Change settings of {}", listed(&shown)),
             )
         }
         "change_service_settings" => (
@@ -264,8 +264,8 @@ fn one_permission(said: &Value, english: &str, known: &HistoryNames) -> Option<S
             ("sent_only_to", "sent only to")
         };
         values["what"] = json!(what);
-        values["places"] = names(&targets);
-        Spelling::plain(format!(", {verb} {}", targets.join(", ")))
+        values["places"] = json!(listed(&targets));
+        Spelling::plain(format!(", {verb} {}", listed(&targets)))
     } else if let Some(rule) = parts_of("sudo_on") {
         let (computer, original, name) = computer_value(&rule["v"]["computer"], known)?;
         values["what"] = json!("sudo_on");
@@ -291,8 +291,8 @@ fn one_permission(said: &Value, english: &str, known: &HistoryNames) -> Option<S
         );
         let named_actions = changes.iter().chain(&sends).copied().collect::<Vec<_>>();
         let (what, text) = if reads.is_empty() && (1..=2).contains(&named_actions.len()) {
-            values["named"] = names(&named_actions);
-            ("named", format!(": {}", named_actions.join(", ")))
+            values["named"] = json!(listed(&named_actions));
+            ("named", format!(": {}", listed(&named_actions)))
         } else {
             let (what, text) = match (!reads.is_empty(), !changes.is_empty(), !sends.is_empty()) {
                 (false, false, false) => ("nothing", ""),

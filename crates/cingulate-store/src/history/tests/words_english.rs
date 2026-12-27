@@ -3,12 +3,6 @@ use serde_json::{json, Value};
 
 use super::{label, summary, text, thing, value};
 
-fn names<'a>(v: &'a Value, key: &str) -> Vec<&'a str> {
-    let names = v[key]["names"].as_array().unwrap();
-    assert_eq!(v[key]["total"], names.len());
-    names.iter().map(|name| name.as_str().unwrap()).collect()
-}
-
 fn read(
     word: &Value,
     english: &Value,
@@ -65,12 +59,12 @@ fn read(
         "history_permission" | "history_permissions" => permission(code, v),
         "history_use_secret" | "history_sign_in_with" => {
             summary(&json!({"c":code.strip_prefix("history_").unwrap(),"v": {
-                "secret":v["secret"], "places":names(v,"places")
+                "secret":v["secret"], "places":[text(v,"places")]
             }}))
             .unwrap()
         }
         "history_change_settings" => {
-            format!("Change settings of {}", names(v, "modules").join(", "))
+            format!("Change settings of {}", text(v, "modules"))
         }
         "history_run_command" | "history_run_command_more" => summary(
             &json!({"c":"run_command","v":{"command":v["command"],"more":code.ends_with("_more")}}),
@@ -102,21 +96,18 @@ fn read(
         }
         "what_for" | "always_programs" | "project" | "also_in_worktrees" | "setting"
         | "settings_file" | "back_to_version" | "new_program" | "how_long" | "computers"
-        | "holder_computer" | "holder_project" | "holder_automation" | "holder_package" => {
-            label(&json!({"c":code,"v":v}))
-        }
+        | "holder_computer" => label(&json!({"c":code,"v":v})),
         "named_in" => format!("{} in {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_to" => format!("{} to {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_on" => format!("{} on {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_secret" => format!("Secret {}", text(v, "secret")),
         "can_read" | "can_change" | "can_send" => {
-            format!("Can {}: {}", &code[4..], names(v, "what").join(", "))
+            format!("Can {}: {}", &code[4..], text(v, "what"))
         }
         "can_read_label" => "Can read".into(),
         "can_change_label" => "Can change".into(),
         "can_send_label" => "Can send".into(),
-        "computer_names" => names(v, "computers").join(", "),
-        "sent_to" => format!("Sent only to {}", names(v, "places").join(", ")),
+        "sent_to" => format!("Sent only to {}", text(v, "places")),
         _ => {
             let mut v = v.clone();
             let stored = match code {
@@ -171,7 +162,7 @@ fn permission(code: &str, v: &Value) -> String {
     };
     let use_clause = match text(v, "what") {
         "nothing" => String::new(),
-        "named" => format!(": {}", names(v, "named").join(", ")),
+        "named" => format!(": {}", text(v, "named")),
         "read" => ": read".into(),
         "change" => ": change".into(),
         "send" => ": send".into(),
@@ -179,8 +170,8 @@ fn permission(code: &str, v: &Value) -> String {
         "read_send" => ": read and send".into(),
         "change_send" => ": change and send".into(),
         "all_three" => ": read, change and send".into(),
-        "sent_only_to" => format!(", sent only to {}", names(v, "places").join(", ")),
-        "sign_in_to" => format!(", to sign in to {}", names(v, "places").join(", ")),
+        "sent_only_to" => format!(", sent only to {}", text(v, "places")),
+        "sign_in_to" => format!(", to sign in to {}", text(v, "places")),
         "sudo_on" => format!(", used by sudo on {}", text(&v["sudo_computer"], "name")),
         _ => panic!("unknown use {v}"),
     };

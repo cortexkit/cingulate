@@ -557,11 +557,11 @@
     {
       "code": "can_change",
       "as": "value",
-      "about": "The permission allows changes. what lists the names of the permitted change actions or action groups.",
+      "about": "The permission allows changes. what has the names of the change actions or action groups, several with commas; they stay in English.",
       "values": [
         {
           "name": "what",
-          "type": "names"
+          "type": "name"
         }
       ]
     },
@@ -573,11 +573,11 @@
     {
       "code": "can_read",
       "as": "value",
-      "about": "The permission allows reading. what lists the names of the permitted read actions or action groups.",
+      "about": "The permission allows reading. what has the names of the read actions or action groups, several with commas; they stay in English.",
       "values": [
         {
           "name": "what",
-          "type": "names"
+          "type": "name"
         }
       ]
     },
@@ -589,11 +589,11 @@
     {
       "code": "can_send",
       "as": "value",
-      "about": "The permission allows sending. what lists the names of the permitted send actions or action groups.",
+      "about": "The permission allows sending. what has the names of the send actions or action groups, several with commas; they stay in English.",
       "values": [
         {
           "name": "what",
-          "type": "names"
+          "type": "name"
         }
       ]
     },
@@ -616,17 +616,6 @@
       "code": "command_not_read_in_full",
       "as": "sentence",
       "about": "A note under the command. AFT is the part of CortexKit that runs commands (Agent Foundational Toolkit)."
-    },
-    {
-      "code": "computer_names",
-      "as": "value",
-      "about": "computers is the list of computer names where the permissions count. There are no other words in the value.",
-      "values": [
-        {
-          "name": "computers",
-          "type": "names"
-        }
-      ]
     },
     {
       "code": "computers",
@@ -749,11 +738,11 @@
     {
       "code": "history_change_settings",
       "as": "title",
-      "about": "A request to change settings. modules are the names of the installed modules whose settings are affected.",
+      "about": "A request to change settings. modules are the names of the installed modules whose settings are affected, several with commas.",
       "values": [
         {
           "name": "modules",
-          "type": "names"
+          "type": "name"
         }
       ]
     },
@@ -818,7 +807,7 @@
     {
       "code": "history_permission",
       "as": "title",
-      "about": "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named lists one or two actions in named; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer; ssh_for names the account, host and port. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.",
+      "about": "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named names one or two actions in named, with a comma; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer; ssh_for names the account, host and port. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.",
       "values": [
         {
           "name": "computer",
@@ -857,7 +846,7 @@
         },
         {
           "name": "named",
-          "type": "names",
+          "type": "name",
           "optional": true
         },
         {
@@ -872,7 +861,7 @@
         },
         {
           "name": "places",
-          "type": "names",
+          "type": "name",
           "optional": true
         },
         {
@@ -1043,11 +1032,11 @@
     {
       "code": "history_sign_in_with",
       "as": "title",
-      "about": "A request to sign in with a saved login. secret is its name; places are the sites to sign in to.",
+      "about": "A request to sign in with a saved login. secret is its name; places are the sites to sign in to, several with commas.",
       "values": [
         {
           "name": "places",
-          "type": "names"
+          "type": "name"
         },
         {
           "name": "secret",
@@ -1058,11 +1047,11 @@
     {
       "code": "history_use_secret",
       "as": "title",
-      "about": "A request to use a saved secret. secret is its name; places are the destinations it may be sent to.",
+      "about": "A request to use a saved secret. secret is its name; places are the destinations it may be sent to, several with commas.",
       "values": [
         {
           "name": "places",
-          "type": "names"
+          "type": "name"
         },
         {
           "name": "secret",
@@ -1112,42 +1101,9 @@
       ]
     },
     {
-      "code": "holder_automation",
-      "as": "label",
-      "about": "The permission is held by automation, the name of an automation. Show its name here.",
-      "values": [
-        {
-          "name": "automation",
-          "type": "name"
-        }
-      ]
-    },
-    {
       "code": "holder_computer",
       "as": "label",
       "about": "The permission is held by this computer rather than by a particular Fonso or automation."
-    },
-    {
-      "code": "holder_package",
-      "as": "label",
-      "about": "The permission is held by package, the name of the installed package. Show its name here.",
-      "values": [
-        {
-          "name": "package",
-          "type": "name"
-        }
-      ]
-    },
-    {
-      "code": "holder_project",
-      "as": "label",
-      "about": "The permission is held by project, the project's folder. Show its name here.",
-      "values": [
-        {
-          "name": "project",
-          "type": "name"
-        }
-      ]
     },
     {
       "code": "how_long",
@@ -1421,11 +1377,11 @@
     {
       "code": "sent_to",
       "as": "value",
-      "about": "The secret may be sent to these destinations only. places lists the destinations as hostnames, rules or site origins.",
+      "about": "The secret may be sent to these destinations only. places has the destinations, several with commas.",
       "values": [
         {
           "name": "places",
-          "type": "names"
+          "type": "name"
         }
       ]
     },

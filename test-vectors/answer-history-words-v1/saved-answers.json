@@ -54,24 +54,14 @@
                           "code": "can_send",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Use this secret"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Use this secret"
                           }
                         },
                         {
                           "code": "sent_to",
                           "module": "cingulate",
                           "values": {
-                            "places": {
-                              "names": [
-                                "example.com"
-                              ],
-                              "total": 1
-                            }
+                            "places": "example.com"
                           }
                         },
                         {
@@ -86,18 +76,7 @@
                       "code": "computers",
                       "module": "cingulate"
                     },
-                    "value": {
-                      "code": "computer_names",
-                      "module": "cingulate",
-                      "values": {
-                        "computers": {
-                          "names": [
-                            "Studio"
-                          ],
-                          "total": 1
-                        }
-                      }
-                    }
+                    "value": "as_written"
                   }
                 ],
                 "summary": {
@@ -112,12 +91,7 @@
                     "holder": "fonso",
                     "is": "secret",
                     "place": "none",
-                    "places": {
-                      "names": [
-                        "example.com"
-                      ],
-                      "total": 1
-                    },
+                    "places": "example.com",
                     "subject": {
                       "id": "orchard",
                       "name": "orchard"
@@ -213,12 +187,7 @@
                           "code": "can_read",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Read notes"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Read notes"
                           }
                         },
                         {
@@ -229,13 +198,7 @@
                     }
                   },
                   {
-                    "label": {
-                      "code": "holder_project",
-                      "module": "cingulate",
-                      "values": {
-                        "project": "orchard"
-                      }
-                    },
+                    "label": "as_written",
                     "value": {
                       "join": "dots",
                       "of": [
@@ -257,25 +220,14 @@
                           "code": "can_change",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Change notes"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Change notes"
                           }
                         }
                       ]
                     }
                   },
                   {
-                    "label": {
-                      "code": "holder_automation",
-                      "module": "cingulate",
-                      "values": {
-                        "automation": "garden"
-                      }
-                    },
+                    "label": "as_written",
                     "value": {
                       "join": "dots",
                       "of": [
@@ -297,12 +249,7 @@
                           "code": "can_send",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Send notes"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Send notes"
                           }
                         },
                         {
@@ -320,13 +267,7 @@
                     }
                   },
                   {
-                    "label": {
-                      "code": "holder_package",
-                      "module": "cingulate",
-                      "values": {
-                        "package": "toolbox"
-                      }
-                    },
+                    "label": "as_written",
                     "value": {
                       "join": "dots",
                       "of": [
@@ -348,12 +289,7 @@
                           "code": "can_read",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Read notes"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Read notes"
                           }
                         }
                       ]
@@ -385,12 +321,7 @@
                           "code": "can_change",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Change notes"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Change notes"
                           }
                         }
                       ]
@@ -401,18 +332,7 @@
                       "code": "computers",
                       "module": "cingulate"
                     },
-                    "value": {
-                      "code": "computer_names",
-                      "module": "cingulate",
-                      "values": {
-                        "computers": {
-                          "names": [
-                            "Studio"
-                          ],
-                          "total": 1
-                        }
-                      }
-                    }
+                    "value": "as_written"
                   }
                 ],
                 "facts": [
@@ -748,12 +668,7 @@
                   "code": "history_change_settings",
                   "module": "cingulate",
                   "values": {
-                    "modules": {
-                      "names": [
-                        "Orchard"
-                      ],
-                      "total": 1
-                    }
+                    "modules": "Orchard"
                   }
                 }
               }
@@ -798,12 +713,7 @@
                       "code": "sent_to",
                       "module": "cingulate",
                       "values": {
-                        "places": {
-                          "names": [
-                            "example.com"
-                          ],
-                          "total": 1
-                        }
+                        "places": "example.com"
                       }
                     }
                   }
@@ -815,12 +725,7 @@
                       "code": "sent_to",
                       "module": "cingulate",
                       "values": {
-                        "places": {
-                          "names": [
-                            "garden.example.com"
-                          ],
-                          "total": 1
-                        }
+                        "places": "garden.example.com"
                       }
                     }
                   }
@@ -1013,12 +918,7 @@
                           "code": "sent_to",
                           "module": "cingulate",
                           "values": {
-                            "places": {
-                              "names": [
-                                "https://example.com"
-                              ],
-                              "total": 1
-                            }
+                            "places": "https://example.com"
                           }
                         }
                       ]
@@ -1039,12 +939,7 @@
                   "code": "history_sign_in_with",
                   "module": "cingulate",
                   "values": {
-                    "places": {
-                      "names": [
-                        "example.com"
-                      ],
-                      "total": 1
-                    },
+                    "places": "example.com",
                     "secret": "orchard"
                   }
                 }
@@ -1088,12 +983,7 @@
                       "code": "sent_to",
                       "module": "cingulate",
                       "values": {
-                        "places": {
-                          "names": [
-                            "example.com"
-                          ],
-                          "total": 1
-                        }
+                        "places": "example.com"
                       }
                     }
                   },
@@ -1112,12 +1002,7 @@
                   "code": "history_use_secret",
                   "module": "cingulate",
                   "values": {
-                    "places": {
-                      "names": [
-                        "example.com"
-                      ],
-                      "total": 1
-                    },
+                    "places": "example.com",
                     "secret": "orchard"
                   }
                 }

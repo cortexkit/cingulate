@@ -227,6 +227,27 @@ fn older_picks_are_only_served_if_the_words_cannot_switch_places() {
     }
 }
 
+/// A shortened entry may still hold the facts of its whole texts. Words made from
+/// them would say more than the English that's shown.
+#[test]
+fn a_shortened_entry_stays_english() {
+    let f = Scratch::new();
+    for (i, shortened) in [false, true].into_iter().enumerate() {
+        let mut stored = json!({"v":1,"kind":"access","choice":{"id":"allow_once","effect":"grant"},
+            "answered_by":{"kind":"person"},"summary":"Run a command outside the sandbox",
+            "said":{"summary":{"c":"run_outside_sandbox"}}});
+        if shortened {
+            stored["shortened"] = json!(true);
+        }
+        f.db().read(|conn| Ok(conn.execute(
+            "INSERT INTO answer_history(elicitation_id,answered_at_ms,by_person,entry_json) VALUES(?1,?2,1,?3)",
+            rusqlite::params![format!("el_case_{i}"), i as i64, stored.to_string()],
+        )?)).unwrap();
+        let shown = &f.shown()[0];
+        assert_eq!(shown.get("words").is_none(), shortened, "{shown:#}");
+    }
+}
+
 #[test]
 fn a_grant_that_stays_english_names_only_the_stored_name_slots() {
     let f = Scratch::new();

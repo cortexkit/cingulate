@@ -75,24 +75,14 @@
                           "code": "can_send",
                           "module": "cingulate",
                           "values": {
-                            "what": {
-                              "names": [
-                                "Use this secret"
-                              ],
-                              "total": 1
-                            }
+                            "what": "Use this secret"
                           }
                         },
                         {
                           "code": "sent_to",
                           "module": "cingulate",
                           "values": {
-                            "places": {
-                              "names": [
-                                "api.weather.example/v1"
-                              ],
-                              "total": 1
-                            }
+                            "places": "api.weather.example/v1"
                           }
                         },
                         {
@@ -107,19 +97,7 @@
                       "code": "computers",
                       "module": "cingulate"
                     },
-                    "value": {
-                      "code": "computer_names",
-                      "module": "cingulate",
-                      "values": {
-                        "computers": {
-                          "names": [
-                            "Studio",
-                            "Laptop"
-                          ],
-                          "total": 2
-                        }
-                      }
-                    }
+                    "value": "as_written"
                   }
                 ],
                 "facts": [
@@ -139,12 +117,7 @@
                     "holder": "fonso",
                     "is": "secret",
                     "place": "none",
-                    "places": {
-                      "names": [
-                        "api.weather.example/v1"
-                      ],
-                      "total": 1
-                    },
+                    "places": "api.weather.example/v1",
                     "subject": {
                       "id": "weather-key",
                       "name": "weather-key"
@@ -364,12 +337,7 @@
                       "code": "sent_to",
                       "module": "cingulate",
                       "values": {
-                        "places": {
-                          "names": [
-                            "api.weather.example/v1"
-                          ],
-                          "total": 1
-                        }
+                        "places": "api.weather.example/v1"
                       }
                     }
                   },
@@ -391,12 +359,7 @@
                       "code": "sent_to",
                       "module": "cingulate",
                       "values": {
-                        "places": {
-                          "names": [
-                            "api.seeds.example/v1"
-                          ],
-                          "total": 1
-                        }
+                        "places": "api.seeds.example/v1"
                       }
                     }
                   }

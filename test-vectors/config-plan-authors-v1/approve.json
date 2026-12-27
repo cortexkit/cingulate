@@ -290,12 +290,7 @@
                 "code": "history_change_settings",
                 "module": "cingulate",
                 "values": {
-                  "modules": {
-                    "names": [
-                      "example-tools"
-                    ],
-                    "total": 1
-                  }
+                  "modules": "example-tools"
                 }
               }
             }
