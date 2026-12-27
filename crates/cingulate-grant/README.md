@@ -78,4 +78,7 @@ bytes.
 Version 0.6.2 adds `everyday`: whether a signature by a key that doesn't check the
 person is enough for a permission.
 
+Version 0.6.8 adds `hour_grant`: a permission for one hour that starts when the person
+says yes, built from a lasting permission on the same card.
+
 See the [changelog](CHANGELOG.md) for other version changes.

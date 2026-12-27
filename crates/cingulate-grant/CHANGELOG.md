@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **0.6.8:** `hour_grant` builds a permission for one hour that starts when the person says yes, from
+  a lasting permission on the same card. The device that signs, Approvals and the guard each build
+  the same record, so only the time of the yes travels with the signature.
+- **0.6.7:** `deny_words` gives the facts behind each sentence of a refusal, so that an app can show
+  it in the person's language. `CAUSES_JSON` lists the phrases. This version needs
+  `cortexkit-causes` 0.1.3 or a later 0.1.x.
 - **0.6.6:** A saved login's row may have the action `sign_in`, "Sign in with this login", in the
   place of `use`. It also covers pressing the website's sign-in button, only for a `site_login` held
   by an agent or a package. `permission_lines` says "Cedar may sign in to https://login.example.com

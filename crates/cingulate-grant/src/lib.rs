@@ -39,6 +39,7 @@ mod decode;
 mod deny;
 mod deny_words;
 mod everyday;
+mod hour;
 mod lines;
 pub mod paths;
 mod picked;
@@ -56,6 +57,7 @@ pub use deny::{
 };
 pub use deny_words::deny_words;
 pub use everyday::everyday;
+pub use hour::hour_grant;
 pub use lines::permission_lines;
 pub use picked::{allowed_on_ordinary_cards, picked, PickedGrant, PickedRecord};
 pub use place::{may_be_one_mailbox, resource_label};
