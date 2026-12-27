@@ -33,6 +33,82 @@ mod open_cards;
 mod prefrontal;
 
 #[test]
+fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let mut identity = cingulate_store::AccessIdentity {
+        principal: "reserved:aft".into(),
+        scope_owner: Some("reserved:prefrontal".into()),
+        asker: cingulate_store::ScopeIdentity {
+            scope_ref: "first-head".into(),
+            scope_epoch: 1,
+            agent_id: Some("agent-example".into()),
+        },
+        scope_kind: "head".into(),
+        harness: "test".into(),
+        head: None,
+        project: None,
+        worker_title: None,
+    };
+    let mut filing = json!({"kind":"macos_permission","folder":"/example","program":"Example",
+        "steps":"Open System Settings."});
+    let create = |body, who| {
+        store
+            .access_create(
+                who,
+                cingulate_decode::AccessRequest::decode(body).unwrap(),
+                100,
+            )
+            .unwrap()
+            .record
+    };
+    let old = create(filing.clone(), identity.clone());
+    assert!(old.phone_wire(None, None).get("words").is_none());
+
+    filing["words"]["steps"] = json!({"code":"open_system_settings"});
+    let mut different = filing.clone();
+    different["steps"] = json!("Review the app's permissions.");
+    different["words"]["steps"] = json!({"code":"review_permissions"});
+    identity.asker.scope_ref = "next-head".into();
+    let replay = create(different, identity.clone());
+    assert_eq!(replay.elicitation_id, old.elicitation_id);
+    assert_eq!(replay.identity, identity);
+    assert!(replay.phone_wire(None, None).get("words").is_none());
+    let replay = create(filing.clone(), identity);
+    assert_eq!(replay.elicitation_id, old.elicitation_id);
+    assert_eq!(
+        replay.phone_wire(None, None)["words"]["facts"][1]["value"],
+        filing["words"]["steps"]
+    );
+}
+
+#[test]
+fn a_saved_sandbox_text_that_differs_from_its_phrase_stays_in_english() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let owner = identity("reserved:aft", "session");
+    let mut request = ConsentRequest::decode(json!({
+        "kind":"sandbox_escape", "sandbox_escape":{
+            "call_key":"sample", "command":"pwd", "cwd":"/example", "shell":"/bin/sh",
+            "escapes_level":"standard", "background":false, "reason":"Show the folder.",
+            "expires_in_ms":10000
+        }
+    }))
+    .unwrap();
+    let filed = store.create(&owner, request.clone(), 100).unwrap().record;
+    assert!(filed.phone(None)["words"].is_object());
+
+    // A card can outlive the wording used when it was filed.
+    request.prompt =
+        "Runs outside the Standard sandbox, with full access to your logins and files.".into();
+    let mut retained = filed;
+    retained.request = request;
+    let card = retained.phone(None);
+    assert_eq!(card["prompt"], retained.request.prompt);
+    assert!(card.get("words").is_none());
+}
+
+#[test]
 fn answer_uptime_is_sampled_in_the_first_answer_transaction_only() {
     let scratch = Scratch::new();
     let (mut store, _) = scratch.open(100);

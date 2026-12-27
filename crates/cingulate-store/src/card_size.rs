@@ -10,6 +10,14 @@ use crate::*;
 /// The largest card in bytes of JSON, as an app or its requester reads it.
 pub const MAX_SERVED_CARD_BYTES: usize = 2 * 1024 * 1024;
 
+/// A translation must not make an otherwise readable card too large to serve.
+pub(crate) fn project_own_words(card: &mut Value, words: Value) {
+    cingulate_decode::words::project_generated(card, words);
+    if card.get("words").is_some() && card.to_string().len() > MAX_SERVED_CARD_BYTES {
+        card.as_object_mut().expect("card object").remove("words");
+    }
+}
+
 pub(crate) fn check_record(record: &ElicitationRecord) -> Result<()> {
     check(
         [record.phone(None), record.requester_read_wire(None)],

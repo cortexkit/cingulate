@@ -134,6 +134,12 @@ the card, which is `requesterLabel` without `reserved:`. Hidden choices and fiel
 app gets a choice's local label as `label`, it gets the facts of that local label
 as `label` too.
 
+Approvals adds `words` for apps on `tool_permission`, `macos_permission` and
+`sandbox_escape` cards when it can describe every text. Its phrases have
+`"module": "cingulate"`. The words for `commandNote` are under `command_note`
+and appear only when the note does. Show a card without `words` in English,
+including when the service that filed it didn't describe its own texts.
+
 Show **the whole card in the person's language, or the whole card in English**.
 Never mix languages in the card or substitute a general sentence. Use the English
 if any phrase or value can't be read in the person's language. Mark it as English
@@ -141,7 +147,7 @@ for screen readers. A name, command or other text marked `as_written` is shown a
 it stands, set apart. The frame around the card can stay in the person's language.
 
 An app decides by `id` and `effect`, never by `words`. What a yes allows is in the
-values. Other `words` make a new card. Where a text can change under the same id
+values. Other `words` under a `dedup_key` make a new card. Where a text can change under the same id
 (`noAnswer`, picks with a new digest, the texts of a sign-in card), its words change
 with it.
 

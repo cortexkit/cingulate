@@ -5,7 +5,9 @@ use serde_json::{json, Value};
 
 use crate::{
     hidden_characters::{is_bidi_format, is_strict_name_hidden},
-    paths, Refusal,
+    paths,
+    words::CardText,
+    ConsentRequest, Refusal,
 };
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -17,11 +19,11 @@ pub enum SandboxLevel {
 }
 
 impl SandboxLevel {
-    fn label(self) -> &'static str {
+    fn choice(self) -> &'static str {
         match self {
-            Self::Credentials => "Credentials",
-            Self::Standard => "Standard",
-            Self::Strict => "Strict",
+            Self::Credentials => "credentials",
+            Self::Standard => "standard",
+            Self::Strict => "strict",
         }
     }
 }
@@ -142,6 +144,73 @@ impl AlwaysPrograms {
 }
 
 impl SandboxEscape {
+    fn texts(&self) -> SandboxTexts {
+        let level = self.escapes_level.choice();
+        let mut options = vec![
+            ("run_once", CardText::fixed("Run once", "run_once"), "grant"),
+            (
+                "decline",
+                CardText::fixed("Don't run", "do_not_run"),
+                "decline",
+            ),
+        ];
+        if self.always_programs.is_some() {
+            options.push((
+                "always_programs",
+                CardText::fixed(
+                    "Always allow these programs for this project",
+                    "always_allow_programs",
+                ),
+                "grant",
+            ));
+        }
+        SandboxTexts {
+            title: CardText::fixed(
+                "Run one command outside the sandbox?",
+                "run_one_command_outside_sandbox",
+            ),
+            prompt: CardText::with(
+                format!(
+                    "Runs outside the {level} sandbox, with full access to your logins and files."
+                ),
+                "runs_outside_sandbox",
+                json!({"level":level}),
+            ),
+            target: CardText::fixed("Shell command", "shell_command"),
+            options,
+        }
+    }
+
+    /// Only the surrounding question uses phrases. The app already has the
+    /// original command and its scope in the typed payload.
+    pub fn card_words(&self, saved: &ConsentRequest) -> Option<Value> {
+        let texts = self.texts();
+        // A retained card may have been filed before the current wording.
+        // Keep its English rather than translating a different question.
+        if texts.title.text != saved.title
+            || texts.prompt.text != saved.prompt
+            || texts.target.text != saved.target.label
+            || texts.options.len() != saved.options.len()
+            || saved.options.iter().any(|option| {
+                !texts
+                    .options
+                    .iter()
+                    .any(|(id, label, _)| *id == option.id && label.text == option.label)
+            })
+        {
+            return None;
+        }
+        let options: serde_json::Map<_, _> = texts
+            .options
+            .into_iter()
+            .map(|(id, label, _)| (id.into(), json!({"label":label.phrase})))
+            .collect();
+        Some(
+            json!({"title":texts.title.phrase,"prompt":texts.prompt.phrase,
+            "target":{"label":texts.target.phrase},"options":options}),
+        )
+    }
+
     pub fn approves(&self, choice: &str) -> bool {
         choice == "run_once" || (choice == "always_programs" && self.always_programs.is_some())
     }
@@ -195,6 +264,13 @@ impl SandboxEscape {
     }
 }
 
+struct SandboxTexts {
+    title: CardText,
+    prompt: CardText,
+    target: CardText,
+    options: Vec<(&'static str, CardText, &'static str)>,
+}
+
 impl crate::ConsentRequest {
     pub fn answer_include_worktrees(
         &self,
@@ -237,22 +313,19 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
         mut sandbox_escape, ..
     } = serde_json::from_value(body).map_err(|_| invalid("fields"))?;
     sandbox_escape.always_programs = always_programs;
-    let mut options = vec![
-        json!({"id": "run_once", "label": "Run once", "effect": "grant"}),
-        json!({"id": "decline", "label": "Don't run", "effect": "decline"}),
-    ];
-    if sandbox_escape.always_programs.is_some() {
-        options.push(json!({
-            "id": "always_programs", "label": "Always allow these programs for this project", "effect": "grant"
-        }));
-    }
+    let texts = sandbox_escape.texts();
+    let options: Vec<_> = texts
+        .options
+        .into_iter()
+        .map(|(id, label, effect)| json!({"id":id,"label":label.text,"effect":effect}))
+        .collect();
     Ok(json!({
         "kind": "sandbox_escape",
-        "title": "Run one command outside the sandbox?",
-        "prompt": format!("Runs outside the {} sandbox, with full access to your logins and files.", sandbox_escape.escapes_level.label().to_lowercase()),
+        "title": texts.title.text,
+        "prompt": texts.prompt.text,
         "options": options,
         "default": "decline", "on_expiry": "deny", "urgency": "normal", "material_damage": false,
-        "late_execution": "notify_only", "scope": {}, "target": {"kind": "sandbox_escape", "label": "Shell command"},
+        "late_execution": "notify_only", "scope": {}, "target": {"kind": "sandbox_escape", "label": texts.target.text},
         "sandbox_escape": sandbox_escape
     }))
 }

@@ -1,7 +1,16 @@
-use std::{collections::BTreeMap, fs};
+use std::{
+    collections::BTreeMap,
+    fs,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+};
 
+use async_trait::async_trait;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use ck_cingulate::Stamp;
+use cingulate_store::ScopeIdentity;
+use ck_cingulate::{AccessRuntime, NoticeResult, ResolvedAgent, Resolver, ScopeLife, Stamp};
 use serde_json::{json, Value};
 use subc_client_rs::HandlerOutcome;
 use subc_protocol::scope::ScopeKind;
@@ -283,7 +292,190 @@ pub async fn recorded() -> BTreeMap<String, Value> {
         );
         cases.insert(format!("refused-{name}"), case);
     }
+    record_permissions(&mut cases).await;
     cases
+}
+
+#[derive(Default)]
+struct Names(AtomicBool);
+
+#[async_trait]
+impl Resolver for Names {
+    async fn resolve(&self, _: &str) -> Result<Option<ResolvedAgent>, String> {
+        Ok(self.0.load(Ordering::SeqCst).then(|| ResolvedAgent {
+            name: Some("Cedar".into()),
+            retired: false,
+        }))
+    }
+}
+
+struct PermissionRuntime;
+
+#[async_trait]
+impl AccessRuntime for PermissionRuntime {
+    async fn describe(&self, _: &ScopeIdentity) -> Result<ScopeLife, String> {
+        Ok(ScopeLife::Live(worker::head()))
+    }
+
+    async fn notice(&self, _: Value) -> NoticeResult {
+        NoticeResult::Delivered
+    }
+
+    fn is_macos(&self) -> bool {
+        true
+    }
+}
+
+pub fn permission(key: &str, paths: &[&str], pattern: &str) -> Value {
+    json!({"kind":"tool_permission", "call_key":key, "tool":"read", "operation":"read",
+        "paths":paths, "pattern":pattern, "reason":"Read the inventory.", "args_hash":"example",
+        "words":{"reason":{"code":"read_inventory"}}})
+}
+
+async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
+    let names = Arc::new(Names::default());
+    let f =
+        Fixture::open_with_resolver(None, cingulate_store::CHANGE_LOG_ROWS, names.clone()).await;
+    f.handler.set_access_runtime(Arc::new(PermissionRuntime));
+    f.pin_store_instance("0123456789abcdef0123456789abcdef");
+    let head = worker::stamp("aft", ScopeKind::Head);
+    let worker = worker::stamp("aft", ScopeKind::Worker);
+    let mut quick = head.clone();
+    quick.scope = quick
+        .scope
+        .map(|scope| scope.with_attributes(subc_protocol::scope::ScopeAttributes::new()));
+    let path = "/example/orchard/inventory.txt";
+    let mut file = permission("file", &[path], path);
+    file["no_answer"] = json!("Skip the orchard\u{202e} report.");
+    file["words"]["no_answer"] =
+        json!({"code":"skip_report","values":{"report":"orchard\u{202e} report"}});
+    let mut unworded = permission("unworded-file", &[path], path);
+    unworded.as_object_mut().unwrap().remove("words");
+    let mut command = permission("command", &["/example/orchard"], "ls");
+    command["operation"] = json!("exec");
+    command["tool"] = json!("shell");
+    command["command"] = json!("ls");
+    command["reason"] = json!("List the orchard folder.");
+    command["words"]["reason"] = json!({"code":"list_orchard"});
+    let mut clean_sandbox = sandbox();
+    clean_sandbox["sandbox_escape"]
+        .as_object_mut()
+        .unwrap()
+        .remove("partly_read");
+    let mut worker_card = permission("worker", &[path], path);
+    worker_card["head_policy"] = json!("not_held");
+    worker_card["reason"] = json!("I want to compare this with my notes.");
+    worker_card["words"]["reason"] = json!("as_written");
+    for (name, who, filing) in [
+        ("file", &head, file),
+        (
+            "folder",
+            &head,
+            permission("folder", &["/example/orchard"], "/example/orchard/**"),
+        ),
+        (
+            "common-folder",
+            &head,
+            permission(
+                "common-folder",
+                &[path, "/example/orchard/plan.md"],
+                "/example/orchard/**",
+            ),
+        ),
+        (
+            "separate-folders",
+            &head,
+            permission(
+                "separate-folders",
+                &[r"C:\orchard\plan.md", r"D:\inventory.txt"],
+                "*",
+            ),
+        ),
+        ("command", &head, command),
+        ("worker", &worker, worker_card),
+        (
+            "quick-session",
+            &quick,
+            permission("quick-session", &[path], path),
+        ),
+        (
+            "hidden-path",
+            &head,
+            permission(
+                "hidden-path",
+                &["/example/orchard/a\u{202e}.txt"],
+                "/example/orchard/a\u{202e}.txt",
+            ),
+        ),
+        (
+            "line-break-path",
+            &head,
+            permission(
+                "line-break-path",
+                &["/example/orchard/a\nb.txt"],
+                "/example/orchard/a\nb.txt",
+            ),
+        ),
+        (
+            "macos",
+            &head,
+            json!({"kind":"macos_permission","folder":"/example/orchard",
+            "program":"Cedar Sync","steps":"Open System Settings.",
+            "words":{"steps":{"module":"aft","code":"open_system_settings"}}}),
+        ),
+        ("sandbox-without-note", &head, clean_sandbox),
+        ("unworded-file", &head, unworded),
+    ] {
+        let filed = exchange(&f, who, "consent.request", filing).await;
+        let id = result(&filed)["elicitation_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        cases.insert(format!("{name}-file"), filed);
+        if name == "worker" {
+            let relay = stamp("reserved:prefrontal");
+            let answer = exchange(
+                &f,
+                &relay,
+                "consent.answer",
+                json!({
+                    "elicitation_id":id,"answer":"escalate","note":"Please review this read.",
+                    "answered_by":worker::head()
+                }),
+            )
+            .await;
+            assert_eq!(result(&answer)["ok"], true);
+            cases.insert("worker-head-answer".into(), answer);
+        }
+        if matches!(name, "worker" | "sandbox-without-note") {
+            let read = exchange(&f, who, "consent.get", json!({"elicitation_id":id})).await;
+            result(&read);
+            cases.insert(format!("{name}-requester-get"), read);
+        }
+        let features = json!(["sandbox-escape-approval"]);
+        let app = get(&f, &id, features.clone()).await;
+        result(&app);
+        cases.insert(format!("{name}-app"), app);
+        if name == "file" {
+            names.0.store(true, Ordering::SeqCst);
+            cases.insert("file-app-after-name".into(), get(&f, &id, features).await);
+        }
+    }
+    let mut missing = permission("missing-words", &[path], path);
+    missing["words"] = json!({});
+    let mut extra = permission("extra-words", &[path], path);
+    extra["words"]["no_answer"] = json!("as_written");
+    for (name, filing) in [
+        ("refused-missing-reason", missing),
+        ("refused-extra-text", extra),
+    ] {
+        let case = exchange(&f, &head, "consent.request", filing).await;
+        assert_eq!(
+            case["reply"]["error"]["code"], "elicitation_invalid_request",
+            "{name}: {case}"
+        );
+        cases.insert(name.into(), case);
+    }
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {

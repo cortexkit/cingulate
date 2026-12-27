@@ -1,4 +1,4 @@
-use cingulate_decode::{words, ConsentRequest, Refusal};
+use cingulate_decode::{words, AccessRequest, ConsentRequest, Refusal};
 use serde_json::{json, Value};
 
 fn card() -> Value {
@@ -158,4 +158,56 @@ fn a_served_card_with_a_text_that_has_no_words_gets_none() {
         json!([{"label": "Page", "value": "Home"}, {"label": "Added", "value": "Here"}]);
     words::project(&mut served, &words, |_| false);
     assert!(served.get("words").is_none());
+}
+
+fn permission() -> Value {
+    json!({"kind":"tool_permission","call_key":"sample","tool":"read","operation":"read",
+        "paths":["/example/plan.md"],"pattern":"/example/plan.md","reason":"Review the plan.",
+        "args_hash":"example"})
+}
+
+#[test]
+fn permission_words_require_exactly_the_nonempty_filed_texts() {
+    let mut body = permission();
+    for (words, field) in [
+        (json!({}), "reason"),
+        (
+            json!({"reason":"as_written","no_answer":"as_written"}),
+            "no_answer",
+        ),
+        (json!({"reason":"as_written","steps":"as_written"}), "steps"),
+    ] {
+        body["words"] = words;
+        let refusal = AccessRequest::decode(body.clone()).unwrap_err();
+        assert_eq!(refusal.code, "elicitation_invalid_request");
+        assert_eq!(refusal.reason, Some("words_incomplete"));
+        assert!(
+            refusal.message.starts_with(&format!("words.{field}")),
+            "{refusal}"
+        );
+    }
+    body["no_answer"] = json!("Skip the plan.");
+    body["words"] = json!({"reason":"as_written"});
+    assert_eq!(
+        AccessRequest::decode(body).unwrap_err().reason,
+        Some("words_incomplete")
+    );
+}
+
+#[test]
+fn permission_words_validate_and_clean_joins_as_other_filings_do() {
+    let mut body = permission();
+    body["words"]["reason"] = json!({"join":"sentences","of":[
+        {"code":"review","values":{"item":"pl\u{202e}an"}}, {"written":"As fil\u{200b}ed."}
+    ]});
+    let request = AccessRequest::decode(body.clone()).unwrap();
+    let words = request.words().unwrap();
+    assert_eq!(words["reason"]["of"][0]["values"]["item"], "pl�an");
+    assert!(words["reason"]["of"][0].get("module").is_none());
+    assert_eq!(words["reason"]["of"][1]["written"], "As fil�ed.");
+    body["words"]["reason"]["of"][0]["values"]["item"] = json!("a".repeat(401));
+    assert_eq!(
+        AccessRequest::decode(body).unwrap_err().reason,
+        Some("envelope_invalid")
+    );
 }

@@ -653,13 +653,12 @@ impl Handler {
                     // Recover the original record before asking the daemon whether
                     // the worker's supervising session still exists. Its ending must
                     // not prevent a restarted requester from recovering a settled answer.
-                    if let Some(key) = request.call_key() {
-                        if let Some(record) = self
-                            .with_store(|store| store.access_by_call_key(stamp.label(), key))
-                            .await?
-                        {
-                            return Ok(json!({"elicitation_id":record.elicitation_id}));
-                        }
+                    if let Some(mutation) = self
+                        .with_store(|store| store.access_replay(stamp.label(), &request))
+                        .await?
+                    {
+                        self.access_changed(&mutation);
+                        return Ok(json!({"elicitation_id":mutation.record.elicitation_id}));
                     }
                     let identity = self.access_identity(stamp, &request).await?;
                     let mutation = self

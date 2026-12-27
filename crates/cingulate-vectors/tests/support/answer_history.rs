@@ -369,7 +369,7 @@ impl Scene {
 }
 
 #[path = "../../../cingulate-store/src/history/tests/completeness.rs"]
-mod completeness;
+pub(crate) mod completeness;
 
 fn browser(title: &str, prompt: &str, site: &str) -> Value {
     json!({

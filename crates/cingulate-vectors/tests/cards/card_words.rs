@@ -7,6 +7,8 @@ use crate::{
     support::{owner, stamp, Fixture},
 };
 
+mod permission_english;
+
 #[tokio::test]
 async fn hidden_option_does_not_leave_its_words_on_the_card() {
     let f = Fixture::open(None).await;
@@ -148,10 +150,12 @@ async fn every_recorded_card_has_exactly_the_words_for_its_visible_texts() {
     let cases = recorded().await;
     let mut cards = Vec::new();
     for (name, exchange) in &cases {
-        let without_words = ["sandbox-app", "picks-requester-get"];
-        if exchange["request"]["method"] == "consent.get" && !without_words.contains(&name.as_str())
-        {
-            cards.push(result(exchange));
+        // The module that filed the card doesn't get its words back.
+        if exchange["request"]["method"] == "consent.get" && name != "picks-requester-get" {
+            let card = result(exchange);
+            if !permission_english::own_kind(card) {
+                cards.push(card);
+            }
         }
     }
     cards.extend(
@@ -159,7 +163,7 @@ async fn every_recorded_card_has_exactly_the_words_for_its_visible_texts() {
             .as_array()
             .unwrap()
             .iter()
-            .filter(|c| c["kind"] != "sandbox_escape"),
+            .filter(|c| !permission_english::own_kind(c)),
     );
     assert_eq!(cards.len(), 12);
     for card in cards {
@@ -169,8 +173,6 @@ async fn every_recorded_card_has_exactly_the_words_for_its_visible_texts() {
         word_paths(&card["words"], "", &mut actual);
         assert_eq!(actual, wanted, "{}", card["title"]);
     }
-    assert!(result(&cases["sandbox-app"])["commandNote"].is_string());
-    assert!(result(&cases["sandbox-app"]).get("words").is_none());
     assert!(result(&cases["picks-requester-get"]).get("words").is_none());
 }
 

@@ -77,7 +77,46 @@
                 "label": "Shell command"
               },
               "title": "Run one command outside the sandbox?",
-              "urgency": "normal"
+              "urgency": "normal",
+              "words": {
+                "options": {
+                  "always_programs": {
+                    "label": {
+                      "code": "always_allow_programs",
+                      "module": "cingulate"
+                    }
+                  },
+                  "decline": {
+                    "label": {
+                      "code": "do_not_run",
+                      "module": "cingulate"
+                    }
+                  },
+                  "run_once": {
+                    "label": {
+                      "code": "run_once",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "runs_outside_sandbox",
+                  "module": "cingulate",
+                  "values": {
+                    "level": "standard"
+                  }
+                },
+                "target": {
+                  "label": {
+                    "code": "shell_command",
+                    "module": "cingulate"
+                  }
+                },
+                "title": {
+                  "code": "run_one_command_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
             },
             "ok": true
           }
@@ -243,7 +282,46 @@
                 "label": "Shell command"
               },
               "title": "Run one command outside the sandbox?",
-              "urgency": "normal"
+              "urgency": "normal",
+              "words": {
+                "options": {
+                  "always_programs": {
+                    "label": {
+                      "code": "always_allow_programs",
+                      "module": "cingulate"
+                    }
+                  },
+                  "decline": {
+                    "label": {
+                      "code": "do_not_run",
+                      "module": "cingulate"
+                    }
+                  },
+                  "run_once": {
+                    "label": {
+                      "code": "run_once",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "runs_outside_sandbox",
+                  "module": "cingulate",
+                  "values": {
+                    "level": "standard"
+                  }
+                },
+                "target": {
+                  "label": {
+                    "code": "shell_command",
+                    "module": "cingulate"
+                  }
+                },
+                "title": {
+                  "code": "run_one_command_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
             },
             "ok": true
           }
@@ -389,7 +467,40 @@
                 "label": "Shell command"
               },
               "title": "Run one command outside the sandbox?",
-              "urgency": "normal"
+              "urgency": "normal",
+              "words": {
+                "options": {
+                  "decline": {
+                    "label": {
+                      "code": "do_not_run",
+                      "module": "cingulate"
+                    }
+                  },
+                  "run_once": {
+                    "label": {
+                      "code": "run_once",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "runs_outside_sandbox",
+                  "module": "cingulate",
+                  "values": {
+                    "level": "standard"
+                  }
+                },
+                "target": {
+                  "label": {
+                    "code": "shell_command",
+                    "module": "cingulate"
+                  }
+                },
+                "title": {
+                  "code": "run_one_command_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
             },
             "ok": true
           }
@@ -526,7 +637,40 @@
                 "label": "Shell command"
               },
               "title": "Run one command outside the sandbox?",
-              "urgency": "normal"
+              "urgency": "normal",
+              "words": {
+                "options": {
+                  "decline": {
+                    "label": {
+                      "code": "do_not_run",
+                      "module": "cingulate"
+                    }
+                  },
+                  "run_once": {
+                    "label": {
+                      "code": "run_once",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "runs_outside_sandbox",
+                  "module": "cingulate",
+                  "values": {
+                    "level": "standard"
+                  }
+                },
+                "target": {
+                  "label": {
+                    "code": "shell_command",
+                    "module": "cingulate"
+                  }
+                },
+                "title": {
+                  "code": "run_one_command_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
             },
             "ok": true
           }
@@ -827,7 +971,40 @@
                 "label": "Shell command"
               },
               "title": "Run one command outside the sandbox?",
-              "urgency": "normal"
+              "urgency": "normal",
+              "words": {
+                "options": {
+                  "decline": {
+                    "label": {
+                      "code": "do_not_run",
+                      "module": "cingulate"
+                    }
+                  },
+                  "run_once": {
+                    "label": {
+                      "code": "run_once",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "runs_outside_sandbox",
+                  "module": "cingulate",
+                  "values": {
+                    "level": "standard"
+                  }
+                },
+                "target": {
+                  "label": {
+                    "code": "shell_command",
+                    "module": "cingulate"
+                  }
+                },
+                "title": {
+                  "code": "run_one_command_outside_sandbox",
+                  "module": "cingulate"
+                }
+              }
             },
             "ok": true
           }

@@ -474,6 +474,7 @@ When Approvals advertises `card-words/v1` in `capabilities.provides`, a `consent
 `flow_install`, `flow_decision` or `package` filing can include `words`. Keep the
 English text. Write both from the same data. What a yes allows, such as a recipient,
 amount or time limit, stands in the values, not in the choice of phrase.
+Permission asks cover only their own filed texts; see [Request bodies](#request-bodies).
 
 A text in `words` can be:
 
@@ -1348,7 +1349,7 @@ reply deadline. No answer leg expires.
 ## Request bodies
 
 For permission asks, `params` is a closed object with `kind`, optional
-`require_presence`, `no_answer` and `applies_to`, and the following fields,
+`require_presence`, `no_answer`, `applies_to` and `words`, and the following fields,
 not a nested body. Unknown keys (including `parent`, `scope`, requester identity and expiry)
 refuse `elicitation_invalid_request`. The entire framed request retains v1's
 1,310,720-byte limit; no field is truncated. A session with 500 open permission
@@ -1381,10 +1382,19 @@ card stays when an earlier session ends, even if its liveness check is still in 
 AFT withdraws it when the folder becomes readable. After withdrawal a
 new request can create a new card.
 
+With `card-words/v1`, a permission filing's optional `words` describes its own
+nonempty `reason` (tool permission) or `steps` (macOS permission), and `no_answer`
+when present. Include exactly those entries, in the [usual text forms](#the-facts-of-a-cards-texts-0890).
+For example, `"words": {"reason": {"code": "read_inventory"}}` describes a tool
+permission's reason with a phrase from the filing module. Missing or extra
+entries are refused with `elicitation_invalid_request` (`words_incomplete`).
+Words don't change which card a replay finds. A replay can supply missing words
+only if their English still matches; it never replaces words already saved.
+
 Success remains exactly `{elicitation_id: string}`, with an `acc_` id. For tool
 asks, `(raising principal, call_key)` returns the original ask, even if settled
 or request content changed, across AFT and Cingulate restarts. The original
-fields and identity never change. From 0.70.0, Approvals replaces hidden
+fields and identity never change, apart from filling in missing `words`. From 0.70.0, Approvals replaces hidden
 characters in the `prompt` and `facts` it composes for operator and phone
 cards with U+FFFD (see [Hidden characters in card text](#hidden-characters-in-card-text-0700)),
 while stored request fields such as `command`, `paths` and `reason` stay as filed.

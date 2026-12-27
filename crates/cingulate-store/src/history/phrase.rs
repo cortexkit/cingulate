@@ -4,7 +4,8 @@
 //!
 //! Every text that Approvals composes has a phrase: a code and its values. The codes
 //! are stored, so a code never changes its meaning; another sentence gets another code.
-use serde::Serialize;
+use cingulate_decode::words::{card_phrase, Text};
+use serde::{Serialize, Serializer};
 use serde_json::{json, Value};
 
 use super::{line, Entry, Pair};
@@ -14,7 +15,10 @@ use super::{line, Entry, Pair};
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Phrase {
     c: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "history_values"
+    )]
     v: Option<Value>,
 }
 
@@ -26,9 +30,17 @@ impl Phrase {
     pub(crate) fn with(code: &'static str, values: Value) -> Self {
         Self {
             c: code,
-            v: Some(clean(values)),
+            v: Some(values),
         }
     }
+
+    pub(crate) fn for_card(&self) -> Option<Value> {
+        card_phrase(self.c, self.v.clone())
+    }
+}
+
+fn history_values<S: Serializer>(values: &Option<Value>, serializer: S) -> Result<S::Ok, S::Error> {
+    values.clone().map(clean).serialize(serializer)
 }
 
 // The values are names and other single-line fields, not display sentences.
@@ -71,22 +83,7 @@ impl Line {
 }
 
 /// The one line for a list. It has no phrase where it's the card's own title.
-#[derive(Debug, Clone, Default, Serialize)]
-#[serde(transparent)]
-pub(super) struct Summary {
-    pub(super) text: String,
-    #[serde(skip)]
-    pub(super) phrase: Option<Phrase>,
-}
-
-impl Summary {
-    pub(super) fn new(text: impl Into<String>, phrase: impl Into<Option<Phrase>>) -> Self {
-        Self {
-            text: text.into(),
-            phrase: phrase.into(),
-        }
-    }
-}
+pub(super) type Summary = Text<Phrase>;
 
 /// The member `said`. Each list has one item for each line of the entry's list with
 /// the same name, or is left out if none of them has a phrase.

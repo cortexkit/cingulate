@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{paths, Refusal};
+use crate::{paths, words, Refusal};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -30,6 +30,8 @@ pub enum AccessRequest {
         no_answer: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         applies_to: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        words: Option<Value>,
     },
     MacosPermission {
         folder: String,
@@ -43,18 +45,62 @@ pub enum AccessRequest {
         no_answer: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         applies_to: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        words: Option<Value>,
     },
 }
 
 impl AccessRequest {
-    pub fn decode(value: Value) -> Result<Self, Refusal> {
+    pub fn decode(mut value: Value) -> Result<Self, Refusal> {
         crate::card_picks::validate_fields(&value)?;
         crate::validate_no_answer(value.get("no_answer"))?;
         crate::validate_applies_to(value.get("applies_to"))?;
-        let request: Self = serde_json::from_value(value)
+        let filed_words = words::take_permission(&mut value)?;
+        let mut request: Self = serde_json::from_value(value)
             .map_err(|_| Refusal::invalid("permission request fields are invalid"))?;
         request.validate()?;
+        if let Some(words) = filed_words {
+            let (detail, no_answer) = request.filed_texts();
+            *request.words_mut() = Some(words::decode_permission(detail, no_answer, words)?);
+        }
         Ok(request)
+    }
+
+    pub fn filed_texts(&self) -> ((&'static str, &str), Option<&str>) {
+        match self {
+            Self::ToolPermission {
+                reason, no_answer, ..
+            } => (("reason", reason), no_answer.as_deref()),
+            Self::MacosPermission {
+                steps, no_answer, ..
+            } => (("steps", steps), no_answer.as_deref()),
+        }
+    }
+
+    pub fn words(&self) -> Option<&Value> {
+        match self {
+            Self::ToolPermission { words, .. } | Self::MacosPermission { words, .. } => {
+                words.as_ref()
+            }
+        }
+    }
+
+    fn words_mut(&mut self) -> &mut Option<Value> {
+        match self {
+            Self::ToolPermission { words, .. } | Self::MacosPermission { words, .. } => words,
+        }
+    }
+
+    /// Keep the first words for the saved text, even when a replay files others.
+    pub fn backfill_words(&mut self, filing: &Self) -> bool {
+        if self.words().is_some() || self.filed_texts() != filing.filed_texts() {
+            return false;
+        }
+        let Some(words) = filing.words() else {
+            return false;
+        };
+        *self.words_mut() = Some(words.clone());
+        true
     }
 
     pub fn validate(&self) -> Result<(), Refusal> {

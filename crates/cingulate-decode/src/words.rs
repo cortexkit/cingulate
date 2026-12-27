@@ -8,16 +8,30 @@ use crate::{ConsentRequest, Refusal, TransientPreview};
 mod text;
 use text::{phrase, text};
 
+mod paired;
+pub use paired::{card_phrase, CardText, Text};
+
 const MAX_BYTES: usize = 262_144;
 
 pub(crate) fn take(body: &mut Value) -> Result<Option<Value>, Refusal> {
+    take_for(
+        body,
+        &["consent", "flow_install", "flow_decision", "package"],
+    )
+}
+
+pub(crate) fn take_permission(body: &mut Value) -> Result<Option<Value>, Refusal> {
+    take_for(body, &["tool_permission", "macos_permission"])
+}
+
+fn take_for(body: &mut Value, kinds: &[&str]) -> Result<Option<Value>, Refusal> {
     let Some(words) = body.as_object_mut().and_then(|body| body.remove("words")) else {
         return Ok(None);
     };
-    if !matches!(
-        body["kind"].as_str(),
-        Some("consent" | "flow_install" | "flow_decision" | "package")
-    ) {
+    if !body["kind"]
+        .as_str()
+        .is_some_and(|kind| kinds.contains(&kind))
+    {
         return Err(Refusal::invalid(
             "words is not allowed on this kind of card",
         ));
@@ -40,8 +54,25 @@ pub(crate) fn decode(
     if let Some(preview) = transient {
         card["transient_preview"] = json!({"label": preview.label});
     }
-    let mut words = words;
-    check_coverage(&text_shape(&card), Some(&mut words), "words")?;
+    checked(&text_shape(&card), words)
+}
+
+pub(crate) fn decode_permission(
+    detail: (&str, &str),
+    no_answer: Option<&str>,
+    words: Value,
+) -> Result<Value, Refusal> {
+    let shape: Map<_, _> = [Some(detail), no_answer.map(|text| ("no_answer", text))]
+        .into_iter()
+        .flatten()
+        .filter(|(_, text)| !text.is_empty())
+        .map(|(key, _)| (key.to_owned(), Value::Bool(true)))
+        .collect();
+    checked(&Value::Object(shape), words)
+}
+
+fn checked(shape: &Value, mut words: Value) -> Result<Value, Refusal> {
+    check_coverage(shape, Some(&mut words), "words")?;
     Ok(words)
 }
 
@@ -50,6 +81,9 @@ pub(crate) fn decode(
 /// optional preview notes. Array boundaries also matter, especially for facts.
 fn text_shape(card: &Value) -> Value {
     let mut texts = members(card, &["title", "prompt", "no_answer"]);
+    if let Some(note) = card.get("commandNote").and_then(Value::as_str) {
+        texts.insert("command_note".into(), (!note.is_empty()).into());
+    }
     if let Some(text) = card.get("noAnswer").and_then(Value::as_str) {
         texts.insert("no_answer".into(), (!text.is_empty()).into());
     }
@@ -261,6 +295,20 @@ pub fn project(card: &mut Value, words: &Value, use_local_label: impl Fn(&str) -
     }
     keep_visible(&shape, &mut words);
     if covers(&shape, Some(&words)) {
+        card["words"] = words;
+    } else if let Some(card) = card.as_object_mut() {
+        card.remove("words");
+    }
+}
+
+/// Attach our own phrases only when all visible texts have valid words. Like
+/// filed words, they cannot include a choice that this app wasn't offered.
+pub fn project_generated(card: &mut Value, mut words: Value) {
+    let shape = text_shape(card);
+    keep_visible(&shape, &mut words);
+    if words.to_string().len() <= MAX_BYTES
+        && check_coverage(&shape, Some(&mut words), "words").is_ok()
+    {
         card["words"] = words;
     } else if let Some(card) = card.as_object_mut() {
         card.remove("words");

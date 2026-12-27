@@ -89,9 +89,13 @@ fn assert_session_card(card: &Value, kind: &str) {
         assert_eq!(card["default"], "decline");
         assert!(card["sandboxEscape"].get("always_programs").is_none());
         assert!(card.get("includeWorktrees").is_none());
+        let words = card["words"]["options"].as_object().unwrap();
+        assert_eq!(words.len(), 2);
+        assert!(!words.contains_key("always_programs"));
     } else {
         assert_eq!(options(card), ["allow_once", "deny"]);
         assert_eq!(card["default"], "deny");
+        assert!(card.get("words").is_none());
     }
 }
 
@@ -240,6 +244,7 @@ async fn quick_session_cards_offer_only_one_time_choices() {
         assert_eq!(settled["state"], "answered");
         assert_eq!(settled["answeredChoiceId"], once);
         assert_session_card(settled, &kind);
+        assert_eq!(settled["words"], on_phone["words"]);
     }
 
     verify_vectors(files);

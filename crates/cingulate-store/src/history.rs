@@ -134,6 +134,16 @@ impl Pair {
         self.phrases.p.push(phrase);
         self
     }
+
+    /// A card fact is either one phrase or a value shown as it was written.
+    pub(crate) fn card_words(&self) -> Value {
+        let value = match self.phrases.p.as_slice() {
+            [] => Some(json!("as_written")),
+            [phrase] => phrase.for_card(),
+            _ => None,
+        };
+        json!({"label": self.phrases.l.as_ref().and_then(phrase::Phrase::for_card), "value": value})
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -424,7 +434,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
         .into(),
         choice: Choice {
             id: line(id),
-            label: Some(label),
+            label: Some(label.text),
             effect: Some(effect.into()),
             ..Choice::default()
         },
@@ -449,8 +459,8 @@ fn request(record: &AccessRecord) -> Option<Row> {
             quick_session: record.quick_session(),
             project: record.identity.project.as_deref().map(sentence),
         }),
-        title: Some(sentence(title)),
-        prompt: Some(sentence(&prompt)),
+        title: Some(sentence(&title.text)),
+        prompt: Some(sentence(&prompt.text)),
         facts: facts
             .into_iter()
             .map(|mut fact| {

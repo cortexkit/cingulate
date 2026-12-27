@@ -6,6 +6,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - Approval cards can carry the facts behind their English texts, so that an app can show the whole card in the person's
   language. New optional member `words` of `consent.request` and of the served card, new capability `card-words/v1`.
+  Approvals also supplies these facts to apps for file, folder, command and macOS permission cards.
 - A settings card can say who was involved in a change and what each answer does.
 - Approvals keeps the facts behind new history entries so they can be translated later.
 - When something fails, Approvals also says why as a code from a published list (`causes-cingulate.json`), so that an app

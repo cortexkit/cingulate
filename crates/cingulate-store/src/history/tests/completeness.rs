@@ -3,6 +3,9 @@
 //! language. So a wrong code, a missing value or an order that is off gives another text.
 use serde_json::Value;
 
+#[path = "../../../tests/support/permission_english.rs"]
+pub(crate) mod permission_english;
+
 fn text<'a>(values: &'a Value, member: &str) -> &'a str {
     values[member]
         .as_str()
@@ -34,9 +37,11 @@ fn plain(value: &Value) -> String {
 
 fn label(phrase: &Value) -> String {
     let values = &phrase["v"];
-    match text(phrase, "c") {
-        "command" => "Command",
-        "folder" => "Folder",
+    let code = text(phrase, "c");
+    if let Some(label) = permission_english::label(code) {
+        return label.into();
+    }
+    match code {
         "folders" => "Folders",
         "what_for" => "What for",
         "always_programs" => "Always allowed programs",
@@ -53,10 +58,6 @@ fn label(phrase: &Value) -> String {
         "permission" => "Permission",
         "kept_by" => "Kept by",
         "removed_on" => "Removed on",
-        "action" => "Action",
-        "paths" => "Paths",
-        "reason" => "Reason",
-        "covers" => "Covers",
         "holder_computer" => "This computer",
         "holder_project" => text(values, "project"),
         "holder_package" => text(values, "package"),
@@ -70,13 +71,17 @@ fn label(phrase: &Value) -> String {
 /// `None` for a denial, whose sentence the shared library writes.
 fn value(phrase: &Value) -> Option<String> {
     let v = &phrase["v"];
+    let code = text(phrase, "c");
+    if let Some(value) = permission_english::value(code, v) {
+        return Some(value);
+    }
     let named = |member: &str| thing(&v[member]).to_owned();
     let of_module = |what: &str| match v.get("module") {
         Some(module) => format!("{}: {what}", thing(module)),
         None => what.to_owned(),
     };
     let file = || (text(v, "file"), text(v, "folder"));
-    Some(match text(phrase, "c") {
+    Some(match code {
         "safety_level" => "Safety level".into(),
         "all_settings" => of_module("all settings"),
         "setting" => {
@@ -138,10 +143,6 @@ fn value(phrase: &Value) -> Option<String> {
         "this_computer" => "This computer".into(),
         "all_computers" => "All computers".into(),
         "computer" => computer(&v["computer"]),
-        "reads_files" => "Reads files".into(),
-        "changes_files" => "Changes files".into(),
-        "runs_command" => "Runs a command".into(),
-        "folder_and_everything" => format!("{} and everything in it", text(v, "folder")),
         "denial" => return None,
         code => panic!("no value for {code}"),
     })

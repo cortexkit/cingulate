@@ -56,7 +56,44 @@
           "label": "Shell command"
         },
         "title": "Run one command outside the sandbox?",
-        "urgency": "normal"
+        "urgency": "normal",
+        "words": {
+          "command_note": {
+            "code": "command_not_read_in_full",
+            "module": "cingulate"
+          },
+          "options": {
+            "decline": {
+              "label": {
+                "code": "do_not_run",
+                "module": "cingulate"
+              }
+            },
+            "run_once": {
+              "label": {
+                "code": "run_once",
+                "module": "cingulate"
+              }
+            }
+          },
+          "prompt": {
+            "code": "runs_outside_sandbox",
+            "module": "cingulate",
+            "values": {
+              "level": "standard"
+            }
+          },
+          "target": {
+            "label": {
+              "code": "shell_command",
+              "module": "cingulate"
+            }
+          },
+          "title": {
+            "code": "run_one_command_outside_sandbox",
+            "module": "cingulate"
+          }
+        }
       }
     }
   },
@@ -140,7 +177,44 @@
           "label": "Shell command"
         },
         "title": "Run one command outside the sandbox?",
-        "urgency": "normal"
+        "urgency": "normal",
+        "words": {
+          "command_note": {
+            "code": "command_not_read_in_full",
+            "module": "cingulate"
+          },
+          "options": {
+            "decline": {
+              "label": {
+                "code": "do_not_run",
+                "module": "cingulate"
+              }
+            },
+            "run_once": {
+              "label": {
+                "code": "run_once",
+                "module": "cingulate"
+              }
+            }
+          },
+          "prompt": {
+            "code": "runs_outside_sandbox",
+            "module": "cingulate",
+            "values": {
+              "level": "standard"
+            }
+          },
+          "target": {
+            "label": {
+              "code": "shell_command",
+              "module": "cingulate"
+            }
+          },
+          "title": {
+            "code": "run_one_command_outside_sandbox",
+            "module": "cingulate"
+          }
+        }
       }
     }
   },

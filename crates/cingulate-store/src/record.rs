@@ -361,7 +361,7 @@ impl ElicitationRecord {
                     .and_then(|body| body.remove("partly_read"))
                     .is_some_and(|value| value == true);
                 if partly_read {
-                    object.insert("commandNote".into(), json!(PARTLY_READ_NOTE));
+                    object.insert("commandNote".into(), json!(partly_read_note().text));
                 }
             }
         }
@@ -395,6 +395,17 @@ impl ElicitationRecord {
     /// Call after the app's options and temporary preview marker have been set.
     /// Options that weren't offered must not leave their words on the card.
     pub fn project_phone_words(&self, card: &mut Value, can_sign: bool) {
+        if let Some(body) = &self.request.sandbox_escape {
+            let Some(mut words) = body.card_words(&self.request) else {
+                card.as_object_mut().expect("card object").remove("words");
+                return;
+            };
+            if card.get("commandNote").is_some() {
+                words["command_note"] = json!(partly_read_note().phrase);
+            }
+            crate::card_size::project_own_words(card, words);
+            return;
+        }
         if let Some(words) = &self.request.words {
             cingulate_decode::words::project(card, words, |id| {
                 self.request
@@ -627,6 +638,10 @@ impl ElicitationRecord {
 /// Shown under a command that its filer couldn't read in full.
 const PARTLY_READ_NOTE: &str = "AFT couldn't read every part of this command, so it may use files \
                                 that aren't shown here.";
+
+fn partly_read_note() -> cingulate_decode::words::CardText {
+    cingulate_decode::words::CardText::fixed(PARTLY_READ_NOTE, "command_not_read_in_full")
+}
 
 /// A folder can have a name that draws as another one, or on two lines. The
 /// person has to see that something is odd before allowing its programs. The
