@@ -438,6 +438,7 @@ async fn the_running_program_says_what_a_restore_would_find() {
         let HandlerOutcome::Response(reply) = ask(Principal::Direct)(&handler).await else {
             panic!("{what}: no reply");
         };
+        cortexkit_restore::run::HereReply::read(&reply).unwrap();
         let reply: Value = serde_json::from_slice(&reply).unwrap();
         assert_eq!(reply["result"], json!({"here_now":[what]}));
 

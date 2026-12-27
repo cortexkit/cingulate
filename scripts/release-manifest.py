@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build `release-manifest.json`: the minimum subc-core and the store format.
+"""Build `release-manifest.json`: the minimum subc-core, store format and restore method.
 
 `ck upgrade` copies a store before it starts a release that names a different
 format for it, so that `ck upgrade --undo` can put the old one back. Without the
@@ -85,6 +85,7 @@ def manifest(root: Path) -> str:
     return json.dumps({
         "requires_core": read_required_core(root / "Cargo.toml"),
         "stores": {"store.db": read_store_format(root / MIGRATIONS)},
+        "restore": {"how": "command"},
     })
 
 

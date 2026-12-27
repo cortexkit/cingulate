@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeSet,
     ffi::OsString,
     fs, io,
     path::{Path, PathBuf},
@@ -7,81 +8,210 @@ use std::{
 
 use cingulate_store::{
     restore::{answers, whole, Backup, Counts, Origin},
-    ConsentStore, Isolation, StorageBackend, StorageDescriptor, StoreTrouble,
+    storage_descriptor, ConsentStore, Isolation, StorageBackend, StorageDescriptor, StoreTrouble,
 };
 use ck_cingulate::{computer_name, Clock, SystemClock, MODULE_ID};
 use cortexkit_doctor::store::{NotRead, Store, READ_PRAGMAS};
 use cortexkit_lease::{create_private_dir, FileLeaseStore};
+use cortexkit_restore::{
+    answer::{Answer, AnswerResult, CountRow, HereNow, Progress, MAX_LINE_BYTES},
+    call::{Call, CallKind},
+    folder::Handoff,
+    plan::Plan,
+    run::{Phase, RestoreRunReply, Step},
+};
 use cortexkit_store::{acquire_store_lease, StoreLease};
 use rusqlite::{config::DbConfig, Connection, OpenFlags};
 
 use crate::doctor::{has_sqlite_header, is_link, module_store_path};
 
-mod handoff;
+mod refusal;
 mod undo;
 
-use handoff::{Answer, Call, Count, Refusal};
+use refusal::Refusal;
+
+const STORE_ENTRY: &str = "cingulate/store";
 
 pub(super) fn run(args: &[OsString]) -> ExitCode {
-    let Some((call, run)) = handoff::parse(args) else {
-        return handoff::wrong_call();
-    };
-    if let Some(run) = run {
-        return handoff::answer(service_run(run));
-    }
+    let call = Call::parse_or_exit(args.iter().cloned());
     let home = std::env::var_os("XDG_DATA_HOME");
-    handoff::answer(
-        execute(call, home.as_deref().map(Path::new), |bytes| {
-            handoff::write_line(&handoff::Progress {
-                progress: handoff::Work {
-                    done: bytes,
-                    total: bytes,
-                    what: "undo",
-                },
-            })
-        })
-        .as_ref()
-        .map(Outcome::answer)
-        .map_err(|code| *code),
-    )
+    let mut progress = Progress::new(io::stdout().lock(), "undo");
+    let answer = execute(&call, home.as_deref().map(Path::new), ask_run, |bytes| {
+        progress
+            .worked(bytes, Some(bytes))
+            .map(|_| ())
+            .map_err(io::Error::other)
+    })
+    .unwrap_or_else(Refusal::answer);
+    match progress.write_answer(&answer) {
+        Ok(code) => ExitCode::from(u8::try_from(code).expect("restore exit code")),
+        Err(_) => ExitCode::FAILURE,
+    }
 }
 
-fn service_run(_id: &std::ffi::OsStr) -> Result<Answer<'static>, Refusal> {
-    // A restore from the service must not fall back to a restore by hand.
-    Err(Refusal::RunUnknown)
+fn ask_run(_id: &str) -> Result<Vec<u8>, ()> {
+    // The client has no restore.run operation yet. Do not fall back to a restore by hand.
+    Err(())
 }
 
 fn execute(
-    call: Call,
+    call: &Call,
     home: Option<&Path>,
+    ask: impl FnOnce(&str) -> Result<Vec<u8>, ()>,
     copied: impl FnOnce(u64) -> io::Result<()>,
-) -> Result<Outcome, Refusal> {
-    let (folder, check, replace) = match call {
-        Call::Here => return here(&Live::at(home)?),
-        Call::Undo(folder) => return put_back(&folder, &Live::at(home)?),
-        Call::Check(folder) => (folder, true, false),
-        Call::Place { folder, replace } => (folder, false, replace),
+) -> Result<Answer, Refusal> {
+    let reply;
+    let run = if let Some(id) = &call.run {
+        let bytes = ask(id).map_err(|()| Refusal::RunUnknown)?;
+        reply = RestoreRunReply::decode(&bytes).map_err(|_| Refusal::RunUnknown)?;
+        Some(
+            reply
+                .verify_step_for(id, MODULE_ID)
+                .map_err(|_| Refusal::RunUnknown)?,
+        )
+    } else {
+        None
     };
-    let folder = folder
+    let phase = match call.kind {
+        CallKind::Here => Phase::Here,
+        CallKind::Undo { .. } => Phase::Undo,
+        CallKind::Check { .. } => Phase::Check,
+        CallKind::TakeOver { .. } => Phase::Place,
+    };
+    let step = run.map(|(_, step)| step);
+    if step.is_some_and(|step| step.phase != phase) {
+        return Err(Refusal::RunUnknown);
+    }
+    let destination = || Live::for_step(home, step);
+    if call.is_here() {
+        return here(&destination()?);
+    }
+    if let Some(folder) = call.undo_folder() {
+        if let Some(step) = step {
+            same_path(folder, step.undo.as_deref().ok_or(Refusal::RunUnknown)?)?;
+        }
+        return put_back(folder, &destination()?);
+    }
+
+    let folder = call
+        .folder()
+        .expect("check and placement have a handoff folder");
+    let step_undo = step
+        .map(|step| {
+            same_path(folder, step.folder.as_deref().ok_or(Refusal::RunUnknown)?)?;
+            step.undo.as_deref().ok_or(Refusal::RunUnknown)
+        })
+        .transpose()?;
+    let handoff = Handoff::open(folder, MODULE_ID).map_err(Refusal::folder)?;
+    if let Some(expected) = step.and_then(|step| step.document_sha256.as_deref()) {
+        if handoff.document_sha256().map_err(Refusal::folder)? != expected {
+            return Err(Refusal::RunUnknown);
+        }
+    }
+    let document_undo = handoff
+        .undo
+        .as_deref()
+        .map(|path| undo::from_document(handoff.root(), path))
+        .transpose()?;
+    if let (Some(step_undo), Some(document_undo)) = (step_undo, &document_undo) {
+        same_path(step_undo, document_undo)?;
+    }
+    take_over(
+        call,
+        handoff,
+        step_undo.or(document_undo.as_deref()),
+        destination,
+        run.map(|(plan, _)| plan),
+        copied,
+    )
+}
+
+fn same_path(left: &Path, right: &Path) -> Result<(), Refusal> {
+    let resolve = |path| -> io::Result<_> { undo::resolve(&std::path::absolute(path)?) };
+    if resolve(left).map_err(|_| Refusal::RunUnknown)?
+        != resolve(right).map_err(|_| Refusal::RunUnknown)?
+    {
+        return Err(Refusal::RunUnknown);
+    }
+    Ok(())
+}
+
+fn take_over(
+    call: &Call,
+    handoff: Handoff,
+    requested_undo: Option<&Path>,
+    live: impl FnOnce() -> Result<Live, Refusal>,
+    plan: Option<&Plan>,
+    copied: impl FnOnce(u64) -> io::Result<()>,
+) -> Result<Answer, Refusal> {
+    handoff.verify().map_err(Refusal::folder)?;
+    let invalid = Refusal::FolderUnreadable;
+    if handoff.run.is_none()
+        || handoff
+            .made_at_ms
+            .and_then(|ms| i64::try_from(ms).ok())
+            .is_none()
+    {
+        return Err(invalid);
+    }
+    // Some handoffs can be read before their entry folders exist. A restore needs the files now.
+    let mut paths = BTreeSet::new();
+    for entry in &handoff.entries {
+        let path = handoff.root().join(&entry.path);
+        if !path.is_dir()
+            || entry
+                .read_at_ms
+                .and_then(|ms| i64::try_from(ms).ok())
+                .is_none()
+        {
+            return Err(invalid);
+        }
+        // A filesystem can alias paths beyond the portable spelling rules of the handoff.
+        if !paths.insert(path.canonicalize().map_err(|_| invalid)?) {
+            return Err(invalid);
+        }
+    }
+    if paths.iter().any(|path| {
+        path.ancestors()
+            .skip(1)
+            .any(|parent| paths.contains(parent))
+    }) {
+        return Err(invalid);
+    }
+    let source = handoff
+        .entry(STORE_ENTRY)
+        .map_err(Refusal::folder)?
         .canonicalize()
-        .map_err(|_| Refusal::FolderUnreadable)?;
-    let handoff = handoff::read(&folder, MODULE_ID, "cingulate/store")?;
-    let source = handoff.entry.join("store.db");
+        .map_err(|_| invalid)?
+        .join("store.db");
+    let entry = handoff
+        .entries
+        .iter()
+        .find(|entry| entry.id == STORE_ENTRY)
+        .ok_or(invalid)?;
+    let read_at_ms = entry
+        .read_at_ms
+        .and_then(|ms| i64::try_from(ms).ok())
+        .ok_or(invalid)?;
+    let computer = handoff.computer.as_ref().ok_or(invalid)?;
+    let machine_id = computer
+        .machine_id
+        .as_deref()
+        .filter(|id| !id.is_empty())
+        .ok_or(invalid)?;
     let conn = backup_connection(&source)?;
     let backup = Backup::read(&conn).map_err(|error| match error {
         cingulate_store::Error::Newer { .. } => Refusal::UpdateRequired,
         _ => Refusal::FolderUnreadable,
     })?;
-    let name = handoff.computer.name.as_deref().and_then(computer_name);
+    let name = computer.name.as_deref().and_then(computer_name);
     let origin = if handoff.this_computer {
-        Origin::Here {
-            read_at_ms: handoff.read_at_ms,
-        }
+        Origin::Here { read_at_ms }
     } else {
         Origin::Elsewhere {
-            machine_id: &handoff.computer.machine_id,
+            machine_id,
             name: name.as_deref().unwrap_or("an earlier computer"),
-            read_at_ms: handoff.read_at_ms,
+            read_at_ms,
         }
     };
     // Validate the backup tables too. A successful quick_check alone does not
@@ -89,15 +219,26 @@ fn execute(
     let incoming = backup
         .count(None, &origin)
         .map_err(|_| Refusal::FolderUnreadable)?;
-    let live = Live::at(home)?;
-    let fallback = folder.join("undo-cingulate");
-    let undo_folder = undo::folder(
-        handoff.undo.as_deref().unwrap_or(&fallback),
-        &live.path,
-        Some(&source),
-        handoff.undo.is_none(),
-    )?;
-    let undo_text = handoff::undo_text(&undo_folder)?;
+    let live = live()?;
+    let fallback;
+    let path = if let Some(path) = requested_undo {
+        path
+    } else {
+        fallback = undo::fallback(handoff.root())?;
+        &fallback
+    };
+    let undo_folder = undo::folder(path, &live.path, Some(&source), requested_undo.is_none())?;
+    if plan.is_none()
+        && requested_undo.is_some()
+        && undo::taken_back_exists(&undo_folder).map_err(|_| invalid)?
+    {
+        return Err(invalid);
+    }
+    let undo_text = undo_folder.to_str().ok_or(invalid)?;
+    // Leave room for the rest of the answer even if the path needs JSON escapes.
+    if serde_json::to_vec(undo_text).map_or(true, |encoded| encoded.len() > MAX_LINE_BYTES - 1024) {
+        return Err(invalid);
+    }
     if source.starts_with(live.dir()) {
         return Err(Refusal::FolderUnreadable);
     }
@@ -108,16 +249,30 @@ fn execute(
         Here::Read(counts) => (counts, false),
         Here::Damaged => (incoming, true),
     };
+    if let Some(plan) = plan.filter(|_| damaged) {
+        if let Err(denial) = plan.may_delete(MODULE_ID, &[HereNow::unreadable_store()]) {
+            return Ok(denial.answer(
+                "The data on this computer can't be read. The backup would take its place.",
+            ));
+        }
+    }
+    let check = call.is_check();
     if check || !counts.changes {
         let needs_bytes = if check && counts.changes && undo::read(&undo_folder)?.is_none() {
             undo::bytes(live.dir()).map_err(Refusal::io)?
         } else {
             0
         };
-        let outcome = Outcome::merge(counts, &origin, check, needs_bytes, None);
-        return Ok(outcome.with_unreadable(damaged));
+        return Ok(merge_answer(
+            counts,
+            &origin,
+            check,
+            needs_bytes,
+            None,
+            damaged,
+        ));
     }
-    if damaged && !replace {
+    if damaged && plan.is_none() && !call.replace() {
         return Err(Refusal::WouldDelete);
     }
     let lease = live.lock()?;
@@ -131,14 +286,18 @@ fn execute(
     let counts = store
         .restore_backup(&backup, &origin, SystemClock.now_ms())
         .map_err(live_error)?;
-    Ok(
-        Outcome::merge(counts, &origin, false, 0, Some(undo_text.to_owned()))
-            .with_unreadable(damaged),
-    )
+    Ok(merge_answer(
+        counts,
+        &origin,
+        false,
+        0,
+        Some(undo_folder),
+        damaged,
+    ))
 }
 
 /// What a restore finds here. It also has to answer while the module runs.
-fn here(live: &Live) -> Result<Outcome, Refusal> {
+fn here(live: &Live) -> Result<Answer, Refusal> {
     let answers = match live.read(answers) {
         Err(Refusal::InUse) => {
             let conn = readonly(&uri(&live.path, "mode=ro")?);
@@ -147,26 +306,42 @@ fn here(live: &Live) -> Result<Outcome, Refusal> {
         read => read?,
     };
     let sentence = "A restore deletes no answers here.";
-    let outcome = Outcome::plain("nothing", sentence);
-    Ok(match answers {
-        Here::Missing => outcome.with_answers(0),
-        Here::Read(count) => outcome.with_answers(count),
-        Here::Damaged => outcome.with_unreadable(true),
-    })
+    let mut answer = Answer::new(AnswerResult::Nothing, sentence);
+    answer.needs_bytes = Some(0);
+    answer.here_now.push(match answers {
+        Here::Missing => HereNow::counted("answers", 0),
+        Here::Read(count) => HereNow::counted("answers", count),
+        Here::Damaged => HereNow::unreadable_store(),
+    });
+    Ok(answer)
 }
 
-fn put_back(folder: &Path, live: &Live) -> Result<Outcome, Refusal> {
+fn put_back(folder: &Path, live: &Live) -> Result<Answer, Refusal> {
     let folder = std::path::absolute(folder).map_err(|_| Refusal::HereUnreadable)?;
     let folder = undo::folder(&folder, &live.path, None, false)?;
-    let Some(undo) = undo::read(&folder)? else {
-        return Ok(Outcome::plain("nothing", "There is nothing to undo."));
+    let undone = if undo::read(&folder)?.is_some() {
+        let _lease = live.lock()?;
+        // Check the marker again under the lease in case another undo just finished.
+        if let Some(undo) = undo::read(&folder)? {
+            undo::put_back(&undo, &folder, live.dir())?;
+            true
+        } else {
+            undo::finished(&folder)?
+        }
+    } else {
+        undo::finished(&folder)?
     };
-    let _lease = live.lock()?;
-    undo::put_back(&undo, &folder, live.dir()).map_err(Refusal::io)?;
-    Ok(Outcome::plain(
-        "undone",
-        "The store is back as it was before the restore.",
-    ))
+    let (result, sentence) = if undone {
+        (
+            AnswerResult::Undone,
+            "The store is back as it was before the restore.",
+        )
+    } else {
+        (AnswerResult::Nothing, "There is nothing to undo.")
+    };
+    let mut answer = Answer::new(result, sentence);
+    answer.needs_bytes = Some(0);
+    Ok(answer)
 }
 
 fn backup_connection(path: &Path) -> Result<Connection, Refusal> {
@@ -224,6 +399,7 @@ fn readonly(uri: &str) -> rusqlite::Result<Connection> {
 
 struct Live {
     path: PathBuf,
+    descriptor: StorageDescriptor,
 }
 
 /// What a read of the store that is here came to.
@@ -241,6 +417,34 @@ impl Live {
             .ok_or(Refusal::NoDestination)?;
         let home = undo::resolve(home).map_err(|_| Refusal::NoDestination)?;
         let path = module_store_path(&home).ok_or(Refusal::NoDestination)?;
+        let descriptor = StorageDescriptor {
+            module_id: MODULE_ID.into(),
+            storage_namespace: "main".into(),
+            isolation: Isolation::Module,
+            backend: StorageBackend::Sqlite {
+                path: path.to_str().ok_or(Refusal::NoDestination)?.into(),
+            },
+        };
+        Self::from_descriptor(descriptor)
+    }
+
+    fn for_step(home: Option<&Path>, step: Option<&Step>) -> Result<Self, Refusal> {
+        let Some(value) = step.and_then(|step| step.storage.as_ref()) else {
+            return Self::at(home);
+        };
+        let descriptor = serde_json::from_value::<StorageDescriptor>(value.clone())
+            .map_err(|_| Refusal::NoDestination)?;
+        Self::from_descriptor(storage_descriptor(Some(&descriptor), ""))
+    }
+
+    fn from_descriptor(descriptor: StorageDescriptor) -> Result<Self, Refusal> {
+        let StorageBackend::Sqlite { path } = &descriptor.backend else {
+            return Err(Refusal::NoDestination);
+        };
+        let path = PathBuf::from(path);
+        if !path.is_absolute() || path.file_name().is_none_or(|name| name != "store.db") {
+            return Err(Refusal::NoDestination);
+        }
         for dir in path.ancestors().skip(1).take(2) {
             match fs::symlink_metadata(dir) {
                 Ok(meta) if meta.is_dir() && !is_link(&meta) => {}
@@ -248,7 +452,12 @@ impl Live {
                 _ => return Err(Refusal::HereUnreadable),
             }
         }
-        Ok(Self { path })
+        let dir = undo::resolve(path.parent().expect("absolute path with a file name"))
+            .map_err(|_| Refusal::NoDestination)?;
+        let path = dir.join("store.db");
+        // Use the registration's exact path for the lease. Its key can depend on the path text.
+        // Compare and read via the resolved path so aliases don't hide overlaps with the backup.
+        Ok(Self { path, descriptor })
     }
 
     fn dir(&self) -> &Path {
@@ -257,14 +466,7 @@ impl Live {
 
     fn lock(&self) -> Result<StoreLease, Refusal> {
         create_private_dir(self.dir()).map_err(Refusal::io)?;
-        let path = self.path.to_str().ok_or(Refusal::NoDestination)?;
-        acquire_store_lease(&StorageDescriptor {
-            module_id: MODULE_ID.into(),
-            storage_namespace: "main".into(),
-            isolation: Isolation::Module,
-            backend: StorageBackend::Sqlite { path: path.into() },
-        })
-        .map_err(|error| live_error(error.into()))
+        acquire_store_lease(&self.descriptor).map_err(|error| live_error(error.into()))
     }
 
     /// Read the store without a lock and without a change to it, even with a WAL. This
@@ -313,90 +515,41 @@ fn live_error(error: cingulate_store::Error) -> Refusal {
     }
 }
 
-struct Outcome {
-    result: &'static str,
-    sentence: String,
-    comes_back: Vec<(&'static str, u64)>,
-    answers_here: Option<u64>,
-    unreadable: bool,
+fn merge_answer(
+    counts: Counts,
+    origin: &Origin<'_>,
+    check: bool,
     needs_bytes: u64,
-    undo: Option<String>,
-}
-
-impl Outcome {
-    fn plain(result: &'static str, sentence: &str) -> Self {
-        Self {
-            result,
-            sentence: sentence.into(),
-            comes_back: Vec::new(),
-            answers_here: None,
-            unreadable: false,
-            needs_bytes: 0,
-            undo: None,
-        }
+    undo: Option<PathBuf>,
+    damaged: bool,
+) -> Answer {
+    let result = match (counts.changes, check) {
+        (false, _) => AnswerResult::Nothing,
+        (true, true) => AnswerResult::WouldPlace,
+        (true, false) => AnswerResult::Placed,
+    };
+    let sentence = match counts.answers {
+        0 => "The backup has no answers that aren't here already.".into(),
+        1 => "One answer comes back into the history.".into(),
+        n => format!("{n} answers come back into the history."),
+    };
+    let mut answer = Answer::new(result, sentence);
+    answer
+        .comes_back
+        .push(CountRow::new("answers", counts.answers));
+    if matches!(origin, Origin::Here { .. }) {
+        answer
+            .comes_back
+            .push(CountRow::new("removals", counts.removals));
     }
-
-    fn merge(
-        counts: Counts,
-        origin: &Origin<'_>,
-        check: bool,
-        needs_bytes: u64,
-        undo: Option<String>,
-    ) -> Self {
-        let result = match (counts.changes, check) {
-            (false, _) => "nothing",
-            (true, true) => "would_place",
-            (true, false) => "placed",
-        };
-        let sentence = match counts.answers {
-            0 => "The backup has no answers that aren't here already.".into(),
-            1 => "One answer comes back into the history.".into(),
-            n => format!("{n} answers come back into the history."),
-        };
-        let mut comes_back = vec![("answers", counts.answers)];
-        if matches!(origin, Origin::Here { .. }) {
-            comes_back.push(("removals", counts.removals));
-        }
-        Self {
-            comes_back,
-            needs_bytes,
-            undo: undo.filter(|_| result == "placed"),
-            ..Self::plain(result, &sentence)
-        }
-        .with_answers(counts.answers_here)
-    }
-
-    fn with_answers(mut self, here: u64) -> Self {
-        self.answers_here = Some(here);
-        self
-    }
-
-    /// A store that can't be read has no number of answers.
-    fn with_unreadable(mut self, unreadable: bool) -> Self {
-        if unreadable {
-            self.unreadable = true;
-            self.answers_here = None;
-        }
-        self
-    }
-
-    fn answer(&self) -> Answer<'_> {
-        let comes_back = self.comes_back.iter();
-        let mut here_now = Vec::new();
-        here_now.extend(self.answers_here.map(|count| Count::new("answers", count)));
-        here_now.extend(self.unreadable.then(Count::unreadable));
-        Answer {
-            result: self.result,
-            code: self.result,
-            sentence: self.sentence.clone(),
-            comes_back: comes_back
-                .map(|(what, count)| Count::new(what, *count))
-                .collect(),
-            here_now,
-            needs_bytes: self.needs_bytes,
-            undo: self.undo.as_deref(),
-        }
-    }
+    answer.here_now.push(if damaged {
+        HereNow::unreadable_store()
+    } else {
+        HereNow::counted("answers", counts.answers_here)
+    });
+    answer.needs_bytes = Some(needs_bytes);
+    answer.undo = undo.filter(|_| result == AnswerResult::Placed);
+    answer
 }
 
 #[cfg(test)]

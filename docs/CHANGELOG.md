@@ -15,7 +15,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - Approvals can bring the history of answers back from a backup onto a new computer. An answer given on the old
   computer says so by its name. Cards and notices stay out, so nothing happens a second time because of an old yes.
   If Approvals' database on this computer is damaged, the backup can take its place, and the damaged one is kept. New
-  command `ck-cingulate restore`, new operation `restore.here`, see `docs/contracts/restore-command-v1.md`.
+  command `ck-cingulate restore` and query `restore.here`. An undo keeps what was here meanwhile.
+  See `docs/contracts/restore-command-v1.md`.
 - A card on which you pick from a list can have two layers, for example your mail accounts and the mailboxes in them.
   New optional members `name`, `detail`, `in`, `stays_out` and `more` of an option in `card_picks`, new capability
   `card-pick-layers/v1`.

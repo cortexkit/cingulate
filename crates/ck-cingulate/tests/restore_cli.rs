@@ -7,6 +7,7 @@ use std::{
 
 use cingulate_store::{ConsentStore, Isolation, StorageBackend, StorageDescriptor};
 use cortexkit_lease::create_private_dir;
+use cortexkit_restore::{answer::read_lines, call::Call};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 use tempfile::TempDir;
@@ -72,14 +73,21 @@ impl Setup {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
+        let args: Vec<_> = args
+            .into_iter()
+            .map(|arg| arg.as_ref().to_owned())
+            .collect();
+        let call = Call::parse(args.iter().cloned()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_ck-cingulate"))
             .env("XDG_DATA_HOME", &self.home)
             .arg("restore")
             .args(args)
             .output()
             .unwrap();
-        assert_eq!(run.status.code(), Some(status), "{run:?}");
+        let exit = run.status.code().expect("restore exit code");
+        assert_eq!(exit, status, "{run:?}");
         assert!(run.stderr.is_empty(), "{run:?}");
+        read_lines(run.stdout.as_slice(), &call, exit).expect("shared reader accepts the answer");
         let lines: Vec<Value> = String::from_utf8(run.stdout)
             .unwrap()
             .lines()
@@ -195,12 +203,14 @@ fn restore_cli_uses_fixture_members_and_another_users_folder() {
     assert!(!setup.undo.exists());
 
     let lines = setup.place(0);
-    assert_eq!(lines.len(), 2);
-    members(&lines[0], &example(1));
-    members(&lines[0]["progress"], &example(1)["progress"]);
-    members(&lines[1], &example(2));
-    assert_eq!(lines[1]["result"], "placed");
-    assert_eq!(lines[1]["comes_back"], check["comes_back"]);
+    assert_eq!(
+        lines.len(),
+        1,
+        "no bytes were copied, so no progress was made"
+    );
+    members(&lines[0], &example(2));
+    assert_eq!(lines[0]["result"], "placed");
+    assert_eq!(lines[0]["comes_back"], check["comes_back"]);
     assert_eq!(ids(&setup.live), ["saved-first", "saved-last"]);
     assert_eq!(fs::read(&setup.source).unwrap(), source_before);
     let undone = setup.undo(&setup.undo, 0);
@@ -233,6 +243,9 @@ fn restore_twice_keeps_the_first_undo_and_counts_only_new_answers() {
     assert_eq!(fs::read(&setup.live).unwrap(), baseline);
 
     let placed = setup.place(0);
+    assert_eq!(placed.len(), 2);
+    members(&placed[0], &example(1));
+    members(&placed[0]["progress"], &example(1)["progress"]);
     assert_eq!(
         placed.last().unwrap()["sentence"],
         "One answer comes back into the history."
@@ -250,6 +263,72 @@ fn restore_twice_keeps_the_first_undo_and_counts_only_new_answers() {
         assert_eq!(setup.undo(&setup.undo, 0)["result"], "undone");
         assert_eq!(fs::read(&setup.live).unwrap(), baseline);
     }
+}
+
+#[test]
+fn manual_undo_preserves_each_cycles_present_files_and_repeats_are_no_ops() {
+    let setup = Setup::new(false);
+    drop(open(&setup.live));
+    entry(&setup.live, "original", "{}");
+    entry_at(&setup.source);
+    let first = setup.undo.clone();
+    let second = setup.folder.join("undo-cingulate-2");
+    let mut previous = Vec::new();
+    for (undo, new_id) in [(&first, "first-cycle"), (&second, "second-cycle")] {
+        let old = fs::read(&setup.live).unwrap();
+        let answer = setup.place(0).pop().unwrap();
+        assert_eq!(answer["result"], "placed");
+        assert_eq!(
+            Path::new(answer["undo"].as_str().unwrap())
+                .canonicalize()
+                .unwrap(),
+            undo.canonicalize().unwrap()
+        );
+        entry(&setup.live, new_id, "{}");
+        let mut files = vec![("store.db", fs::read(&setup.live).unwrap())];
+        // Undo is a byte copy, so even sidecars that SQLite can't open must be kept.
+        for name in ["store.db-wal", "store.db-shm", "store.db-journal"] {
+            let bytes = format!("{new_id} {name}\0").into_bytes();
+            fs::write(setup.live.with_file_name(name), &bytes).unwrap();
+            files.push((name, bytes));
+        }
+        assert_eq!(setup.undo(undo, 0)["result"], "undone");
+        assert_eq!(fs::read(&setup.live).unwrap(), old);
+        for (name, _) in files.iter().skip(1) {
+            assert!(!setup.live.with_file_name(name).exists());
+        }
+        previous.push((undo, files));
+
+        entry(&setup.live, &format!("after-{new_id}"), "{}");
+        let new_writes = fs::read(&setup.live).unwrap();
+        assert_eq!(setup.undo(undo, 0)["result"], "undone");
+        assert_eq!(fs::read(&setup.live).unwrap(), new_writes);
+        for (folder, snapshot) in &previous {
+            for (name, bytes) in snapshot {
+                assert_eq!(
+                    &fs::read(folder.join("taken-back").join(name)).unwrap(),
+                    bytes
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn named_manual_undo_folder_cannot_be_reused_after_copying_back() {
+    let setup = Setup::new(false);
+    let mut description = setup.handoff.clone();
+    description["undo"] = json!(setup.undo);
+    create_private_dir(&setup.undo.join("taken-back")).unwrap();
+    setup.describe(&description);
+    entry_at(&setup.source);
+    assert_eq!(setup.check(1)["code"], "folder_unreadable");
+    assert_eq!(setup.place(1).pop().unwrap()["code"], "folder_unreadable");
+    assert!(!setup.home.exists());
+    assert!(fs::read_dir(setup.undo.join("taken-back"))
+        .unwrap()
+        .next()
+        .is_none());
 }
 
 #[test]
@@ -573,7 +652,7 @@ fn here_counts_the_answers_and_changes_nothing() {
     let running = open(&setup.live);
     entry(&setup.live, "one", "{}");
     let found = setup.here(0);
-    members(&found, &example(3));
+    assert!(found.get("comes_back").is_none());
     assert_eq!(found["result"], "nothing");
     assert_eq!(found["here_now"], json!([{"what":"answers","count":1}]));
     drop(running);

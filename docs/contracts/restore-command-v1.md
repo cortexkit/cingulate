@@ -14,26 +14,33 @@ page says when the backup read the store. On a new computer, the history comes b
 ```text
 ck-cingulate restore --here [--run <id>] --json
 ck-cingulate restore <folder> --check [--run <id>] --json
-ck-cingulate restore <folder> [--run <id>] [--replace] --json
+ck-cingulate restore <folder> [--run <id> | --replace] --json
 ck-cingulate restore --undo <undo folder> [--run <id>] --json
 ```
 
 The folder is a prepared `engram-restore/v1` handoff for `cingulate`. The `cingulate/store` entry names the
 folder containing the backup's `store.db`. The command does not change the backup. A check counts the answers
 without changing the history. This version refuses calls with `--run` until it can ask the CortexKit service
-to confirm the run.
+to confirm the run. The [shared restore contract](https://docs.rs/crate/cortexkit-restore/0.1.0/source/CONTRACT.md)
+defines the handoff, the call, the answers and what the service must confirm.
 
 `--here` says what a restore would find on this computer and changes nothing. While Approvals runs, a local
-program asks it the same with `restore.here {}` and gets `{"here_now": [...]}`. A restore deletes no answers, so
+program can ask the same with a direct `restore.here {}` query. A restore deletes no answers, so
 this is only their number. If SQLite can't read the store that is here or finds damage in it, the row is
 `{"what": "unreadable"}`. Then the backup takes its place: a restore with `--replace` puts the damaged files
 into the undo folder and starts a new store with what the backup has. Without `--replace` it changes nothing
 and refuses with `would_delete`. In all other cases `--replace` makes no difference.
 
-Before opening the store for a restore, the command copies its database files to the private undo folder named
-in the handoff, or to `undo-cingulate` in the handoff folder if none is named. Repeating the restore leaves the
-first complete copy there. Undo puts back that copy without opening the present database. If there was no
-store before the restore, undo removes the new one. An incomplete undo copy leaves the present store alone.
+Before opening the store for a restore, the command copies its database files to a private undo folder.
+If the handoff names an undo folder for a restore by hand, it must not contain `taken-back/`. If it names none,
+the command uses the first of `undo-cingulate`, `undo-cingulate-2`, and so on that has no `taken-back/`.
+Repeating a restore before undo keeps the first complete copy.
+
+Undo keeps everything that was here meanwhile. It copies the present database files to `taken-back/` in
+the undo folder and syncs them before putting back the old files. It does not open the database. If there
+was no store before the restore, there is none after undo, but the displaced files are still kept. An undo
+can be resumed if it was interrupted. After it finishes, repeating it leaves any new writes alone. An empty
+undo folder or an incomplete copy from before placement leaves the present store alone.
 
 ## Answers
 
@@ -54,6 +61,7 @@ A refusal is `result: "refused"` with an English `sentence` and one of these cod
 | `no_destination` | The store's location cannot be found. |
 | `would_delete` | The present store cannot be read, and `--replace` is missing. |
 | `here_unreadable` | The present store or the undo copy cannot be used. |
-| `run_unknown` | The service has not confirmed the run. |
+| `plan_changed` | The run's plan did not name the unreadable store here. |
+| `run_unknown` | The service has not confirmed this step of the run. |
 
 A wrong call prints usage on standard error and exits 2, without a JSON answer.

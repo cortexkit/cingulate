@@ -59,3 +59,22 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     assert_eq!(locked_versions("subc-transport"), ["0.20.4"]);
     assert_eq!(locked_versions("cortexkit-test-support"), ["0.1.20"]);
 }
+
+#[test]
+fn release_manifest_declares_the_restore_command() {
+    use cortexkit_restore::manifest::{How, RestoreMember};
+    use std::{path::Path, process::Command};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let output = Command::new(python)
+        .arg("scripts/release-manifest.py")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let value = serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap();
+    let member = RestoreMember::from_manifest(&value, "cingulate").unwrap();
+    assert_eq!(member.how, How::Command);
+    assert_eq!(value["restore"], serde_json::json!({"how": "command"}));
+}

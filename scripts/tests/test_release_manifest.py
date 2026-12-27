@@ -37,6 +37,7 @@ class ReleaseManifestTests(unittest.TestCase):
         self.assertEqual(json.loads(MANIFEST.manifest(ROOT)), {
             "requires_core": "0.25.37",
             "stores": {"store.db": 44},
+            "restore": {"how": "command"},
         })
         self.assertEqual(len(applied), int(applied[-1]))
         files = len(list((ROOT / MANIFEST.MIGRATIONS).glob("*.sql")))

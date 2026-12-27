@@ -1,5 +1,13 @@
 use super::*;
 
+fn hand_call(kind: CallKind) -> Call {
+    Call {
+        kind,
+        run: None,
+        json: true,
+    }
+}
+
 #[test]
 fn interrupted_restore_child() {
     let Some(root) = std::env::var_os("CINGULATE_TEST_RESTORE_CRASH") else {
@@ -7,11 +15,12 @@ fn interrupted_restore_child() {
     };
     let root = Path::new(&root);
     let result = execute(
-        Call::Place {
+        &hand_call(CallKind::TakeOver {
             folder: root.join("handoff"),
             replace: false,
-        },
+        }),
         Some(&root.join("live")),
+        ask_run,
         |_| {
             // Exit without unwinding or returning a last answer line.
             std::process::exit(91);
@@ -36,11 +45,10 @@ fn cut_off_after_marker_can_be_undone_and_retried() {
     let source = entry.join("store.db");
     drop(
         ConsentStore::open_for_restore(
-            Live {
-                path: source.clone(),
-            }
-            .lock()
-            .unwrap(),
+            Live::from_descriptor(sqlite_descriptor(&source))
+                .unwrap()
+                .lock()
+                .unwrap(),
         )
         .unwrap(),
     );
@@ -68,21 +76,50 @@ fn cut_off_after_marker_can_be_undone_and_retried() {
     assert!(undo.join("undo.json").is_file());
     assert_eq!(fs::read(&live.path).unwrap(), saved);
     assert_eq!(
-        execute(Call::Undo(undo), Some(&home), |_| Ok(()))
-            .unwrap()
-            .result,
-        "undone"
+        execute(
+            &hand_call(CallKind::Undo {
+                folder: undo.clone()
+            }),
+            Some(&home),
+            ask_run,
+            |_| Ok(())
+        )
+        .unwrap()
+        .result,
+        AnswerResult::Undone
     );
     assert_eq!(fs::read(&live.path).unwrap(), saved);
     let result = execute(
-        Call::Place {
+        &hand_call(CallKind::TakeOver {
             folder,
             replace: false,
-        },
+        }),
         Some(&home),
+        ask_run,
         |_| Ok(()),
     )
     .unwrap();
-    assert_eq!(result.answer().comes_back[0].count, Some(1));
-    assert_eq!(result.result, "placed");
+    assert_eq!(result.comes_back[0].count, 1);
+    assert_eq!(result.result, AnswerResult::Placed);
+    assert_eq!(
+        result.undo,
+        Some(
+            undo.with_file_name("undo-cingulate-2")
+                .canonicalize()
+                .unwrap()
+        )
+    );
 }
+
+fn sqlite_descriptor(path: &Path) -> StorageDescriptor {
+    StorageDescriptor {
+        module_id: MODULE_ID.into(),
+        storage_namespace: "main".into(),
+        isolation: Isolation::Module,
+        backend: StorageBackend::Sqlite {
+            path: path.to_str().unwrap().into(),
+        },
+    }
+}
+
+mod service;
