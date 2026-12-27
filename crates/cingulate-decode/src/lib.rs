@@ -13,6 +13,7 @@ mod access;
 mod card_picks;
 mod config_field_texts;
 mod config_plan;
+mod config_plan_authors;
 mod flow_card_structure;
 mod flow_secrets;
 mod grant;
@@ -37,6 +38,7 @@ pub use config_plan::{
     ConfigReview, ConfigRollbackProgram, ConfigSafetyChange, ConfigSafetyLevel, ConfigTransition,
     ConfigUnreadableSettings, CONFIG_PLAN_FILES_MEMBERS,
 };
+pub use config_plan_authors::{ConfigAnswerWords, ConfigAuthor, ConfigChangedBy};
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{
@@ -238,6 +240,18 @@ pub struct ConsentRequest {
         deserialize_with = "flow_card_structure::present"
     )]
     pub field_directions: Option<Vec<ConfigFieldDirection>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "flow_card_structure::present"
+    )]
+    pub changed_by: Option<Vec<ConfigChangedBy>>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "flow_card_structure::present"
+    )]
+    pub answer_words: Option<ConfigAnswerWords>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant: Option<GrantRequest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -582,6 +596,7 @@ impl ConsentRequest {
 
     fn decode_body(mut body: Value) -> Result<Self, Refusal> {
         config_field_texts::refuse_on_other_kinds(&body)?;
+        config_plan_authors::refuse_on_other_kinds(&body)?;
         // Check the closed grant filing shape before extracting any generic fields.
         if body.get("kind").and_then(Value::as_str) == Some("grant") {
             body = grant::normalize(body)?;

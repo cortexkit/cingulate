@@ -57,8 +57,8 @@ offer every choice it was served:
   option whose `effect` it doesn't know.
 - **What an app signs, it must read in full.** In a grant record, a vault
   statement or a settings plan, an unknown member leaves only Decline. A member
-  beside the plan, such as [`fieldTexts`](#what-changes-in-words-0780), isn't signed,
-  and an app that doesn't know it may ignore it.
+  beside the plan isn't signed. An app that doesn't know `fieldTexts`,
+  `fieldDirections`, `changedBy` or `answerNote` may ignore it.
 - **Compare data, never wording.** Beside signed content, a card repeats it for
   people: `title`, `prompt`, `facts`, `lines`, a permission's `card` and the rows of an
   automation's install card. Another version may word or order these differently, so
@@ -95,6 +95,8 @@ under the same id:
   cards refused an answer that carried it, so leave it out for those.
 - `fieldTexts` and `fieldDirections` on a settings card (0.78.0): other words for the
   same plan, which is what the person signs
+- `changedBy`, `answerNote` and the option labels supplied with the note on a
+  settings card (0.89.0): added if the card didn't have them before
 - `unverified` on a settings card, when an earlier approval of the same plan
   couldn't be verified (0.76.0); `round` stays as it is
 
@@ -2357,6 +2359,35 @@ app that may read the card gets them in list, get and watch and in answer replie
 
 See the [requester contract](consent-requester-v2.md#what-changes-in-words-0780) and
 the [samples](../../test-vectors/config-plan-texts-v1/README.md).
+
+### Who changed a setting, and what the two answers do (0.89.0)
+
+The service lists `config-plan-authors/v1` in `capabilities.provides` when it can
+serve these fields. They need no client feature. Look for them beside
+`configPlan` in list, get and watch and in answer replies, not inside the plan.
+
+- `changedBy` has rows `{module_id, path, project_id?, authors?, others?}`. Match
+  a row to a change by those first three fields, not by its position. If a change
+  has no row, say nothing about who made it. Never say “you” or “nobody”.
+- Each author has `{agent_id?, by, worker?, description?}`. A Fonso is a named AI
+  agent. Use the name the app knows for the id, or say “a Fonso” if it has no name
+  for that id. The service doesn't look up names.
+- For `by: "command"`, say the file changed while a command of that Fonso ran.
+  Don't say the Fonso changed it. Treat a `by` word you don't know the same way.
+- Show a `description` as a quote from the Fonso, not as the app's account.
+  `others: true` means somebody or something else changed the file, too.
+- If `answerNote` is present, show the served `options[].label` texts and this
+  sentence instead of the app's own words about what a no does. The option ids,
+  effects and default don't change. Without the note, the labels are the usual
+  ones and the app can explain the answers as before.
+
+The first author rows and the first answer words stay with that card. Either
+can arrive later in a `changed` item for the same `elicitationId` if it was
+missing. None of these texts goes in a statement or digest. The history shows
+the button that was pressed in `choice.label`.
+
+See the [requester contract](consent-requester-v2.md#who-changed-a-setting-and-what-the-two-answers-do-0890)
+and the [samples](../../test-vectors/config-plan-authors-v1/README.md).
 
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 

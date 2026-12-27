@@ -713,6 +713,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "config-plan-files/v1",
             "config-plan-no-expiry/v1",
             "config-plan-texts/v1",
+            "config-plan-authors/v1",
             "consent-get-by-key/v1",
             "consent-own-cards/v1",
             "consent-take-over/v1",

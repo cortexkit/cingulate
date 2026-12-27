@@ -6,6 +6,9 @@
 
 #[path = "support/config_plan.rs"]
 mod config_plan;
+#[path = "support/config_plan_authors.rs"]
+#[allow(dead_code)]
+mod config_plan_authors;
 #[path = "support/config_plan_desktop.rs"]
 mod config_plan_desktop;
 #[path = "support/config_plan_files.rs"]
@@ -35,6 +38,7 @@ mod whole_corpus;
 
 mod config_and_sandbox {
     mod config_plan;
+    mod config_plan_authors;
     mod config_plan_desktop;
     mod config_plan_files;
     mod config_plan_local;

@@ -128,17 +128,20 @@ fn validate_asked_by(value: &Value) -> Result<(), Refusal> {
         .filter(|object| object.len() == 1)
         .and_then(|object| object.get("agent_id")?.as_str())
         .ok_or_else(|| invalid("asked_by must be an object with exactly agent_id, a string"))?;
-    if (1..=128).contains(&agent_id.len())
-        && agent_id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
-    {
+    if valid_agent_id(agent_id) {
         Ok(())
     } else {
         Err(invalid(
             "asked_by.agent_id must be 1 to 128 letters, digits, _ or -",
         ))
     }
+}
+
+pub(crate) fn valid_agent_id(agent_id: &str) -> bool {
+    (1..=128).contains(&agent_id.len())
+        && agent_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte))
 }
 
 fn validate(value: &Value) -> Result<(), Refusal> {

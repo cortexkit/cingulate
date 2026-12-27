@@ -1,0 +1,373 @@
+{
+  "after": {
+    "method": "consent.list_pending",
+    "params": {
+      "clientFeatures": [
+        "config-plan"
+      ]
+    },
+    "reply": {
+      "result": {
+        "records": [
+          {
+            "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+            "answerSeq": 0,
+            "changedBy": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_0123456789abcdef",
+                    "by": "tool"
+                  }
+                ],
+                "module_id": "example-tools",
+                "path": "/show_labels"
+              },
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_fedcba9876543210",
+                    "by": "command",
+                    "description": "Raise the wait for the long build",
+                    "worker": true
+                  }
+                ],
+                "module_id": "example-tools",
+                "others": true,
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "configPlan": {
+              "affected_projects": [
+                "garden"
+              ],
+              "apply": {
+                "modules": [],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "42",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "example-tools",
+                  "new": true,
+                  "new_source": "user",
+                  "old": false,
+                  "old_source": "default",
+                  "path": "/show_labels"
+                },
+                {
+                  "apply": "live",
+                  "module_id": "example-tools",
+                  "new": 8100,
+                  "new_source": "project",
+                  "old": 1800,
+                  "old_source": "default",
+                  "path": "/wait",
+                  "project_id": "garden"
+                }
+              ],
+              "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+            },
+            "createdAtMs": 10000,
+            "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "facts": [],
+            "kind": "config_plan",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Use the new settings"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Keep the approved ones"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requesterLabel": "reserved:callosum",
+            "requesterName": "This computer's settings",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        ],
+        "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+      }
+    }
+  },
+  "before": {
+    "method": "consent.list_pending",
+    "params": {
+      "clientFeatures": [
+        "config-plan"
+      ]
+    },
+    "reply": {
+      "result": {
+        "records": [
+          {
+            "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+            "answerSeq": 0,
+            "changedBy": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_0123456789abcdef",
+                    "by": "tool"
+                  }
+                ],
+                "module_id": "example-tools",
+                "path": "/show_labels"
+              },
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_fedcba9876543210",
+                    "by": "command",
+                    "description": "Raise the wait for the long build",
+                    "worker": true
+                  }
+                ],
+                "module_id": "example-tools",
+                "others": true,
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "configPlan": {
+              "affected_projects": [
+                "garden"
+              ],
+              "apply": {
+                "modules": [],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "42",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "example-tools",
+                  "new": true,
+                  "new_source": "user",
+                  "old": false,
+                  "old_source": "default",
+                  "path": "/show_labels"
+                },
+                {
+                  "apply": "live",
+                  "module_id": "example-tools",
+                  "new": 8100,
+                  "new_source": "project",
+                  "old": 1800,
+                  "old_source": "default",
+                  "path": "/wait",
+                  "project_id": "garden"
+                }
+              ],
+              "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+            },
+            "createdAtMs": 10000,
+            "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "default": "decline",
+            "elicitationId": "el_1",
+            "facts": [],
+            "kind": "config_plan",
+            "lateExecution": "notify_only",
+            "materialDamage": false,
+            "onExpiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Use the new settings"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Keep the approved ones"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requesterLabel": "reserved:callosum",
+            "requesterName": "This computer's settings",
+            "scope": {},
+            "state": "pending",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        ],
+        "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan"
+      }
+    }
+  },
+  "filings": [
+    {
+      "method": "consent.request",
+      "params": {
+        "answer_words": {
+          "approve": "Use the new settings",
+          "decline": "Keep the approved ones",
+          "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+        },
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "changed_by": [
+          {
+            "authors": [
+              {
+                "agent_id": "agent_0123456789abcdef",
+                "by": "tool"
+              }
+            ],
+            "module_id": "example-tools",
+            "path": "/show_labels"
+          },
+          {
+            "authors": [
+              {
+                "agent_id": "agent_fedcba9876543210",
+                "by": "command",
+                "description": "Raise the wait for the long build",
+                "worker": true
+              }
+            ],
+            "module_id": "example-tools",
+            "others": true,
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "config_plan": {
+          "affected_projects": [
+            "garden"
+          ],
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "42",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": true,
+              "new_source": "user",
+              "old": false,
+              "old_source": "default",
+              "path": "/show_labels"
+            },
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": 8100,
+              "new_source": "project",
+              "old": 1800,
+              "old_source": "default",
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "kind": "config_plan"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      }
+    },
+    {
+      "method": "consent.request",
+      "params": {
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "changed_by": [
+          {
+            "authors": [
+              {
+                "agent_id": "agent_0123456789abcdef",
+                "by": "tool"
+              }
+            ],
+            "module_id": "example-tools",
+            "path": "/show_labels"
+          }
+        ],
+        "config_plan": {
+          "affected_projects": [
+            "garden"
+          ],
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "42",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": true,
+              "new_source": "user",
+              "old": false,
+              "old_source": "default",
+              "path": "/show_labels"
+            },
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": 8100,
+              "new_source": "project",
+              "old": 1800,
+              "old_source": "default",
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "kind": "config_plan"
+      },
+      "reply": {
+        "result": {
+          "elicitation_id": "el_1"
+        }
+      }
+    }
+  ]
+}

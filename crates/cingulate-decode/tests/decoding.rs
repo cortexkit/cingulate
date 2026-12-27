@@ -897,6 +897,8 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             // member beside it: the plan still says everything that it allows.
             field_texts: _,
             field_directions: _,
+            changed_by: _,
+            answer_words: _,
             grant: _,
             sandbox_escape: _,
             secret_use: _,

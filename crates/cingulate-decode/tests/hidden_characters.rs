@@ -118,8 +118,20 @@ fn base_for_covered_path(path: &str) -> Value {
             rich_package_body()
         }
         "warnings" => rich_package_body(),
+        "changed_by" | "answer_words" => config_plan_with_authors(),
         _ => rich_consent_body(),
     }
+}
+
+fn config_plan_with_authors() -> Value {
+    json!({"kind":"config_plan","binding":{},"config_plan":{
+        "plan_digest":"digest","base_revision":"42","changes":[{"module_id":"example-tools",
+            "path":"/wait","project_id":"garden","old":1800,"new":8100,"old_source":"default","new_source":"project","apply":"live"}],
+        "apply":{"operation":"change","rollback_to":null,"modules":[],"review":null},
+    },"changed_by":[{"module_id":"example-tools","path":"/wait","project_id":"garden","authors":[
+        {"agent_id":"agent_0123456789abcdef","by":"tool","description":"Wait for the build"}
+    ]}],"answer_words":{"approve":"Use the new settings","decline":"Keep the approved ones",
+        "note":"The file stays as it is if you keep the approved settings."}})
 }
 
 /// String paths (arrays written `[]`) whose text a person reads and that
@@ -155,6 +167,10 @@ const COVERED: &[&str] = &[
     "dry_run_text.summary",
     "dry_run_text.would[]",
     "dry_run_text.problems[]",
+    "changed_by[].authors[].description",
+    "answer_words.approve",
+    "answer_words.decline",
+    "answer_words.note",
 ];
 
 fn json_pointer(path: &str) -> String {
@@ -759,6 +775,17 @@ const EXCLUDED_LEAVES: &[(&str, &str)] = &[
         "card_picks.sections[].options[].in",
         "the id of another option in the section",
     ),
+    ("changed_by[].module_id", "matches the plan's module id"),
+    ("changed_by[].path", "matches the plan's setting path"),
+    ("changed_by[].project_id", "matches the plan's project id"),
+    (
+        "changed_by[].authors[].agent_id",
+        "ASCII agent id for app name lookup",
+    ),
+    (
+        "changed_by[].authors[].by",
+        "ASCII [a-z_] word, not display prose",
+    ),
 ];
 
 fn collect_classified(
@@ -829,6 +856,11 @@ fn every_serialized_string_member_is_classified() {
         "preview_digest".into(),
         serde_json::to_value(&transient_request).unwrap()["preview_digest"].clone(),
     );
+    let config = ConsentRequest::decode(config_plan_with_authors()).unwrap();
+    let mut config = serde_json::to_value(config).unwrap();
+    for member in ["changed_by", "answer_words"] {
+        real_merged.insert(member.into(), config[member].take());
+    }
 
     let mut real_strings = BTreeSet::new();
     let mut real_subtrees = BTreeSet::new();
@@ -862,7 +894,7 @@ fn every_serialized_string_member_is_classified() {
         .collect();
     assert_eq!(
         real_strings, expected_real_strings,
-        "every string member of a decoded ordinary card must be listed as covered or excluded"
+        "every string member of the decoded filings must be listed as covered or excluded"
     );
     let expected_real_subtrees: BTreeSet<String> = excluded_names
         .iter()

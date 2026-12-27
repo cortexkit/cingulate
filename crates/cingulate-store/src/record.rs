@@ -295,6 +295,9 @@ impl ElicitationRecord {
                 // Apps read who asks from `subject`, as on every card.
                 "asked_by" if phone => {}
                 "preview_digest" if phone => {}
+                "answer_words" => {
+                    object.insert("answerNote".into(), value["note"].clone());
+                }
                 "options" => {
                     // Only feature-aware operator reads add the send-once marker.
                     // A settled card asks nobody for a check any more, so its
@@ -304,6 +307,9 @@ impl ElicitationRecord {
                     for (option, filed) in served.iter_mut().zip(&self.request.options) {
                         let option = option.as_object_mut().expect("card option");
                         option.remove("once");
+                        if let Some(label) = self.config_answer_label(filed) {
+                            option.insert("label".into(), json!(label));
+                        }
                         if phone {
                             // What an app gets that can't sign. The module adds the
                             // permission for one that can.
@@ -558,7 +564,10 @@ impl ElicitationRecord {
     /// What the person took with this option. Without a signature that is the
     /// choice for this computer. Only valid while the answer is recorded and on a
     /// record that was read for its requester or for an app.
-    pub(crate) fn taken_label<'a>(&self, option: &'a ConsentOption) -> &'a str {
+    pub(crate) fn taken_label<'a>(&'a self, option: &'a ConsentOption) -> &'a str {
+        if let Some(label) = self.config_answer_label(option) {
+            return label;
+        }
         match &option.local_label {
             Some(label) if self.took_local_label() => label,
             _ => &option.label,
@@ -567,6 +576,10 @@ impl ElicitationRecord {
 
     pub(crate) fn took_local_label(&self) -> bool {
         !self.signed_option_label && self.option_grant_containers.is_none()
+    }
+
+    fn config_answer_label(&self, option: &ConsentOption) -> Option<&str> {
+        self.request.answer_words.as_ref()?.label(&option.id)
     }
 
     /// The exact `session.notice` body for a settled detached card, or `None`

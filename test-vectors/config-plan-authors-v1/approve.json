@@ -1,0 +1,367 @@
+{
+  "answer": {
+    "method": "consent.answer",
+    "params": {
+      "choiceId": "approve",
+      "clientFeatures": [
+        "config-plan"
+      ],
+      "elicitationId": "el_1",
+      "expectedRound": 0,
+      "signature_b64url": "AQIDBA",
+      "statement": "eyJiYXNlX3JldmlzaW9uIjoiNDIiLCJjb21wdXRlciI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJkZWNpc2lvbiI6ImFwcHJvdmVkIiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJlbGljaXRhdGlvbl9pZCI6ImVsXzEiLCJpc3N1ZWRfYXRfbXMiOiIxMDAwMCIsInBhaXJpbmdfaWQiOiIwZjFlMmQzYy00YjVhLTY5NzgtODc5Ni1hNWI0YzNkMmUxZjA6MSIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCJyb3VuZCI6IjAiLCJ2IjoiY2stY29uZmlnLWNvbnNlbnQvdjMifQ"
+    },
+    "reply": {
+      "result": {
+        "alreadyAnswered": false,
+        "elicitation": {
+          "answerNote": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+          "answerSeq": 1,
+          "answeredAtMs": 10000,
+          "answeredChoiceId": "approve",
+          "answeredDevice": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_0123456789abcdef",
+                  "by": "tool"
+                }
+              ],
+              "module_id": "example-tools",
+              "path": "/show_labels"
+            },
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_fedcba9876543210",
+                  "by": "command",
+                  "description": "Raise the wait for the long build",
+                  "worker": true
+                }
+              ],
+              "module_id": "example-tools",
+              "others": true,
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "configPlan": {
+            "affected_projects": [
+              "garden"
+            ],
+            "apply": {
+              "modules": [],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "42",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": true,
+                "new_source": "user",
+                "old": false,
+                "old_source": "default",
+                "path": "/show_labels"
+              },
+              {
+                "apply": "live",
+                "module_id": "example-tools",
+                "new": 8100,
+                "new_source": "project",
+                "old": 1800,
+                "old_source": "default",
+                "path": "/wait",
+                "project_id": "garden"
+              }
+            ],
+            "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "createdAtMs": 10000,
+          "dedupKey": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Keep the approved ones"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "signatureB64url": "AQIDBA",
+          "state": "answered",
+          "statement": "eyJiYXNlX3JldmlzaW9uIjoiNDIiLCJjb21wdXRlciI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJkZWNpc2lvbiI6ImFwcHJvdmVkIiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJlbGljaXRhdGlvbl9pZCI6ImVsXzEiLCJpc3N1ZWRfYXRfbXMiOiIxMDAwMCIsInBhaXJpbmdfaWQiOiIwZjFlMmQzYy00YjVhLTY5NzgtODc5Ni1hNWI0YzNkMmUxZjA6MSIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCJyb3VuZCI6IjAiLCJ2IjoiY2stY29uZmlnLWNvbnNlbnQvdjMifQ",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "ok": true
+      }
+    }
+  },
+  "filing": {
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    }
+  },
+  "history": {
+    "method": "consent.history",
+    "params": {},
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 10000,
+            "answeredBy": {
+              "device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "kind": "person"
+            },
+            "choice": {
+              "answer": "Allowed",
+              "effect": "choose",
+              "id": "approve",
+              "label": "Use the new settings"
+            },
+            "details": [
+              {
+                "label": "Setting",
+                "value": "example-tools: /show_labels"
+              },
+              {
+                "label": "Setting",
+                "value": "example-tools: /wait (project garden)"
+              }
+            ],
+            "id": "el_1",
+            "kind": "config_plan",
+            "prompt": "Review this computer's settings changes.",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "summary": "Change settings of example-tools",
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval"
+          }
+        ],
+        "names": {},
+        "servedAtMs": 10000
+      }
+    }
+  },
+  "requester_read": {
+    "method": "consent.get",
+    "params": {
+      "elicitation_id": "el_1"
+    },
+    "reply": {
+      "result": {
+        "answer_note": "If you keep the approved ones, the file stays as it is and its new values have no effect.",
+        "answer_seq": 1,
+        "answered_at_ms": 10000,
+        "answered_choice_id": "approve",
+        "answered_device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answered_uptime_ms": 0,
+        "binding": {
+          "correlation": "fake-correlation"
+        },
+        "changed_by": [
+          {
+            "authors": [
+              {
+                "agent_id": "agent_0123456789abcdef",
+                "by": "tool"
+              }
+            ],
+            "module_id": "example-tools",
+            "path": "/show_labels"
+          },
+          {
+            "authors": [
+              {
+                "agent_id": "agent_fedcba9876543210",
+                "by": "command",
+                "description": "Raise the wait for the long build",
+                "worker": true
+              }
+            ],
+            "module_id": "example-tools",
+            "others": true,
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "config_plan": {
+          "affected_projects": [
+            "garden"
+          ],
+          "apply": {
+            "modules": [],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "42",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": true,
+              "new_source": "user",
+              "old": false,
+              "old_source": "default",
+              "path": "/show_labels"
+            },
+            {
+              "apply": "live",
+              "module_id": "example-tools",
+              "new": 8100,
+              "new_source": "project",
+              "old": 1800,
+              "old_source": "default",
+              "path": "/wait",
+              "project_id": "garden"
+            }
+          ],
+          "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "created_at_ms": 10000,
+        "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "default": "decline",
+        "elicitation_id": "el_1",
+        "facts": [],
+        "kind": "config_plan",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "choose",
+            "id": "approve",
+            "label": "Use the new settings"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Keep the approved ones"
+          }
+        ],
+        "prompt": "Review this computer's settings changes.",
+        "requester_label": "reserved:callosum",
+        "scope": {},
+        "signature_b64url": "AQIDBA",
+        "state": "answered",
+        "statement": "eyJiYXNlX3JldmlzaW9uIjoiNDIiLCJjb21wdXRlciI6IjAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEiLCJkZWNpc2lvbiI6ImFwcHJvdmVkIiwiZGV2aWNlX2ZpbmdlcnByaW50IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJlbGljaXRhdGlvbl9pZCI6ImVsXzEiLCJpc3N1ZWRfYXRfbXMiOiIxMDAwMCIsInBhaXJpbmdfaWQiOiIwZjFlMmQzYy00YjVhLTY5NzgtODc5Ni1hNWI0YzNkMmUxZjA6MSIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCJyb3VuZCI6IjAiLCJ2IjoiY2stY29uZmlnLWNvbnNlbnQvdjMifQ",
+        "subject": {
+          "label": "This computer's settings"
+        },
+        "target": {
+          "kind": "config_plan",
+          "label": "This computer's settings"
+        },
+        "title": "Settings change approval",
+        "urgency": "normal"
+      }
+    }
+  }
+}

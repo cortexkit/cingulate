@@ -1,0 +1,606 @@
+[
+  {
+    "case": "no_matching_change",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/not_changed"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "changed_by[0] must name a change in config_plan.changes"
+      }
+    }
+  },
+  {
+    "case": "same_change_twice",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "changed_by[1] names a change already in changed_by"
+      }
+    }
+  },
+  {
+    "case": "five_authors",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "by": "tool"
+            },
+            {
+              "by": "tool"
+            },
+            {
+              "by": "tool"
+            },
+            {
+              "by": "tool"
+            },
+            {
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "changed_by[0].authors must have 1 to 4 entries"
+      }
+    }
+  },
+  {
+    "case": "no_authors_or_others",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "changed_by[0] must have authors or others: true"
+      }
+    }
+  },
+  {
+    "case": "label_too_long",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "answer_words.approve must be 1 to 40 characters, without control characters or line breaks"
+      }
+    }
+  },
+  {
+    "case": "note_on_two_lines",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "Keep the old settings.\nThe file stays as it is."
+      },
+      "binding": {
+        "correlation": "fake-correlation"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "config_plan": {
+        "affected_projects": [
+          "garden"
+        ],
+        "apply": {
+          "modules": [],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "42",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": true,
+            "new_source": "user",
+            "old": false,
+            "old_source": "default",
+            "path": "/show_labels"
+          },
+          {
+            "apply": "live",
+            "module_id": "example-tools",
+            "new": 8100,
+            "new_source": "project",
+            "old": 1800,
+            "old_source": "default",
+            "path": "/wait",
+            "project_id": "garden"
+          }
+        ],
+        "plan_digest": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "dedup_key": "config-plan:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "kind": "config_plan"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "answer_words.note must be 1 to 240 characters, without control characters or line breaks"
+      }
+    }
+  },
+  {
+    "case": "authors_on_consent",
+    "method": "consent.request",
+    "params": {
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_0123456789abcdef",
+              "by": "tool"
+            }
+          ],
+          "module_id": "example-tools",
+          "path": "/show_labels"
+        },
+        {
+          "authors": [
+            {
+              "agent_id": "agent_fedcba9876543210",
+              "by": "command",
+              "description": "Raise the wait for the long build",
+              "worker": true
+            }
+          ],
+          "module_id": "example-tools",
+          "others": true,
+          "path": "/wait",
+          "project_id": "garden"
+        }
+      ],
+      "default": "deny",
+      "expires_in_ms": 60000,
+      "kind": "consent",
+      "late_execution": "execute",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow_once",
+          "label": "Allow once"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Not now"
+        }
+      ],
+      "prompt": "Allow interaction with this app?",
+      "scope": {
+        "app": "com.apple.TextEdit"
+      },
+      "target": {
+        "kind": "app",
+        "label": "TextEdit"
+      },
+      "title": "Allow app access",
+      "urgency": "normal"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "changed_by is only valid for config_plan cards"
+      }
+    }
+  },
+  {
+    "case": "answer_words_on_consent",
+    "method": "consent.request",
+    "params": {
+      "answer_words": {
+        "approve": "Use the new settings",
+        "decline": "Keep the approved ones",
+        "note": "If you keep the approved ones, the file stays as it is and its new values have no effect."
+      },
+      "default": "deny",
+      "expires_in_ms": 60000,
+      "kind": "consent",
+      "late_execution": "execute",
+      "material_damage": true,
+      "on_expiry": "deny",
+      "options": [
+        {
+          "effect": "grant",
+          "id": "allow_once",
+          "label": "Allow once"
+        },
+        {
+          "effect": "decline",
+          "id": "deny",
+          "label": "Not now"
+        }
+      ],
+      "prompt": "Allow interaction with this app?",
+      "scope": {
+        "app": "com.apple.TextEdit"
+      },
+      "target": {
+        "kind": "app",
+        "label": "TextEdit"
+      },
+      "title": "Allow app access",
+      "urgency": "normal"
+    },
+    "reply": {
+      "error": {
+        "code": "elicitation_invalid_request",
+        "message": "answer_words is only valid for config_plan cards"
+      }
+    }
+  }
+]

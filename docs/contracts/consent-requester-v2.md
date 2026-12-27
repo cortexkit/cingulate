@@ -2989,6 +2989,40 @@ Apps read them as `fieldTexts` and `fieldDirections`; see the
 [reader contract](consent-phone-v2.md#what-changes-in-words-0780) and the
 [served samples](../../test-vectors/config-plan-texts-v1/README.md).
 
+### Who changed a setting, and what the two answers do (0.89.0)
+
+`config-plan-authors/v1` in `capabilities.provides` means a settings card can
+carry `changed_by` and `answer_words`. Both are optional. Send them beside
+`config_plan`, not inside it. A null is refused, as are unknown members and
+either member on another kind of card.
+
+A Fonso is an AI agent with a name of its own.
+
+| Member | Rule |
+|---|---|
+| `changed_by` | One or more rows: `{module_id, path, project_id?, authors?, others?}`. A row must match a change, including whether it has a `project_id`. Name each change at most once, in any order. Leave out changes whose authors aren't known. |
+| `authors` | When present, one to four objects: `{agent_id?, by, worker?, description?}`. A row needs authors, `others: true`, or both. |
+| `agent_id` | When present, 1–128 ASCII letters, digits, `_` or `-`. |
+| `by` | 1–32 lowercase ASCII letters or `_`. The words are open. `command` means the file changed while a command of that Fonso ran. It does not say who made the edit. |
+| `worker`, `others` | Each is `true` or absent. `others` means someone or something else also changed the file. |
+| `description` | The Fonso's own words, when available. One line of 1–200 characters. |
+| `answer_words` | Exactly `{approve, decline, note}`. The two labels are 1–40 characters each. The note is 1–240 characters. Each is one line. |
+
+The description, labels and note cannot contain control characters or line
+breaks. [Hidden characters](#hidden-characters-in-card-text-0700) are replaced.
+These members are only for showing. They do not change the default, the
+effects of the answers, the signed statement or any digest.
+
+With the same plan and `dedup_key`, the open card keeps the first `changed_by`
+and the first `answer_words` it received, even if a later filing changes or
+omits them. If either was missing, the card can take it from a later filing
+without changing its id. A changed plan gets a new card.
+
+Requester reads show `changed_by`, `answer_note` and the served option labels.
+The history keeps the label of the button the person pressed. See the
+[app contract](consent-phone-v2.md#who-changed-a-setting-and-what-the-two-answers-do-0890)
+and the [served samples](../../test-vectors/config-plan-authors-v1/README.md).
+
 ### Local Alfonso Desktop config-plan answers (0.52.0)
 
 `config-plan-local/v1` in the serving module's `capabilities.provides` means the

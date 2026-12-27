@@ -1054,6 +1054,14 @@ impl ConsentStore {
                     // Somebody may be signing the permissions that are on their
                     // screen, so those stay, and with them their deadline.
                     request.keep_permissions_of(&old.request);
+                    // Keep the first changed_by and answer_words. A later filing
+                    // can supply either only if the card lacks it.
+                    if old.request.changed_by.is_some() {
+                        request.changed_by = old.request.changed_by;
+                    }
+                    if old.request.answer_words.is_some() {
+                        request.answer_words = old.request.answer_words;
+                    }
                     let delivery = request
                         .option_grants_delivery(now_ms, None)
                         .map_err(Error::Refused)?;
@@ -2655,6 +2663,12 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
     next.field_texts = None;
     previous.field_directions = None;
     next.field_directions = None;
+    previous.changed_by = None;
+    next.changed_by = None;
+    // Custom labels come from answer_words on reads; the stored options compare
+    // as before, with their ordinary labels.
+    previous.answer_words = None;
+    next.answer_words = None;
     // The names on a permission card aren't signed and can be looked up anew for
     // a repeated filing. What the person allows are the ids, and those count.
     for grant in [&mut previous.grant, &mut next.grant].into_iter().flatten() {
