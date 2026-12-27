@@ -38,6 +38,8 @@ fn the_declared_schema_is_the_one_the_service_accepts() {
     assert_eq!(setting["x-ck-ordering"], json!(["tap", "tap_and_check"]));
     let levels = ["open", "balanced", "careful", "locked"]
         .map(|level| setting["x-ck-safety"][level]["value"].clone());
+    // A computer on which nobody chose a safety level uses the values of Balanced.
+    assert_eq!(setting["default"], levels[1]);
     assert_eq!(levels, ["tap", "tap", "tap_and_check", "tap_and_check"]);
     assert!(declaration().project_dirs.is_empty());
 }
