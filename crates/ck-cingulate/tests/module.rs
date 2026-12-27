@@ -50,6 +50,8 @@ mod served_time;
 mod service_previews;
 #[path = "module/sign_in.rs"]
 mod sign_in;
+#[path = "module/spending_words.rs"]
+mod spending_words;
 #[path = "module/transient_preview.rs"]
 mod transient_preview;
 

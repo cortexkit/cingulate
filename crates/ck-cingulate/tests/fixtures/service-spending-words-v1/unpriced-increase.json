@@ -1,0 +1,207 @@
+{
+  "method": "consent.request",
+  "params": {
+    "args_digest": "example-unpriced-increase",
+    "dedup_key": "example-unpriced-increase",
+    "default": "deny",
+    "expires_in_ms": 86400000,
+    "facts": [
+      {
+        "label": "Daily limit",
+        "value": "$5.000000001"
+      },
+      {
+        "label": "Paid today",
+        "value": "$1.00"
+      },
+      {
+        "label": "Reserved",
+        "value": "$1.80"
+      },
+      {
+        "label": "Estimated, price pending",
+        "value": "$0.00"
+      },
+      {
+        "label": "Price",
+        "value": "Not known"
+      }
+    ],
+    "kind": "consent",
+    "late_execution": "execute",
+    "material_damage": true,
+    "no_answer": "The request stays blocked without approval.",
+    "on_expiry": "deny",
+    "options": [
+      {
+        "effect": "grant",
+        "id": "allow_once",
+        "label": "Allow once"
+      },
+      {
+        "effect": "decline",
+        "id": "deny",
+        "label": "Don't allow"
+      }
+    ],
+    "prompt": "Your $5.000000001 daily limit has $2.200000001 left after reservations. The price of this request isn't known. Including the earlier reservation, this would add $3.000000002 to the total. Allow it once?",
+    "requester_ref": "example-unpriced-increase",
+    "require_presence": true,
+    "scope": {
+      "agent_id": "example-agent",
+      "limit": "overall",
+      "spend_kind": "limit"
+    },
+    "target": {
+      "kind": "spend",
+      "label": "Spending Tracker"
+    },
+    "title": "Spending limit",
+    "urgency": "normal",
+    "words": {
+      "facts": [
+        {
+          "label": {
+            "code": "daily_limit",
+            "module": "astrocyte"
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 5000000001
+              }
+            }
+          }
+        },
+        {
+          "label": {
+            "code": "paid_today",
+            "module": "astrocyte"
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 1000000000
+              }
+            }
+          }
+        },
+        {
+          "label": {
+            "code": "reserved",
+            "module": "astrocyte"
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 1800000000
+              }
+            }
+          }
+        },
+        {
+          "label": {
+            "code": "pending_price",
+            "module": "astrocyte"
+          },
+          "value": {
+            "code": "amount",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 0
+              }
+            }
+          }
+        },
+        {
+          "label": {
+            "code": "price",
+            "module": "astrocyte"
+          },
+          "value": {
+            "code": "not_known",
+            "module": "astrocyte"
+          }
+        }
+      ],
+      "no_answer": {
+        "code": "blocked_request",
+        "module": "astrocyte"
+      },
+      "options": {
+        "allow_once": {
+          "label": {
+            "code": "allow_once",
+            "module": "astrocyte"
+          }
+        },
+        "deny": {
+          "label": {
+            "code": "deny",
+            "module": "astrocyte"
+          }
+        }
+      },
+      "prompt": {
+        "join": "sentences",
+        "of": [
+          {
+            "code": "limit_remaining",
+            "module": "astrocyte",
+            "values": {
+              "left": {
+                "currency": "USD",
+                "nanos": 2200000001
+              },
+              "limit": {
+                "currency": "USD",
+                "nanos": 5000000001
+              },
+              "period": "day",
+              "scope": "overall"
+            }
+          },
+          {
+            "code": "price_unknown",
+            "module": "astrocyte"
+          },
+          {
+            "code": "add_with_reservation",
+            "module": "astrocyte",
+            "values": {
+              "amount": {
+                "currency": "USD",
+                "nanos": 3000000002
+              }
+            }
+          },
+          {
+            "code": "ask_once",
+            "module": "astrocyte"
+          }
+        ]
+      },
+      "target": {
+        "label": {
+          "code": "tracker",
+          "module": "astrocyte"
+        }
+      },
+      "title": {
+        "code": "spending_limit",
+        "module": "astrocyte"
+      }
+    }
+  }
+}
