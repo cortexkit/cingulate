@@ -243,6 +243,16 @@ statement. List, watch, get and answer all enforce the feature:
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
 
+**Name everything you can show in every `consent.list_pending` and
+`consent.watch_pending`.** Only from these two calls does Approvals learn what your app
+can show, and the last one counts: a call that names less, or nothing, replaces what the
+same device named before. Other calls, for example a `consent.get` with a single feature
+for one page, don't count. A module that has a newer kind of card may ask whether all the
+person's apps that read the open cards in the last 30 days name its feature
+([`consent.app_features`](consent-requester-v2.md)). While one doesn't, all of them get the
+older kind. So also name a feature on a device that can show such a card and can't approve it, for
+example a simulator. (0.78.0)
+
 App routes do not need a production-build stamp. Connected Devices proves the
 desktop's key during registration; the vault and Connected Devices keep their
 existing signature checks. Cingulate does not verify statement signatures. The
