@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.89.0 (ck-cingulate), 0.19.60 (cingulate-vectors)
+
 - Approval cards can carry the facts behind their English texts, so that an app can show the whole card in the person's
   language. New optional member `words` of `consent.request` and of the served card, new capability `card-words/v1`.
   Approvals also supplies these facts to apps for file, folder, command and macOS permission cards; the phrases stand in
