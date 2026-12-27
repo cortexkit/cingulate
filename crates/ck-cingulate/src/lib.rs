@@ -493,6 +493,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // "For an hour" can count from the person's yes on a computer that shares
                 // permissions. The vault waits for this before it offers it.
                 "secret-hour/v1".into(),
+                // The same for a permission of a Fonso on all its chats: the device builds
+                // its record at the yes. The vault waits for this before it files one.
+                "grant-hour/v1".into(),
                 // A permission for a saved login may also cover pressing the sign-in
                 // button. The vault waits for this before it files one.
                 "secret-sign-in/v1".into(),
@@ -1402,6 +1405,7 @@ const SERVED_TIME_FEATURE: &str = "served-time";
 const CONFIG_PLAN_FILES: &str = "config-plan-files";
 const SECRET_SIGN_IN: &str = "secret-sign-in";
 const SECRET_HOUR: &str = "secret-hour";
+const GRANT_HOUR: &str = "grant-hour";
 
 /// The optional parts of a card that the reading app declared it can show.
 /// `surface_options` leaves the others out of every operator projection.
@@ -2742,6 +2746,15 @@ impl Handler {
                         "allowing a card with an hour from the yes requires clientFeatures secret-hour; without it the card is Decline-only",
                     ));
                 }
+                if choice.is_some_and(|choice| choice != "decline")
+                    && record.request.offers_grant_hour()
+                    && !feature_declared(&params, GRANT_HOUR)
+                {
+                    return Err(causes::missing_client_feature(
+                        "elicitation_invalid_choice",
+                        "allowing a card with a permission for an hour from the yes requires clientFeatures grant-hour; without it the card is Decline-only",
+                    ));
+                }
                 if method == "consent.answer"
                     && params.get("envelope_b64url").is_some()
                     && has_fleet_flow_statements(&record.request)
@@ -3499,6 +3512,7 @@ impl Handler {
                             grant_card::ExtendedAnswer::ChoiceOnly => GrantApproval::None,
                             grant_card::ExtendedAnswer::Local(fields) => GrantApproval::Local(fields),
                             grant_card::ExtendedAnswer::Signatures(signatures) => GrantApproval::GrantCard(signatures),
+                            grant_card::ExtendedAnswer::Hour(signature, issued_at_ms) => GrantApproval::Hour(signature, *issued_at_ms),
                         };
                         store.answer_grant_card(id.expect("answer id"), choice.expect("choice"), provenance, approval, now)
                     } else {
@@ -3622,7 +3636,10 @@ impl Handler {
                                 || option_signatures.is_some()
                                 || matches!(
                                     extended_grant_answer,
-                                    Some(grant_card::ExtendedAnswer::Signatures(_))
+                                    Some(
+                                        grant_card::ExtendedAnswer::Signatures(_)
+                                            | grant_card::ExtendedAnswer::Hour(..)
+                                    )
                                 )
                             {
                                 self.inner.fleet_records.wake();

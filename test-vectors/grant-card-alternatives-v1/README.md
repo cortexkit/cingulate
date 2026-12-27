@@ -16,6 +16,10 @@ a device check, the device sends nothing to Approvals, so there is no
 cancellation exchange to record. A filer withdraws a pending phone card; its
 subsequent get and its watch item show the withdrawal.
 
+`without_an_hour` has the card that offers no hour at all: Once, For a day and the two
+lasting permissions. Each case has the filing, the card as that route gets it, one
+choice and what the requester then reads.
+
 The refusal cases cover filing (including legacy or local-program statements),
 signatures and local-envelope bindings. An older reader's list, get, answer and
 watch do not expose the alternatives card.

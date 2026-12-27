@@ -136,7 +136,6 @@ pub(super) fn duration<'a>(record: &'a ElicitationRecord, choice: &str) -> Optio
     match choice {
         // The choices of a grant card that the vault remembers itself.
         "once" if grant.alternatives() => Some("once"),
-        "hour" if grant.alternatives() => Some("hour"),
         "session" if grant.alternatives() => Some("session"),
         _ => {
             let mut options = record.request.options.iter();
@@ -153,9 +152,12 @@ pub(super) fn signed(request: &ConsentRequest, choice: &str) -> bool {
     match &request.grant {
         // The signature of such a card is checked by itself.
         Some(GrantRequest::Single(_)) => true,
-        Some(grant) => grant
-            .signed_things(choice)
-            .is_ok_and(|things| !things.records.is_empty()),
+        Some(grant) => {
+            grant.chosen_hour(choice).is_some()
+                || grant
+                    .signed_things(choice)
+                    .is_ok_and(|things| !things.records.is_empty())
+        }
         None => request
             .retained_flow_install_secrets()
             .is_ok_and(|flow| flow.is_some_and(|flow| !flow.grants.is_empty())),
@@ -516,12 +518,12 @@ fn grant_card(grant: &GrantRequest, choice: &str, details: &mut Vec<Pair>) -> Re
     if grant.alternatives() {
         // They differ only in how long they last, which the choice says, and in
         // whether they cover the workers.
-        let chosen = choice
-            .strip_prefix("grant:")
+        let chosen = grant
+            .shown_alternative(choice)
             .and_then(|id| payloads.iter().position(|payload| payload.grant_id() == id));
         if chosen.is_none() {
             coverage = Some(match choice {
-                "once" | "hour" | "session" => Coverage::FonsoAlone,
+                "once" | "session" => Coverage::FonsoAlone,
                 _ => Coverage::NotChosen,
             });
         }

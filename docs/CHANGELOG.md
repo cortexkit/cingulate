@@ -4,6 +4,12 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- "For an hour" on the card for a saved key or login can start with your yes instead of the question, also
+  when the card has waited for hours. It stays a permission that your other computers show and can revoke. It
+  needs the next versions of Credential Vault and of all your apps (`grant.hour`, capability `grant-hour/v1`,
+  feature `grant-hour`; `hour_grant` in `cingulate-grant` 0.6.8; samples in `grant-hour-v1`).
+- `hour` in `local_choices` of a permission card is refused. No published vault has sent it.
+
 ## 0.91.0 (ck-cingulate), 0.19.62 (cingulate-vectors)
 
 - The history says some things more clearly in English: "For the project garden" where it said "For garden", which could be

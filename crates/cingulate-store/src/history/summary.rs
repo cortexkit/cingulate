@@ -55,7 +55,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Summar
                     )
                 })
             };
-            let chosen = choice.strip_prefix("grant:");
+            let chosen = grant.shown_alternative(choice);
             let place = payloads
                 .iter()
                 .position(|payload| Some(payload.grant_id()) == chosen)

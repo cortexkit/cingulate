@@ -366,6 +366,13 @@ occurs at most once. `hour` means `expires_at_ms` is exactly 3,600,000 ms after
 the record's `issued_at_ms`. `lasting` means `expires_at_ms` is null. A timed
 alternative cannot include workers.
 
+Since 0.92.0 a card can offer the hour without a record for it: `hour_grant` in
+`cingulate-grant` 0.6.8 builds the record at the person's yes, from the lasting
+alternative without workers. It takes the base record and payload, the new grant ID and
+the time of the yes in milliseconds. In the payload only `grant_id` and `expires_at_ms`
+change; in the record `id`, `issued_at_ms`, `deliver_until_ms` and `payload_digest`. Both
+ends are exactly 3,600,000 ms after the yes.
+
 Batch entries may use different holders and listed computers, but every
 payload carries the same `decision` and a distinct grant ID. In aggregate,
 `grant.records` may contain at most 64 rows, 64 distinct IDs in the signed

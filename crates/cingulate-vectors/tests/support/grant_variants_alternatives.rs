@@ -72,6 +72,16 @@ pub fn filing() -> Value {
     }})
 }
 
+/// The same card without an hour in any form.
+fn filing_without_an_hour() -> Value {
+    let mut filing = filing();
+    filing["grant"]["alternatives"]
+        .as_array_mut()
+        .unwrap()
+        .remove(1);
+    filing
+}
+
 fn signed_local(params: &mut Value, choice: &str, scalar: [u8; 32]) {
     let digest = format!(
         "{:x}",
@@ -233,7 +243,10 @@ async fn served_and_gating() -> Value {
             "watch":{"params":old_params,"items":[old_first_item,old_changed],"later_single_filing":later}}})
 }
 
-async fn answers() -> Vec<Value> {
+/// Every choice of the card on each route. `served` also records the card.
+async fn answers(filing: Value, served: bool) -> Vec<Value> {
+    let entries = filing["grant"]["alternatives"].as_array().unwrap();
+    let hour = entries.len() == 3;
     let mut cases = vec![];
     for (route, operator, scalar) in [
         ("paired-phone", grant_card::phone(), [7; 32]),
@@ -248,14 +261,15 @@ async fn answers() -> Vec<Value> {
             "lasting-workers",
             "decline",
         ] {
+            if choice == "hour" && !hour {
+                continue;
+            }
             let f = fixture().await;
-            let filing = filing();
-            let entries = filing["grant"]["alternatives"].as_array().unwrap();
             let file = capture(&f, &guards(), "consent.request", filing.clone()).await;
             let id = id(&file);
             let index = match choice {
                 "hour" => Some(1),
-                "lasting" => Some(2),
+                "lasting" => Some(entries.len() - 1),
                 "lasting-workers" => Some(0),
                 _ => None,
             };
@@ -272,6 +286,15 @@ async fn answers() -> Vec<Value> {
             if route != "local-desktop" && matches!(choice, "once" | "session") {
                 signed_local(&mut answer, choice, scalar);
             }
+            let get = capture(
+                &f,
+                &operator,
+                "consent.get",
+                json!({"elicitationId":id,"clientFeatures":features(FEATURE)}),
+            )
+            .await;
+            let options = get["reply"]["result"]["options"].to_string();
+            assert_eq!(options.contains("For an hour"), hour, "{options}");
             let answered = capture(&f, &operator, "consent.answer", answer.clone()).await;
             assert_eq!(answered["reply"]["result"]["ok"], true, "{answered}");
             assert!(answered["reply"]["result"]["elicitation"]
@@ -302,7 +325,12 @@ async fn answers() -> Vec<Value> {
                 result.get("secret_use_signature_b64url"),
                 answer.get("signature_b64url")
             );
-            cases.push(json!({"route":route,"choice":choice,"answer":answered,"requester_get":requester,"outbox":expected_outbox}));
+            let mut case = json!({"route":route,"choice":choice,"answer":answered,"requester_get":requester,"outbox":expected_outbox});
+            if served {
+                case["file"] = file.clone();
+                case["get"] = get;
+            }
+            cases.push(case);
         }
     }
     cases
@@ -828,7 +856,8 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
     grant_card::vector_files(
         CORPUS,
         json!({"kind":CORPUS, "served":served_and_gating().await,
-        "answers":answers().await, "signature_refusals":signature_refusals().await,
+        "answers":answers(filing(), false).await,
+        "without_an_hour":answers(filing_without_an_hour(), true).await, "signature_refusals":signature_refusals().await,
         "filing_refusals":invalid_filings().await, "vault_refiles_after_rejection":vault_refiles_after_rejection().await}),
     )
 }

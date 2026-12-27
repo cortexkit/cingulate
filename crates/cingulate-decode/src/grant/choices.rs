@@ -1,11 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use cingulate_grant::{Decision, GrantPayload, Holder, Row, SubjectKind};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use cingulate_grant::{hour_grant, Decision, GrantPayload, Holder, Row, SubjectKind};
 use cingulate_statements::{Body, Coverage, Retained, Scope, Statement, StatementError};
+use cortexkit_fleet_records::{Grant, Record};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{decode_entry, invalid, invalid_answer, GrantCardBody, SignedThings};
+use super::{
+    decode_entry, invalid, invalid_answer, CardSignatures, GrantCardBody, GrantSignature,
+    SignedThings,
+};
 use crate::{secret_use, Refusal, SecretUse, SecretUseItem};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -24,6 +29,19 @@ pub struct GrantAlternatives {
     pub local_choices: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_statement_b64url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hour: Option<GrantHour>,
+}
+
+/// An hour that starts with the person's yes. Its record doesn't exist before: the
+/// device, Approvals and the guard each build it from one of the alternatives.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GrantHour {
+    /// The id that the record will have.
+    pub grant_id: String,
+    /// The grant id of the alternative that it is built from.
+    pub from: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -155,6 +173,52 @@ impl GrantRequest {
         }
     }
 
+    /// The hour of this choice, if it is the one that starts with the yes.
+    pub fn chosen_hour(&self, choice: &str) -> Option<&GrantHour> {
+        let Self::Alternatives(grant) = self else {
+            return None;
+        };
+        let id = choice.strip_prefix("grant:")?;
+        grant.hour.as_ref().filter(|hour| hour.grant_id == id)
+    }
+
+    /// The grant id of the alternative that says what this choice allows.
+    pub fn shown_alternative<'a>(&'a self, choice: &'a str) -> Option<&'a str> {
+        match self.chosen_hour(choice) {
+            Some(hour) => Some(&hour.from),
+            None => choice.strip_prefix("grant:"),
+        }
+    }
+
+    /// The signature of an answer that chooses the hour, and the time of the yes.
+    pub fn hour_signature(
+        &self,
+        hour: &GrantHour,
+        params: &Value,
+    ) -> Result<(GrantSignature, i64), Refusal> {
+        let issued_at_ms = params["issuedAtMs"].as_i64().ok_or_else(|| {
+            invalid_answer("an hour from the yes requires issuedAtMs, the time of the yes")
+        })?;
+        // Only the id counts here: the record is built when the answer is saved.
+        let things = SignedThings {
+            records: vec![(hour.grant_id.clone(), &self.entries()[0])],
+            vault_envelope: false,
+        };
+        match CardSignatures::parse(params, &things)? {
+            CardSignatures::Each(signature) => Ok((signature, issued_at_ms)),
+            CardSignatures::List { .. } => unreachable!("one record takes no list"),
+        }
+    }
+
+    /// The record of this card's hour for a yes at `issued_at_ms`. `None` if that is
+    /// before the record it is built from, or no time at all.
+    pub fn hour_record(&self, issued_at_ms: i64) -> Result<Option<GrantCardBody>, Refusal> {
+        let Self::Alternatives(grant) = self else {
+            return Err(invalid("grant.hour", "requires alternatives"));
+        };
+        grant.hour_record(issued_at_ms)
+    }
+
     pub fn grant_ids(&self) -> Result<Vec<String>, Refusal> {
         self.entries()
             .iter()
@@ -208,7 +272,12 @@ pub(super) fn decode(
     let allowed: &[&str] = if fields.contains_key("records") {
         &["records", "subject_names"]
     } else if fields.contains_key("alternatives") {
-        &["alternatives", "local_choices", "local_statement_b64url"]
+        &[
+            "alternatives",
+            "local_choices",
+            "local_statement_b64url",
+            "hour",
+        ]
     } else {
         // Keep the original refusal for a single record's closed object.
         if !fields.contains_key("local_choices") && !fields.contains_key("local_statement_b64url") {
@@ -250,6 +319,7 @@ pub(super) fn decode(
             alternatives: entries(alternatives, "alternatives", 1, 3)?,
             local_choices,
             local_statement_b64url,
+            hour: fields.get("hour").map(decode_hour).transpose()?,
         })
     } else {
         let mut entry = fields.clone();
@@ -318,11 +388,29 @@ pub(crate) fn subject_names(
 
 /// The choices that count on this computer only, in the order of the card. Their time
 /// runs from the person's yes, which the envelope is signed with.
-const LOCAL_CHOICES: [(&str, &str); 3] = [
-    ("once", "Once"),
-    ("hour", "For an hour"),
-    ("session", "For a day"),
-];
+const LOCAL_CHOICES: [(&str, &str); 2] = [("once", "Once"), ("session", "For a day")];
+
+fn decode_hour(value: &Value) -> Result<GrantHour, Refusal> {
+    super::closed(value, "grant.hour", &["grant_id", "from"])?;
+    let id = |key: &str| {
+        value[key]
+            .as_str()
+            .filter(|id| {
+                id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            })
+            .map(str::to_owned)
+            .ok_or_else(|| {
+                invalid(
+                    &format!("grant.hour.{key}"),
+                    "expected 32 lowercase hex characters",
+                )
+            })
+    };
+    Ok(GrantHour {
+        grant_id: id("grant_id")?,
+        from: id("from")?,
+    })
+}
 
 fn choices(value: Option<&Value>) -> Result<Vec<String>, Refusal> {
     let Some(value) = value else {
@@ -331,7 +419,7 @@ fn choices(value: Option<&Value>) -> Result<Vec<String>, Refusal> {
     let array = value
         .as_array()
         .filter(|a| (1..=LOCAL_CHOICES.len()).contains(&a.len()))
-        .ok_or_else(|| invalid("grant.local_choices", "expected one to three local choices"))?;
+        .ok_or_else(|| invalid("grant.local_choices", "expected one or two local choices"))?;
     let mut seen = Vec::new();
     for (index, item) in array.iter().enumerate() {
         let choice = item
@@ -340,7 +428,7 @@ fn choices(value: Option<&Value>) -> Result<Vec<String>, Refusal> {
             .ok_or_else(|| {
                 invalid(
                     &format!("grant.local_choices[{index}]"),
-                    "expected a distinct once, hour or session choice",
+                    "expected a distinct once or session choice",
                 )
             })?;
         seen.push(choice);
@@ -526,15 +614,32 @@ fn alternative_options(
             "grant_id": payload.grant_id(), "duration": duration, "workers": workers,
         })));
     }
-    let local_hour = grant.local_choices.iter().any(|id| id == "hour");
-    if local_hour
-        && variants
+    if let Some(hour) = &grant.hour {
+        if ids.contains(hour.grant_id.as_str()) {
+            return Err(invalid(
+                "grant.hour.grant_id",
+                "repeats the grant id of an alternative",
+            ));
+        }
+        if variants
             .iter()
             .any(|(duration, _)| *duration == GrantDuration::Hour)
-    {
-        return Err(invalid(
-            "grant.local_choices",
-            "hour can't stand beside an alternative that lasts an hour",
+        {
+            return Err(invalid(
+                "grant.hour",
+                "can't stand beside an alternative that lasts an hour",
+            ));
+        }
+        // Build the record once with the base's own time. If that works, only the time
+        // of the yes can still be wrong.
+        grant.hour_record(grant.hour_base()?.1.issued_at_ms as i64)?;
+        backed.push((
+            (GrantDuration::Hour, false),
+            json!({
+                "id": format!("grant:{}", hour.grant_id), "label": "For an hour", "effect": "grant",
+                "detail": HEAD_ONLY, "grant_id": hour.grant_id, "duration": GrantDuration::Hour,
+                "workers": false,
+            }),
         ));
     }
     if let Some(encoded) = &grant.local_statement_b64url {
@@ -650,6 +755,51 @@ pub struct GrantLocalAnswer {
 }
 
 impl GrantAlternatives {
+    /// The alternative that the hour is built from, and its record.
+    fn hour_base(&self) -> Result<(&GrantCardBody, Grant), Refusal> {
+        let from = self.hour.as_ref().map(|hour| &hour.from);
+        for (index, entry) in self.alternatives.iter().enumerate() {
+            let record = entry.record(&format!("grant.alternatives[{index}]"))?;
+            if Some(&record.id) == from {
+                return Ok((entry, record));
+            }
+        }
+        Err(invalid(
+            "grant.hour.from",
+            "names no alternative of this card",
+        ))
+    }
+
+    fn hour_record(&self, issued_at_ms: i64) -> Result<Option<GrantCardBody>, Refusal> {
+        let hour = self
+            .hour
+            .as_ref()
+            .ok_or_else(|| invalid("grant.hour", "missing"))?;
+        let (entry, base) = self.hour_base()?;
+        let payload = entry.payload_at("grant.hour.from", &base)?;
+        let (record, payload) = match hour_grant(&base, &payload, &hour.grant_id, issued_at_ms) {
+            Ok(built) => built,
+            Err(refusal) if refusal.field == "issued_at_ms" => return Ok(None),
+            Err(refusal) => {
+                return Err(invalid(
+                    "grant.hour.from",
+                    format!(
+                        "an hour can't be built from this alternative: {}",
+                        refusal.field
+                    ),
+                ))
+            }
+        };
+        let record = Record::Grant(record)
+            .canonical_bytes()
+            .map_err(|refusal| invalid("grant.hour", refusal.code()))?;
+        Ok(Some(GrantCardBody {
+            record_b64url: URL_SAFE_NO_PAD.encode(record),
+            payload_b64url: URL_SAFE_NO_PAD.encode(payload.canonical_bytes()),
+            subject_names: None,
+        }))
+    }
+
     pub fn local_answer(
         &self,
         choice: &str,

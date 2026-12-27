@@ -1727,6 +1727,12 @@ impl ConsentStore {
                         "choice must name an option",
                     ));
                 }
+                if let Some(refusal) = grant_cards::hour_refusal(&grant_containers, grant_approval, now_ms) {
+                    return Ok(Mutation {
+                        value: AnswerOutcome::CardRefused { record, refusal },
+                        settlements,
+                    });
+                }
                 grant_cards::refuse_ended_approval(
                     &record.request,
                     flow_secrets.as_ref(),
@@ -2327,6 +2333,8 @@ pub enum GrantApproval<'a> {
     Card(&'a GrantSignature),
     /// The signatures of a chosen alternative or of a batch's records.
     GrantCard(&'a CardSignatures),
+    /// The signature of the hour that starts with the yes, and the time of the yes.
+    Hour(&'a GrantSignature, i64),
     /// The filed statement's signed local decision from a paired device.
     Local(&'a Value),
     /// The signatures of an automation install card's grant entries.

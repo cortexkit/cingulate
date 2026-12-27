@@ -704,6 +704,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "grant-secrets/v1",
             "secret-rule-port/v1",
             "secret-hour/v1",
+            "grant-hour/v1",
             "secret-sign-in/v1",
             "grant-places/v1",
             "grant-subject-names/v1",

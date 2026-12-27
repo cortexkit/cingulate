@@ -450,6 +450,8 @@ pub(super) enum ExtendedAnswer<'a> {
     ChoiceOnly,
     Local(&'a Value),
     Signatures(CardSignatures),
+    /// The hour that starts with the yes: its signature and the time of the yes.
+    Hour(GrantSignature, i64),
 }
 
 pub(super) fn check_extended_answer<'a>(
@@ -459,9 +461,12 @@ pub(super) fn check_extended_answer<'a>(
     trusted_desktop: bool,
 ) -> Result<ExtendedAnswer<'a>, Refusal> {
     let invalid = |message| Refusal::new("elicitation_invalid_answer", message);
+    let hour = grant.chosen_hour(choice);
     let signed = grant.signed_things(choice)?;
     let local = matches!(grant, GrantRequest::Alternatives(alternatives) if alternatives.local_choices.iter().any(|id| id == choice));
-    let allowed: &[&str] = if !signed.records.is_empty() {
+    let allowed: &[&str] = if hour.is_some() {
+        &["grantSignatures", "grantListSignature", "issuedAtMs"]
+    } else if !signed.records.is_empty() {
         &["grantSignatures", "grantListSignature"]
     } else if local && !trusted_desktop {
         &["secretUseAnswer", "envelope_b64url", "signature_b64url"]
@@ -476,6 +481,10 @@ pub(super) fn check_extended_answer<'a>(
         return Err(invalid(
             "answer carries members not permitted for this grant choice",
         ));
+    }
+    if let Some(hour) = hour {
+        let (signature, issued_at_ms) = grant.hour_signature(hour, params)?;
+        return Ok(ExtendedAnswer::Hour(signature, issued_at_ms));
     }
     if !signed.records.is_empty() {
         return CardSignatures::parse(params, &signed).map(ExtendedAnswer::Signatures);

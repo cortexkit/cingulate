@@ -2131,12 +2131,8 @@ with only the differences allowed by [the payload contract](grant-payload-v2.md#
 A worker's own request uses a local `secret_use` card, not a grant card with
 alternatives.
 
-The filer may add `grant.local_choices`, a nonempty array of `once`, `session` and,
-since 0.87.0, `hour`, without duplicates. File `hour`, there or in a statement's
-`durations`, only when `catalog.list` advertises `secret-hour/v1` and
-`consent.app_features` with `secret-hour` names at least one app and none that lacks it.
-[That hour counts from the yes](consent-phone-v2.md#an-hour-from-the-yes-0870), and a
-card can't have it beside an alternative that ends an hour after the question. `grant.local_statement_b64url` is
+The filer may add `grant.local_choices`, a nonempty array of `once` and `session`
+without duplicates. `grant.local_statement_b64url` is
 required exactly when `local_choices` is present. It contains the unchanged
 canonical vault statement, in unpadded base64url, scoped to this head alone and
 binding the same head, secret and destination as the rows. It MUST be
@@ -2150,6 +2146,35 @@ The statement must include each offered local
 duration. The vault that filed the card settles local
 choices, even when a paired device answered. A session is local to that vault's
 computer.
+
+**An hour that starts with the yes (0.92.0).** An alternative that ends an hour after
+`issued_at_ms` also runs while the card waits. Instead, add
+`grant.hour: {"grant_id": …, "from": …}`: a new record id, and the grant id of the
+alternative on this card that lasts, without the workers. That alternative must have the
+decision `use`, one row, one computer and no `replaces`. The device builds the record from it at the yes, see
+the [app contract](consent-phone-v2.md#a-permission-for-an-hour-from-the-yes-0920).
+
+- File it only when `catalog.list` advertises `grant-hour/v1` and `consent.app_features`
+  with `grant-hour` names at least one app and none that lacks it. An app that arrives
+  later without the feature can only decline.
+- It doesn't shorten the card. Give the alternatives a `deliver_until_ms` after the card's
+  end, at most 7 days after `issued_at_ms`.
+- The id is reserved like that of a filed record, so another card with it refuses
+  `elicitation_request_conflict`.
+- After the yes, `answered_choice_id` is `grant:<grant_id>`, and `grant_container_b64url`
+  has the finished record, whose `issued_at_ms` is the time of the yes. Build the record
+  again with `hour_grant` and compare, and verify the signature as always. You may get the
+  container from Connected Devices before your read of the answer returns; then wait for
+  the answer, which stays readable for 24 hours.
+
+A filing refuses `elicitation_invalid_request` and names `grant.hour`, `grant.hour.from`
+or `grant.hour.grant_id` if it breaks one of these rules or also has a prepared hour.
+See the [samples](../../test-vectors/grant-hour-v1/README.md).
+
+For the card of a worker, a statement's `durations` may contain `hour` when
+`catalog.list` advertises `secret-hour/v1` and `consent.app_features` with `secret-hour`
+names at least one app and none that lacks it.
+[That hour counts from the yes](consent-phone-v2.md#an-hour-from-the-yes-0870), too.
 
 When `catalog.list` advertises `grant-card-batch/v1`, `grant.records` instead
 carries 2–32 closed `{record_b64url, payload_b64url}` entries. It excludes the
@@ -2169,7 +2194,7 @@ as `grant.alternatives[1].payload_b64url.rows[0].holder` or
 For a signed fleet alternative, `consent.get`, `consent.await` and
 `consent.answers` return `answered_choice_id: "grant:<grant_id>"` and the
 chosen `grant_container_b64url`. Only that record is queued for publication.
-For a local choice, `answered_choice_id` is `once`, `session` or `hour`; a paired
+For a local choice, `answered_choice_id` is `once` or `session`; a paired
 answer also returns `secret_use_envelope_b64url` and
 `secret_use_signature_b64url`. The trusted local Desktop's unsigned route
 returns neither. The filing vault verifies the signed answer before granting

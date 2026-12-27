@@ -91,6 +91,12 @@ pub enum CardAnswerRefusal {
     /// An approving answer on a card with a temporary preview sent no
     /// `previewChallenge`.
     PreviewRequired,
+    /// The time of the yes to an hour lies before the record it is built from.
+    SignedBeforeCard,
+    /// That time is more than two minutes ahead of this computer's clock.
+    SignedAhead,
+    /// The hour has already ended.
+    HourOver,
 }
 
 impl CardAnswerRefusal {
@@ -102,6 +108,9 @@ impl CardAnswerRefusal {
             Self::PickInvalid { .. } => "elicitation_pick_invalid",
             Self::PresenceRequired => "elicitation_presence_required",
             Self::PreviewRequired => "elicitation_preview_required",
+            Self::SignedBeforeCard => "signed_before_card",
+            Self::SignedAhead => "signed_ahead",
+            Self::HourOver => "hour_over",
         }
     }
 }

@@ -9,7 +9,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     chooses_grant, option_grants, record::BatchGrantContainer, refuse, AnswerProvenance,
-    ElicitationRecord, Error, GrantApproval, RequestIdentity, Result, State, Subject,
+    CardAnswerRefusal, ElicitationRecord, Error, GrantApproval, RequestIdentity, Result, State,
+    Subject,
 };
 
 type Container = (String, Vec<u8>);
@@ -101,6 +102,25 @@ pub(super) fn containers(
         (_, _, GrantApproval::Card(_)) => {
             return Err(invalid("grantSignature requires a grant approval"))
         }
+        (Some(grant), _, _) if grant.chosen_hour(choice).is_some() => {
+            let GrantApproval::Hour(signature, issued_at_ms) = approval else {
+                return Err(invalid("an hour from the yes requires its signature"));
+            };
+            // Without a record the time is before the card, see `hour_refusal`.
+            grant
+                .hour_record(issued_at_ms)
+                .map_err(Error::Refused)?
+                .map(|entry| entry.signed_container(signature, None))
+                .transpose()
+                .map_err(Error::Refused)?
+                .into_iter()
+                .collect()
+        }
+        (_, _, GrantApproval::Hour(..)) => {
+            return Err(invalid(
+                "issuedAtMs requires the choice of an hour from the yes",
+            ))
+        }
         (Some(grant), _, _) if grant.alternatives() || grant.batch() => {
             let signed = grant.signed_things(choice).map_err(Error::Refused)?;
             match approval {
@@ -119,6 +139,32 @@ pub(super) fn containers(
         _ => vec![],
     };
     Ok(result)
+}
+
+/// A device whose clock was wrong, or whose answer took too long, signs again.
+const CLOCK_TOLERANCE_MS: i64 = 120_000;
+const HOUR_MS: i64 = 3_600_000;
+
+/// Why an open card doesn't take the signed hour. `built` is what [`containers`] made
+/// of it. The card stays open for another signature.
+pub(super) fn hour_refusal(
+    built: &[Container],
+    approval: GrantApproval<'_>,
+    now_ms: i64,
+) -> Option<CardAnswerRefusal> {
+    let GrantApproval::Hour(_, issued_at_ms) = approval else {
+        return None;
+    };
+    // A record was built, so the time is in range and the sums can't overflow.
+    if built.is_empty() {
+        Some(CardAnswerRefusal::SignedBeforeCard)
+    } else if issued_at_ms > now_ms + CLOCK_TOLERANCE_MS {
+        Some(CardAnswerRefusal::SignedAhead)
+    } else if issued_at_ms + HOUR_MS <= now_ms {
+        Some(CardAnswerRefusal::HourOver)
+    } else {
+        None
+    }
 }
 
 pub(super) fn local_answer(
@@ -157,10 +203,15 @@ fn record_ids(
     request: &ConsentRequest,
 ) -> std::result::Result<BTreeSet<String>, cingulate_decode::Refusal> {
     if let Some(grant) = &request.grant {
+        let hour = match grant {
+            GrantRequest::Alternatives(grant) => grant.hour.as_ref(),
+            _ => None,
+        };
         return Ok(grant
             .payloads()?
             .iter()
             .map(|payload| payload.grant_id().to_owned())
+            .chain(hour.map(|hour| hour.grant_id.clone()))
             .collect());
     }
     if request.has_option_grants() {
@@ -303,8 +354,9 @@ pub(super) fn matches<'a>(
         }
         count += 1;
     }
-    // The same option without a signature is a different, local answer.
-    if record.request.has_option_grants() {
+    // The same option without a signature is a different, local answer. A time before
+    // the card gives no record for the hour, and that isn't the answer either.
+    if record.request.has_option_grants() || record.request.offers_grant_hour() {
         return Ok(conn.query_row(
             "SELECT count(*)=?2 FROM grant_card_outbox WHERE elicitation_id=?1",
             params![record.elicitation_id, count],

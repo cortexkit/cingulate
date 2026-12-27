@@ -238,7 +238,8 @@ statement. List, watch, get and answer all enforce the feature:
 
 | Kind | Feature |
 |---|---|
-| Secret use and secret-bearing flow installs | `secret-use-approval`, plus `secret-sign-in` to allow [signing in with a saved login](#signing-in-with-a-saved-login-0870) and `secret-hour` to allow a card with [an hour from the yes](#an-hour-from-the-yes-0870) |
+| Secret use and secret-bearing flow installs | `secret-use-approval`, plus `secret-sign-in` to allow [signing in with a saved login](#signing-in-with-a-saved-login-0870) and `secret-hour` to allow a worker's card with [an hour from the yes](#an-hour-from-the-yes-0870) |
+| Grant card with [an hour from the yes](#a-permission-for-an-hour-from-the-yes-0920) | the features of the grant card, plus `grant-hour` to allow it |
 | Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
@@ -1673,7 +1674,7 @@ answer refuses `elicitation_grant_card_required`, as for other missing grant
 features. The single-record card is unchanged.
 
 On an alternatives card the served body is `grant: {alternatives:
-[{record_b64url, payload_b64url, card}], local_choices?, local_statement_b64url?}`.
+[{record_b64url, payload_b64url, card}], local_choices?, local_statement_b64url?, hour?}`.
 On a batch it is `grant: {records: [{record_b64url, payload_b64url, card}]}`.
 Both arrays stay in filing order and carry the ordinary rendered `card` on
 each entry, not on `grant` itself. On a batch show every row with the computers
@@ -1688,7 +1689,7 @@ On an alternatives card an offered option has one of these IDs, in this order:
 | --- | --- | --- |
 | `once` | Once | Covers only this Fonso, not its workers. |
 | `session` | For a day | Covers only this Fonso, not its workers. |
-| `grant:<grant_id>` (hour) | For an hour | Covers only this Fonso, not its workers. |
+| `grant:<grant_id>` (hour, prepared or [from the yes](#a-permission-for-an-hour-from-the-yes-0920)) | For an hour | Covers only this Fonso, not its workers. |
 | `grant:<grant_id>` (lasting) | Until you revoke it | Covers only this Fonso, not its workers. |
 | `grant:<grant_id>` (lasting with workers) | Until you revoke it | Covers the Fonso and all its workers. |
 | `decline` | Decline | Absent |
@@ -1721,6 +1722,65 @@ duration and route's device, not the signature. The verified local Desktop
 uses the unsigned route and sends only the card ID, choice and features.
 No `grantSignatures` are allowed on a local choice. See the
 [filing and requester contract](consent-requester-v2.md#alternative-and-batch-grant-cards-0550).
+
+### A permission for an hour from the yes (0.92.0)
+
+The card of a main agent offers "For an hour" as a signed permission like "Until you
+revoke it": it covers the Fonso in all its chats on that computer, without its workers,
+and other computers see it and can revoke it. If the vault prepared its record with the
+question, the hour would run while the card waits. So the card has `grant.hour` instead,
+and your app builds the record when the person allows it:
+
+```json
+{"hour": {"grant_id": "39393939393939393939393939393939", "from": "37373737373737373737373737373737"}}
+```
+
+`grant_id` is the id of the new record. `from` is the grant id of the alternative on this
+card that lasts until it's revoked, for the Fonso without its workers. The option looks
+like that of a prepared hour: its id is `grant:<grant_id>`, with `duration: "hour"` and
+`workers: false`. There is no `card` for it: it allows the same as the alternative that
+`from` names.
+
+1. Take the time of the yes by the computer's clock, as described under
+   [the computer's time](#the-computers-time-0720): `servedAtMs` plus
+   what a steady clock has counted since then.
+2. Build the record and its payload from the alternative's own bytes, which you have
+   checked like every other alternative, with `hour_grant` from `cingulate-grant` 0.6.8.
+   The time, the id, the end and the payload's digest are new, all else stays. The hour
+   and the delivery end exactly 3,600,000 ms after the yes.
+3. Sign that record and send:
+
+```json
+{"elicitationId": "el_1", "choiceId": "grant:39393939393939393939393939393939",
+ "clientFeatures": ["…", "grant-hour"], "issuedAtMs": 1700000300000,
+ "grantSignatures": [{"grant_id": "39393939393939393939393939393939", "signer": "…", "signature_b64url": "…"}]}
+```
+
+Send `issuedAtMs` only for this choice. Approvals builds the same record from it.
+
+A time that can't be right gives `{"ok": false, "code": …, "elicitation": {…}}`. The card
+is still open and comes back with the computer's time, so the app can ask for a new
+signature:
+
+| `code` | Meaning |
+|---|---|
+| `signed_before_card` | The yes is dated before the question. The device's clock is wrong. |
+| `signed_ahead` | The yes is dated more than 120 seconds ahead of the computer. The device's clock is wrong. |
+| `hour_over` | The answer arrived when its hour was already over. |
+
+**After a lost reply, send the same bytes again.** They give `alreadyAnswered: true`, also
+when the hour is over. Another time or signature gives `code: "conflict"` with the settled
+card, for example when two devices allowed it at once; the first one counts.
+
+Only offer Decline if the card contradicts itself: `from` names no such alternative, the
+new id stands on the card already, the option is missing or differs, or the card also has
+a prepared hour.
+
+Declare `grant-hour` in `clientFeatures`. Approvals advertises `grant-hour/v1`. Without
+the feature, list, watch and get serve the card unchanged, and only Decline works. The
+vault files such a card only when every app that the person uses declares it.
+
+[Samples](../../test-vectors/grant-hour-v1/README.md) on all three routes.
 
 ### One signature for a whole card (0.75.0)
 
@@ -2131,15 +2191,9 @@ only Decline. Then say that the app needs an update.
 
 ### An hour from the yes (0.87.0)
 
-On a computer that shares permissions, "For an hour" was a permission that the vault
-prepared with the question. So its hour ran while the card waited. `hour` can now be a
-choice for this computer, like `once` and `session`:
-
-- **On a `grant` card**, `local_choices` contains `hour`. The option is
-  `{"id": "hour", "label": "For an hour", "effect": "grant"}` with the same `detail` as
-  the other two, between `once` and `session`. The card then has no
-  `grant:<grant_id>` option with `duration: "hour"`.
-- **On a `secret_use` card**, the v4 statement's `durations` contain `hour`.
+A worker that wants to use a saved secret gets a `secret_use` card. On a computer that
+shares permissions, its v4 statement may list `hour` in `durations`, beside `once` and
+`session`. The hour starts with the person's yes, however long the card has waited.
 
 The answer has the form of `once` and `session`, with `duration: "hour"` and
 `grant_expires_at_ms` = `issued_at_ms` + 3,600,000 in the envelope. `issued_at_ms` is the
@@ -2151,9 +2205,9 @@ card unchanged, and Decline works. Any other answer refuses `elicitation_invalid
 and the card stays open. An app that reads what it signs in full already refuses the
 unknown duration, so it offers only Decline. Then say that the app needs an update.
 
-A card that was filed with a prepared hour keeps it until the hour is over.
-
-[Samples](../../test-vectors/secret-hour-v1/README.md) on all three routes.
+[Samples](../../test-vectors/secret-hour-v1/README.md) on all three routes. For the card
+of a main agent, `local_choices` could also contain `hour` from 0.87.0 to 0.91.0. No
+vault has sent that, and it is refused now.
 
 #### The envelope of a fleet statement
 

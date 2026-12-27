@@ -43,8 +43,8 @@ pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, Compariso
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{
     signed_digests, CardSignatures, GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration,
-    GrantLocalAnswer, GrantRequest, GrantSignature, SignedBy, SignedDeny, SignedGrant, SignedLift,
-    SignedRecord, SignedThings,
+    GrantHour, GrantLocalAnswer, GrantRequest, GrantSignature, SignedBy, SignedDeny, SignedGrant,
+    SignedLift, SignedRecord, SignedThings,
 };
 pub use option_grants::{option_signed_things, OptionGrant};
 pub use sandbox_escape::{bound_worker_title, AlwaysPrograms, SandboxEscape, SandboxLevel};
@@ -1079,15 +1079,18 @@ impl ConsentRequest {
     /// Whether the card offers an hour that counts from the person's yes, on a computer
     /// that shares permissions. Only an app that declares `secret-hour` can sign that.
     pub fn offers_local_hour(&self) -> Result<bool, Refusal> {
-        if let Some(body) = &self.secret_use {
-            return Ok(body.statements()?.iter().any(|statement| {
-                statement.is_fleet() && statement.statement().durations().contains(&Duration::Hour)
-            }));
-        }
-        Ok(
-            matches!(&self.grant, Some(GrantRequest::Alternatives(grant))
-            if grant.local_choices.iter().any(|choice| choice == "hour")),
-        )
+        let Some(body) = &self.secret_use else {
+            return Ok(false);
+        };
+        Ok(body.statements()?.iter().any(|statement| {
+            statement.is_fleet() && statement.statement().durations().contains(&Duration::Hour)
+        }))
+    }
+
+    /// Whether the card offers a permission for an hour whose record the device builds
+    /// at the yes. Only an app that declares `grant-hour` can sign that.
+    pub fn offers_grant_hour(&self) -> bool {
+        matches!(&self.grant, Some(GrantRequest::Alternatives(grant)) if grant.hour.is_some())
     }
 
     pub fn is_secret_card(&self) -> bool {

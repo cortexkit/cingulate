@@ -19,6 +19,8 @@ mod grant_card;
 #[allow(dead_code)]
 #[path = "support/grant_card_v2.rs"]
 mod grant_card_v2;
+#[path = "support/grant_hour.rs"]
+mod grant_hour;
 #[allow(dead_code)]
 #[path = "support/grant_secrets_input.rs"]
 mod grant_secrets_input;
@@ -62,6 +64,7 @@ mod secrets {
     mod desktop_trust_required;
     mod desktop_vault_cards;
     mod forwarded_secrets;
+    mod grant_hour;
     mod local_secret_cards;
     mod local_secret_use;
     mod multi_host_secrets;

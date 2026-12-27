@@ -831,9 +831,19 @@ fn secret_hour_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "secret-hour-v1";
     pin(
         name,
-        "e894fbd1b3593fc270f6b73dc1297d3f463345ab57664c1fa7cc8e2e73f035ed",
+        "567df8f51be7614200edc6177d74747b46215e6b43bdc92d22d56dec297c799d",
     );
-    coverage(name, 5);
+    coverage(name, 2);
+}
+
+#[test]
+fn grant_hour_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "grant-hour-v1";
+    pin(
+        name,
+        "ed236949b7c948897ce0ec26c871ddacc173a178188320494b480265e9ada983",
+    );
+    coverage(name, 8);
 }
 
 #[test]

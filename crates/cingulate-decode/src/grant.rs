@@ -14,7 +14,9 @@ use crate::{Fact, Refusal};
 mod choices;
 mod container;
 mod signatures;
-pub use choices::{GrantAlternatives, GrantBatch, GrantDuration, GrantLocalAnswer, GrantRequest};
+pub use choices::{
+    GrantAlternatives, GrantBatch, GrantDuration, GrantHour, GrantLocalAnswer, GrantRequest,
+};
 pub use container::{SignedDeny, SignedGrant, SignedLift, SignedRecord};
 pub use signatures::{signed_digests, CardSignatures, SignedBy, SignedThings};
 
