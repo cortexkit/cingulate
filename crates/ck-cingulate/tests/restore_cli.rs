@@ -242,7 +242,7 @@ fn restore_cli_uses_fixture_members_and_another_users_folder() {
 }
 
 /// The restore can come before Approvals ever ran here. It then makes the store, and
-/// Approvals opens only one that has the names which the service gives it.
+/// Approvals opens only one with the module id and the namespace that the service gives it.
 #[test]
 fn approvals_opens_the_store_that_a_restore_made() {
     let setup = Setup::new(false);
