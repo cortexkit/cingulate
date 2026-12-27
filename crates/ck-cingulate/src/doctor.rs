@@ -290,7 +290,7 @@ fn stale_revokes(conn: &Connection, now_ms: i64) -> rusqlite::Result<Option<Find
     let stale = finding(
         "revokes.stale",
         Severity::Warning,
-        "Some permission removals have waited over 6 days for their module. They take effect when it runs again: start each module shown with `ck module start`. If you uninstalled it, there's nothing to do.",
+        "Some permission removals have waited over 6 days for a module to confirm them, so it may still use them. Start each module shown with `ck module start`, or restart it, unless you uninstalled it.",
         details,
     );
     Ok(Some(because(stale, waiting)))

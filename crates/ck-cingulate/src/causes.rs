@@ -52,7 +52,7 @@ const PERMISSIONS_EXPIRED: Definition = Definition::new(
 const REMOVALS_WAITING: Definition = Definition::new(
     "removals_waiting",
     "connection",
-    "Permissions were removed over six days ago, but the service that keeps them has not run since. They end when it runs again. If it was uninstalled, there is nothing to do.",
+    "A module has not confirmed a removal of permissions for more than six days, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
 )
 .with_values(&[Value::thing("module", "module"), Value::new("count", ValueType::Count)]);
 const SETTINGS_UNREADABLE: Definition = Definition::new(

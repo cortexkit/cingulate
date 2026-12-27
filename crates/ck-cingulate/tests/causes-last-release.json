@@ -58,7 +58,7 @@
     {
       "code": "removals_waiting",
       "group": "connection",
-      "about": "Permissions were removed over six days ago, but the service that keeps them has not run since. They end when it runs again. If it was uninstalled, there is nothing to do.",
+      "about": "A module has not confirmed a removal of permissions for more than six days, so it may still use them. Start it, or restart it if it runs. If it was uninstalled, there is nothing to do.",
       "values": [
         {
           "name": "count",
