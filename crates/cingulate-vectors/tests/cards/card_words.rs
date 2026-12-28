@@ -1,10 +1,14 @@
-use std::collections::BTreeSet;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use serde_json::{json, Value};
+use subc_protocol::scope::ScopeKind;
 
 use crate::{
     card_words::*,
-    support::{owner, stamp, Fixture},
+    support::{owner, stamp, worker, Fixture},
 };
 
 mod permission_english;
@@ -289,5 +293,35 @@ fn english_paths(card: &Value, paths: &mut BTreeSet<String>) {
             _ => panic!("unclassified card text: {key}"),
         };
         walk(value, key, data_fields, paths);
+    }
+}
+
+/// Code Tools files the reason of its question in English and as a phrase. The card shows the
+/// English as a fact, and the phrase has to stand at the same fact in `words`.
+#[tokio::test]
+async fn folder_cards_of_code_tools_keep_the_words_of_their_reason() {
+    let filings: BTreeMap<String, Value> = serde_json::from_str(include_str!(
+        "../fixtures/code-tools-folder-cards-v1/access.json"
+    ))
+    .unwrap();
+    assert_eq!(filings.len(), 6);
+    let code_tools = worker::stamp("aft", ScopeKind::Head);
+    for (name, filing) in filings {
+        let f = Fixture::open(None).await;
+        f.handler.set_access_runtime(Arc::new(PermissionRuntime));
+        let filed = exchange(&f, &code_tools, "consent.request", filing.clone()).await;
+        let id = result(&filed)["elicitation_id"].as_str().unwrap();
+        let read = get(&f, id, json!([])).await;
+        let card = result(&read);
+        let (text, words) = if filing["kind"] == "macos_permission" {
+            (&filing["steps"], &filing["words"]["steps"])
+        } else {
+            (&filing["reason"], &filing["words"]["reason"])
+        };
+        assert!(words["code"].is_string(), "{name}");
+        let facts = card["facts"].as_array().unwrap();
+        let place = facts.iter().position(|fact| fact["value"] == *text);
+        let place = place.unwrap_or_else(|| panic!("{name}: {card}"));
+        assert_eq!(card["words"]["facts"][place]["value"], *words, "{name}");
     }
 }

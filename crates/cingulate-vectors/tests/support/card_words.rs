@@ -309,7 +309,7 @@ impl Resolver for Names {
     }
 }
 
-struct PermissionRuntime;
+pub struct PermissionRuntime;
 
 #[async_trait]
 impl AccessRuntime for PermissionRuntime {
