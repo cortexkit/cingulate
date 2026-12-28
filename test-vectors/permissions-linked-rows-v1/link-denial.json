@@ -1,0 +1,75 @@
+{
+  "provider_rows": [
+    {
+      "agent_id": "agent-juniper",
+      "effect": "deny",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-juniper",
+        "kind": "agent"
+      },
+      "id": "bot-wren",
+      "module": "ridge-vault",
+      "scope": "bot_access",
+      "scope_label": "Use the Wren bot",
+      "service": "forgehub",
+      "subject_label": "Wren bot"
+    },
+    {
+      "agent_id": "agent-juniper",
+      "ends_with_row": "bot-wren",
+      "granted_at_ms": 1000000,
+      "holder": {
+        "agent_id": "agent-juniper",
+        "kind": "agent"
+      },
+      "id": "repo-alder",
+      "module": "ridge-vault",
+      "scope": "bot_access",
+      "scope_label": "Read Alder",
+      "service": "forgehub",
+      "subject_label": "Wren bot"
+    }
+  ],
+  "reply": {
+    "modules": [
+      {
+        "grants": [
+          {
+            "agent_id": "agent-juniper",
+            "effect": "deny",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-juniper",
+              "kind": "agent"
+            },
+            "id": "bot-wren",
+            "module": "ridge-vault",
+            "scope": "bot_access",
+            "scope_label": "Use the Wren bot",
+            "service": "forgehub",
+            "subject_label": "Wren bot"
+          },
+          {
+            "agent_id": "agent-juniper",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-juniper",
+              "kind": "agent"
+            },
+            "id": "repo-alder",
+            "module": "ridge-vault",
+            "scope": "bot_access",
+            "scope_label": "Read Alder",
+            "service": "forgehub",
+            "subject_label": "Wren bot"
+          }
+        ],
+        "module": "ridge-vault",
+        "status": "ok"
+      }
+    ],
+    "version": "aedf013282e37f9956bc5c87a2a3a0190aabe92fbbfbe98370ef4df7a3f528c2"
+  },
+  "request": {}
+}

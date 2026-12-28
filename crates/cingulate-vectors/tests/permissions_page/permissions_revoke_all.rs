@@ -350,6 +350,46 @@ async fn marker_present_on_live_last_read_and_local_kept_rows() {
     assert!(marker_present(kept_row));
 }
 
+#[tokio::test]
+async fn links_use_the_kept_rows_in_the_final_inventory_and_reject_a_replacement_duplicate() {
+    let statuses = new_statuses();
+    let parent = fleet_row("bot", "bot", 10);
+    let mut dependent = row(MODULE, "repo", "agent-alf");
+    dependent["ends_with_row"] = json!("bot");
+    let provider = |rows| runtime(rows, true, true, true, Bus::Listed, &statuses);
+    let fixture = open_fixture(provider(vec![parent, dependent.clone()])).await;
+    let live = list(&fixture.handler, json!({})).await;
+    let parent = find_row(&module_entry(&live, MODULE)["grants"], "bot");
+    let removed = revoke_all_of_row(&fixture, parent, true).await.unwrap();
+    assert_eq!(removed["results"][0]["outcome"], "pending");
+
+    fixture
+        .handler
+        .set_permissions_runtime(provider(vec![dependent.clone()]));
+    let page = list(&fixture.handler, json!({})).await;
+    let grants = &module_entry(&page, MODULE)["grants"];
+    assert_eq!(find_row(grants, "bot")["revoke"]["scope"], "all_computers");
+    assert_eq!(find_row(grants, "repo"), &dependent);
+
+    let replacement = fleet_row("bot", "bot", 11);
+    fixture
+        .handler
+        .set_permissions_runtime(provider(vec![dependent.clone(), replacement]));
+    let page = list(&fixture.handler, json!({})).await;
+    let grants = &module_entry(&page, MODULE)["grants"];
+    assert_eq!(
+        grants
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["id"] == "bot")
+            .count(),
+        2
+    );
+    dependent.as_object_mut().unwrap().remove("ends_with_row");
+    assert_eq!(find_row(grants, "repo"), &dependent);
+}
+
 #[tokio::test(start_paused = true)]
 async fn marker_missing_for_capability_bus_and_row_exclusions() {
     for (fleet_cap, durable_cap) in [(false, true), (true, false), (false, false)] {

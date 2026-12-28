@@ -59,6 +59,9 @@ Returns `{grants: [row, ...]}`, live grants only, filtered to one agent when
 | `words?` | The facts for showing the row in the person's language, with the same text forms as on cards. See [Words on a permission row](#words-on-a-permission-row). |
 | `problem?` | `{"reason": "…", "text": "…"}` when the permission is in force, but something keeps it from working now, for example a module that is allowed in chats and gives a faulty description of itself. Surfaces show `text` as given below the row, as a warning, and keep offering the removal. `reason` is a code for tests with an open vocabulary: never build a sentence from it, and show nothing if `text` is missing. Two reasons are common to all modules. One is `catching_up`, on every shared permission that a module doesn't apply for now because it hasn't received all shared records again, for example after a restore from a backup. Its `text` is "Doesn't count yet: this computer is still catching up with your other computers." and then what the module does meanwhile: "Until then, you're asked." if it asks for each use, or "Until then, requests wait." if it holds them back. The other is `computer_removed`, when this computer has been removed from the account: "Doesn't count: it was given for a CortexKit account that this computer isn't in any more." It comes before `catching_up`. A denial goes on counting meanwhile and has no such member. (0.81.0) Approvals has always passed the member on unchanged, and a reader that doesn't know it shows the row as before. |
 | `stopped_by?` | On a grant only: the `id` of a [denial](#a-denial-that-stops-a-grant-0770) in the same module's list that covers this grant completely, so that nothing is allowed through it now. Absent when nothing stops it, and also when a denial covers only a part of it. |
+| `ends_with_row?` (0.94.0) | The `id` of the grant whose removal also ends this grant. Removing this grant on its own leaves that one. |
+| `service?` (0.94.0) | An id such as `github`, of 1–64 lowercase ASCII letters, digits or hyphens, for a service without a plugin. |
+| `plugin?` (0.94.0) | The plugin the permission is about. An object with `id` (the full Catalog name, like [a card's `target.id`](consent-requester-v2.md#the-service-a-card-is-about-0780): 1–214 visible ASCII characters without spaces) and optional `name` (1–64 Unicode scalar values without hidden characters). Other members are allowed. Not sent with `service`. |
 
 **(0.51.0)** In the next Cingulate release, each `permissions.list_all` row's `module` equals its
 enclosing `modules[].module`. Approvals enforces this, and a revoke addresses
@@ -119,6 +122,11 @@ and expired ids both answer `not_found`, never a module fault. A revoke that
 ends work running under the grant answers `{outcome: "revoked", stopping: true}`;
 the work's final state shows on the next read. Repeating a finished revoke
 answers `not_found`.
+
+**(0.94.0)** A `revoked` reply, with or without `stopping: true`, may carry
+`ended`, an array of 1–100 distinct string ids of other rows that ended in the
+same transaction, in the module's order. It MUST NOT include the id being
+revoked or be sent with `not_found`, `save_unconfirmed`, or a refusal.
 
 **(0.66.0)** A provider that declares `grant-revoke/v1` may answer
 `{outcome: "save_unconfirmed", message: "<provider text>"}`. The grant no
@@ -670,6 +678,24 @@ Vectors: [`list-all-ok`](../../test-vectors/permissions-v1/list-all-ok.json),
 [`list-all-unsupported`](../../test-vectors/permissions-v1/list-all-unsupported.json),
 [`list-all-unchanged`](../../test-vectors/permissions-v1/list-all-unchanged.json).
 
+#### Related permissions (0.94.0)
+
+Approvals declares `permissions-linked-rows/v1`. No client feature is needed:
+apps that don't know `ends_with_row`, `service` or `plugin` can ignore them and
+show each row as before. In both live and
+`last_read` replies, Approvals checks links against the final `grants` in the same
+module entry after filtering, including any kept rows that the reader gets.
+The named id must be a string that appears exactly once, on a different row
+with the same `holder` object. Both rows must be grants (no `effect` member),
+and the named row must not itself carry a link. A link never crosses computers.
+Approvals drops an unproven link, an invalid `service` or `plugin`, or both
+`service` and `plugin` if both are present. It keeps the rows.
+
+If an app gets no link, it MUST NOT infer anything about what else a removal
+will end. A link applies only to the list the app got from this computer, even
+when it offers a removal on all computers. See the
+[samples](../../test-vectors/permissions-linked-rows-v1/README.md).
+
 ### Permissions last read (0.70.0)
 
 Approvals declares `permissions-last-read/v1`. A reader that sends
@@ -913,6 +939,18 @@ dropped with a warning and the outcome stays `revoked` (or `stopping`). With
 carries one. No client feature is needed: apps ignore a member they don't
 know. A reader shows `message` as the module's own sentence about what this
 removal also changed, as given.
+
+**(0.94.0)** Approvals passes `ended` beside `outcome: "revoked"` or
+`outcome: "stopping"` when it read the pressed row live while preparing the
+removal. It keeps only ids in that same read, in the order the module sent them,
+and omits the member if none remain. An id is not excluded just because it is
+also another target in the same call. An invalid list is dropped as a whole with
+a warning and the outcome is unchanged. For `targets`, `ended` belongs to the
+individual target's result. It never appears beside `pending`, for
+`scope: "all_computers"`, or on any other outcome. If `ended` is missing, the
+reply makes no claim about other rows; the app reads the list again.
+`ended` does not remove extra rows from a `last_read` snapshot; the next live read
+shows the module's current list.
 
 **(0.89.0)** <a id="a-modules-own-reasons-0890"></a>A module can say why in a form that apps can
 put into the person's language: a list `causes`, as in [Why something failed](consent-phone-v2.md#why-something-failed).

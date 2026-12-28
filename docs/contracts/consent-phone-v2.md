@@ -834,6 +834,11 @@ several permissions: `summary` names the first one and counts the others (` · a
 more`), and `details` has a line for each. If different Fonsos had them, there is no
 `subject`, and `about` lists the Fonsos.
 
+(0.94.0) A `permissions.revoke` result with `ended` uses the same grouped form for
+that target's entry. The pressed permission comes first; the others follow in
+the order the module reported, with their `words` when they fit. This makes no
+extra entries for the other permissions. Without `ended`, the entry is unchanged.
+
 - For one permission, `summary` is `Revoked · ` and its `scope_label`, and for a denial
   `Removed a "Don't allow" · ` and its `scope_label`. If the row has no scope text,
   the summary uses its subject or says `a permission in` and the module name.

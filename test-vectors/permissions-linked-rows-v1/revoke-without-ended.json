@@ -1,0 +1,12 @@
+{
+  "provider_reply": {
+    "outcome": "revoked"
+  },
+  "reply": {
+    "outcome": "revoked"
+  },
+  "request": {
+    "id": "bot-wren",
+    "module": "ridge-vault"
+  }
+}

@@ -4,12 +4,17 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Apps can show on the Permissions page which permissions end together with another one, and which service or plugin a
+  permission is for. After a removal on this computer the reply and the history name everything that ended with it.
+  New optional members `ends_with_row`, `service` and `plugin` on a row and `ended` in a module's reply, new capability
+  `permissions-linked-rows/v1`. Approvals takes out a link that isn't certain. What a removal does stays the same.
 - When you remove several permissions at once and the disk is full in between, the page now says which ones are
   removed. Before, the whole removal looked failed. A removal that stops for another reason now says that it isn't
   known, instead of that nothing was removed.
 - A card for a command outside the sandbox can carry a sentence of the service that files it, directly under the
   command: for example that only one program runs outside and the rest stays inside. New optional member
-  `sandbox_escape.command_note`, new capability `sandbox-escape-command-note/v1`. Apps already show it as `commandNote`.
+  `sandbox_escape.command_note`, new capability `sandbox-escape-command-note/v1`. Apps get it as
+  `commandNote`: the phones show it already, Alfonso from the version after 0.2.2 on.
 - The contract says which codes of a refused removal mean that nothing was removed.
 - Add three settings cards to `config-plan-filed-v1`: two that say for certain that declining puts the file back, and
   one of a program that asks before it writes. The app contract says which words fit when a card doesn't tell.

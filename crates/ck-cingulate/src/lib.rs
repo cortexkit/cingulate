@@ -64,6 +64,7 @@ mod permissions;
 mod permissions_deny_check;
 mod permissions_email_scope;
 mod permissions_fleet;
+mod permissions_linked_rows;
 mod permissions_list_warnings;
 mod permissions_report_removed;
 mod permissions_sign;
@@ -543,6 +544,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Shared rows say beforehand whether they can be removed on all
                 // computers (`fleet.revoke_all`).
                 permissions::REVOKE_ALL_CAPABILITY.into(),
+                permissions_linked_rows::CAPABILITY.into(),
                 went_back::CAPABILITY.into(),
                 SERVED_TIME_CAPABILITY.into(),
                 // The vault may call `consent.detach` for its cards about a saved secret.
@@ -1078,6 +1080,7 @@ struct Inner {
     access_runtime: StdMutex<Arc<dyn AccessRuntime>>,
     permissions_runtime: StdMutex<Arc<dyn PermissionsRuntime>>,
     email_scope_warnings: permissions_email_scope::Warnings,
+    linked_row_warnings: permissions_linked_rows::Warnings,
     module_warnings: permissions_fleet::ModuleWarnings,
     permissions_list_warnings: permissions_list_warnings::Warnings,
     denial_records: permissions::DenialRecordCache,
@@ -1539,6 +1542,7 @@ impl Handler {
                 )),
                 grant_revokes: grant_revoke::State::default(),
                 email_scope_warnings: permissions_email_scope::Warnings::default(),
+                linked_row_warnings: permissions_linked_rows::Warnings::default(),
                 module_warnings: permissions_fleet::ModuleWarnings::default(),
                 permissions_list_warnings: permissions_list_warnings::Warnings::default(),
                 denial_records: permissions::DenialRecordCache::default(),

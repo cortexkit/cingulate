@@ -547,6 +547,16 @@ fn permissions_installed_module_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn permissions_linked_rows_manifest_covers_exact_bytes() {
+    let name = "permissions-linked-rows-v1";
+    pin(
+        name,
+        "319d238814d630beb6edb619e722cbb26b4524db5336b2d5343c49d08d31d6f6",
+    );
+    coverage(name, 15);
+}
+
+#[test]
 fn astrocyte_media_requester_manifest_covers_exact_bytes() {
     let name = "consent-requester-astrocyte-media-v1";
     pin(

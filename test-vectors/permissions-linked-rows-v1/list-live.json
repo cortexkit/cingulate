@@ -1,0 +1,94 @@
+{
+  "reply": {
+    "modules": [
+      {
+        "grants": [
+          {
+            "granted_at_ms": 1000000,
+            "holder": {
+              "kind": "operator"
+            },
+            "id": "branch-view",
+            "module": "orchard-connect",
+            "plugin": {
+              "id": "@daybreak/branch-view",
+              "name": "Branch View"
+            },
+            "scope": "read_branches",
+            "scope_label": "Read branches in the Orchard project",
+            "subject_label": "Branch View"
+          }
+        ],
+        "module": "orchard-connect",
+        "status": "ok"
+      },
+      {
+        "grants": [
+          {
+            "agent_id": "agent-juniper",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-juniper",
+              "kind": "agent"
+            },
+            "id": "bot-wren",
+            "module": "ridge-vault",
+            "scope": "bot_access",
+            "scope_label": "Use the Wren bot",
+            "service": "forgehub",
+            "subject_label": "Wren bot"
+          },
+          {
+            "agent_id": "agent-juniper",
+            "ends_with_row": "bot-wren",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-juniper",
+              "kind": "agent"
+            },
+            "id": "repo-alder",
+            "module": "ridge-vault",
+            "scope": "bot_access",
+            "scope_label": "Read Alder",
+            "service": "forgehub",
+            "subject_label": "Wren bot"
+          },
+          {
+            "agent_id": "agent-juniper",
+            "ends_with_row": "bot-wren",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-juniper",
+              "kind": "agent"
+            },
+            "id": "repo-birch",
+            "module": "ridge-vault",
+            "scope": "bot_access",
+            "scope_label": "Open issues in Birch",
+            "service": "forgehub",
+            "subject_label": "Wren bot"
+          },
+          {
+            "agent_id": "agent-juniper",
+            "ends_with_row": "bot-wren",
+            "granted_at_ms": 1000000,
+            "holder": {
+              "agent_id": "agent-juniper",
+              "kind": "agent"
+            },
+            "id": "repo-cedar",
+            "module": "ridge-vault",
+            "scope": "bot_access",
+            "scope_label": "Write to Cedar",
+            "service": "forgehub",
+            "subject_label": "Wren bot"
+          }
+        ],
+        "module": "ridge-vault",
+        "status": "ok"
+      }
+    ],
+    "version": "899206112fb9a2e52b83060546f279ed9192f05fe86881abd854fdd2d940ea81"
+  },
+  "request": {}
+}

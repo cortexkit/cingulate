@@ -1,0 +1,22 @@
+{
+  "provider_reply": {
+    "ended": [
+      "repo-alder",
+      "repo-birch",
+      "repo-cedar"
+    ],
+    "outcome": "revoked"
+  },
+  "reply": {
+    "ended": [
+      "repo-alder",
+      "repo-birch",
+      "repo-cedar"
+    ],
+    "outcome": "revoked"
+  },
+  "request": {
+    "id": "bot-wren",
+    "module": "ridge-vault"
+  }
+}

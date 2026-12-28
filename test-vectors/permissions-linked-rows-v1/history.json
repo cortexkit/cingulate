@@ -1,0 +1,264 @@
+{
+  "with_ended": {
+    "entries": [
+      {
+        "answeredAtMs": 1060000,
+        "answeredBy": {
+          "device": "3d47aa11bb22cc33dd44ee55ff660077",
+          "kind": "person"
+        },
+        "choice": {
+          "answer": "Revoked",
+          "effect": "remove",
+          "id": "this_computer",
+          "label": "Revoked"
+        },
+        "details": [
+          {
+            "label": "Permission",
+            "value": "Use the Wren bot"
+          },
+          {
+            "label": "Permission",
+            "value": "Read Alder"
+          },
+          {
+            "label": "Permission",
+            "value": "Open issues in Birch"
+          },
+          {
+            "label": "Permission",
+            "value": "Write to Cedar"
+          },
+          {
+            "label": "Kept by",
+            "value": "Ridge Vault"
+          },
+          {
+            "label": "Revoked on",
+            "value": "This computer"
+          }
+        ],
+        "id": "rm_1060000_1",
+        "kind": "permission_removed",
+        "subject": {
+          "agentId": "agent-juniper",
+          "headAgentId": "agent-juniper",
+          "label": "agent-juniper"
+        },
+        "summary": "Revoked · Use the Wren bot · and 3 more",
+        "was": "allow",
+        "words": {
+          "choice": {
+            "answer": {
+              "code": "answer_revoked",
+              "module": "cingulate"
+            }
+          },
+          "details": [
+            {
+              "label": {
+                "code": "permission",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "bot_wren",
+                "module": "ridge-vault"
+              }
+            },
+            {
+              "label": {
+                "code": "permission",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "repo_alder",
+                "module": "ridge-vault"
+              }
+            },
+            {
+              "label": {
+                "code": "permission",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "repo_birch",
+                "module": "ridge-vault"
+              }
+            },
+            {
+              "label": {
+                "code": "permission",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "repo_cedar",
+                "module": "ridge-vault"
+              }
+            },
+            {
+              "label": {
+                "code": "kept_by",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "module_name",
+                "module": "cingulate",
+                "values": {
+                  "module": {
+                    "id": "ridge-vault",
+                    "name": "Ridge Vault"
+                  }
+                }
+              }
+            },
+            {
+              "label": {
+                "code": "revoked_on",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "this_computer",
+                "module": "cingulate"
+              }
+            }
+          ],
+          "summary": {
+            "join": "dots",
+            "of": [
+              {
+                "code": "history_revoked",
+                "module": "cingulate"
+              },
+              {
+                "code": "bot_wren",
+                "module": "ridge-vault"
+              },
+              {
+                "code": "and_more",
+                "module": "cingulate",
+                "values": {
+                  "count": 3
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "names": {},
+    "servedAtMs": 1060000
+  },
+  "without_ended": {
+    "entries": [
+      {
+        "answeredAtMs": 1060000,
+        "answeredBy": {
+          "device": "3d47aa11bb22cc33dd44ee55ff660077",
+          "kind": "person"
+        },
+        "choice": {
+          "answer": "Revoked",
+          "effect": "remove",
+          "id": "this_computer",
+          "label": "Revoked"
+        },
+        "details": [
+          {
+            "label": "About",
+            "value": "Wren bot"
+          },
+          {
+            "label": "Permission",
+            "value": "Use the Wren bot"
+          },
+          {
+            "label": "Kept by",
+            "value": "Ridge Vault"
+          },
+          {
+            "label": "Revoked on",
+            "value": "This computer"
+          }
+        ],
+        "id": "rm_1060000_1",
+        "kind": "permission_removed",
+        "subject": {
+          "agentId": "agent-juniper",
+          "headAgentId": "agent-juniper",
+          "label": "agent-juniper"
+        },
+        "summary": "Revoked · Use the Wren bot",
+        "was": "allow",
+        "words": {
+          "choice": {
+            "answer": {
+              "code": "answer_revoked",
+              "module": "cingulate"
+            }
+          },
+          "details": [
+            {
+              "label": {
+                "code": "about",
+                "module": "cingulate"
+              },
+              "value": "as_written"
+            },
+            {
+              "label": {
+                "code": "permission",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "bot_wren",
+                "module": "ridge-vault"
+              }
+            },
+            {
+              "label": {
+                "code": "kept_by",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "module_name",
+                "module": "cingulate",
+                "values": {
+                  "module": {
+                    "id": "ridge-vault",
+                    "name": "Ridge Vault"
+                  }
+                }
+              }
+            },
+            {
+              "label": {
+                "code": "revoked_on",
+                "module": "cingulate"
+              },
+              "value": {
+                "code": "this_computer",
+                "module": "cingulate"
+              }
+            }
+          ],
+          "summary": {
+            "join": "dots",
+            "of": [
+              {
+                "code": "history_revoked",
+                "module": "cingulate"
+              },
+              {
+                "code": "bot_wren",
+                "module": "ridge-vault"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "names": {},
+    "servedAtMs": 1060000
+  }
+}

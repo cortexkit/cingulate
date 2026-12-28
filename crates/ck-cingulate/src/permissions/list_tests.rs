@@ -411,7 +411,7 @@ async fn last_read_drops_expired_and_successfully_removed_rows() {
             MODULE,
             id,
             false,
-            false,
+            &PreparedRevoke::default(),
         )
         .await;
     }
@@ -1173,9 +1173,10 @@ async fn revoked_and_stopping_pass_only_valid_messages_and_ignore_not_found() {
                 MODULE,
                 "row-1",
                 false,
-                false,
+                &PreparedRevoke::default(),
             )
             .await
+            .0
         }
     };
 
@@ -1297,7 +1298,16 @@ async fn a_refused_direct_removal_is_pending_only_when_it_is_also_stored() {
         };
         let inner = &fixture.handler.inner;
         let runtime = fixture.runtime.as_ref();
-        let reply = revoke_here(runtime, inner, provider, MODULE, "row-1", no_bus, false).await;
+        let (reply, _) = revoke_here(
+            runtime,
+            inner,
+            provider,
+            MODULE,
+            "row-1",
+            no_bus,
+            &PreparedRevoke::default(),
+        )
+        .await;
         assert_eq!(reply, expected, "durable {durable}, no bus {no_bus}");
     }
     let text = log.text();

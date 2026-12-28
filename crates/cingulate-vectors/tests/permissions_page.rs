@@ -20,6 +20,8 @@ mod fleet;
 mod installed_module;
 #[path = "support/permissions_last_read.rs"]
 mod last_read;
+#[path = "support/permissions_linked_rows.rs"]
+mod linked_rows;
 #[allow(dead_code)]
 #[path = "support/list_signature.rs"]
 mod list_signature;
@@ -51,6 +53,7 @@ mod permissions_page {
     mod permissions_incomplete;
     mod permissions_installed_module;
     mod permissions_last_read;
+    mod permissions_linked_rows;
     mod permissions_no_bus;
     mod permissions_revoke_all;
     mod permissions_save_unconfirmed;

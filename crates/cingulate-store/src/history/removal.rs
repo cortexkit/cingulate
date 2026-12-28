@@ -51,6 +51,11 @@ pub struct RemovalReport<'a> {
     pub more: u64,
 }
 
+enum RemovalGroup<'a> {
+    Revoke(&'a [&'a Value]),
+    Report(RemovalReport<'a>),
+}
+
 /// The part of the details that can be dropped, apart from the place and module.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Rows {
@@ -99,13 +104,29 @@ impl ConsentStore {
         by: HistoryPerson<'_>,
         removed_at_ms: i64,
     ) -> Result<()> {
-        self.write_removal(removed, Some(report), by, removed_at_ms)
+        self.write_removal(
+            removed,
+            Some(RemovalGroup::Report(report)),
+            by,
+            removed_at_ms,
+        )
+    }
+
+    /// Record the rows ended by one revoke, with the pressed row first.
+    pub fn record_grouped_revoke(
+        &self,
+        removed: RemovedPermission<'_>,
+        rows: &[&Value],
+        by: HistoryPerson<'_>,
+        now_ms: i64,
+    ) -> Result<()> {
+        self.write_removal(removed, Some(RemovalGroup::Revoke(rows)), by, now_ms)
     }
 
     fn write_removal(
         &self,
         removed: RemovedPermission<'_>,
-        report: Option<RemovalReport<'_>>,
+        group: Option<RemovalGroup<'_>>,
         by: HistoryPerson<'_>,
         answered_at_ms: i64,
     ) -> Result<()> {
@@ -171,21 +192,27 @@ impl ConsentStore {
         ];
         let mut about = Vec::new();
         let mut details = Vec::new();
-        let (subject, removal_rows, first_line, more) = if let Some(report) = &report {
-            details.extend(pressed_line(report.pressed, &words));
-            let first = report.rows.first().and_then(|row| reported_holder(row));
-            let rest = report.rows.len().saturating_sub(1) as u64 + report.more;
+        let (subject, removal_rows, first_line, more) = if let Some(group) = &group {
+            let (rows, extra) = match group {
+                RemovalGroup::Revoke(rows) => (*rows, 0),
+                RemovalGroup::Report(report) => {
+                    details.extend(pressed_line(report.pressed, &words));
+                    (report.rows, report.more)
+                }
+            };
+            let first = rows.first().and_then(|row| reported_holder(row));
+            let rest = rows.len().saturating_sub(1) as u64 + extra;
             if rest == 0 {
                 (first, None, single(&mut details), 0)
             } else {
                 let subject = first.filter(|first| {
                     first.agent_id.is_some()
-                        && report.rows.iter().all(|row| {
+                        && rows.iter().all(|row| {
                             reported_holder(row).and_then(|who| who.agent_id) == first.agent_id
                         })
                 });
                 if subject.is_none() {
-                    for row in report.rows {
+                    for row in rows {
                         if let Some(id) =
                             reported_holder(row).and_then(|who| known(who.agent_id.as_deref()?))
                         {
@@ -197,18 +224,16 @@ impl ConsentStore {
                 }
                 let start = details.len();
                 details.extend(
-                    report
-                        .rows
-                        .iter()
+                    rows.iter()
                         .map(|row| permission_line(row, removed.module_id)),
                 );
-                details.extend(more_line(report.more));
+                details.extend(more_line(extra));
                 (
                     subject,
                     Some(Rows {
                         start,
-                        len: report.rows.len(),
-                        more: report.more,
+                        len: rows.len(),
+                        more: extra,
                     }),
                     Some(start),
                     rest,
@@ -249,7 +274,7 @@ impl ConsentStore {
         };
         let agent_id = full.subject.as_ref().and_then(|who| who.agent_id.clone());
         self.transaction(|tx| {
-            let id = if let Some(report) = report {
+            let id = if let Some(RemovalGroup::Report(report)) = group {
                 // The report id cannot contain the colon that separates it from the module.
                 let id = format!("rm_report_{}:{}", removed.module_id, report.id);
                 let exists = tx.query_row(

@@ -377,20 +377,20 @@ async fn provider_list(
     }
 }
 
-async fn revoke_here(
+async fn revoke_here<'a>(
     runtime: &dyn PermissionsRuntime,
     inner: &Inner,
     provider: Provider,
     module: &str,
     id: &str,
     no_bus: bool,
-    remembered: bool,
-) -> Value {
-    if remembered {
+    prepared: &'a PreparedRevoke,
+) -> (Value, Vec<&'a Value>) {
+    if prepared.remembered {
         // A shared row id may now name a newer grant the person never saw.
         // Keep the queued removal, which retains the reviewed fleet identity
         // and gives the holder a request time. A direct {id} has neither.
-        return json!({"outcome":"pending"});
+        return (json!({"outcome":"pending"}), Vec::new());
     }
     let durable_delivery = provider.durable && !no_bus;
     let unreachable = if durable_delivery {
@@ -399,11 +399,12 @@ async fn revoke_here(
         "module_unreachable"
     };
     if !provider.ready {
-        return json!({"outcome":unreachable});
+        return (json!({"outcome":unreachable}), Vec::new());
     }
     // A lost reply does not prove the grant survived. A durable revoke's
     // confirmation resolves the uncertainty.
-    match tokio::time::timeout(
+    let mut ended = Vec::new();
+    let answer = match tokio::time::timeout(
         PROVIDER_TIMEOUT,
         runtime.call(module, REVOKE, json!({"id":id})),
     )
@@ -427,7 +428,7 @@ async fn revoke_here(
                     "revoked"
                 };
                 // A completed removal's message is optional, unlike save_unconfirmed's.
-                let answer = if reply.get("message").is_none() {
+                let mut answer = if reply.get("message").is_none() {
                     json!({"outcome":outcome})
                 } else {
                     match pending_message(&reply) {
@@ -442,6 +443,16 @@ async fn revoke_here(
                         }
                     }
                 };
+                ended = inner.linked_row_warnings.ended(
+                    module,
+                    id,
+                    reply.get("ended"),
+                    prepared.live_rows.as_deref().map(Vec::as_slice),
+                );
+                if !ended.is_empty() {
+                    answer["ended"] =
+                        Value::Array(ended.iter().map(|row| row["id"].clone()).collect());
+                }
                 with_causes(answer, module, causes)
             }
             Some("save_unconfirmed") if provider.durable => {
@@ -470,7 +481,8 @@ async fn revoke_here(
             with_causes(refused(&refusal.code), module, refusal.causes)
         }
         _ => json!({"outcome":unreachable}),
-    }
+    };
+    (answer, ended)
 }
 
 /// `answer` with the reasons that the module itself gave, so that an app can word them.
@@ -623,6 +635,7 @@ impl<'a> ScopedRevoke<'a> {
     }
 }
 
+#[cfg_attr(test, derive(Default))]
 struct PreparedRevoke {
     snapshot: Option<FleetRevokeRow>,
     /// The revoke an all-computers removal of this row already queued, kept
@@ -634,6 +647,8 @@ struct PreparedRevoke {
     remembered: bool,
     /// The permission as it was read, for the history.
     row: Option<Value>,
+    /// The live pre-read that contained the pressed row, shared across targets.
+    live_rows: Option<Arc<Vec<Value>>>,
 }
 
 /// Everything needed after the person confirmed and the targets were checked.
@@ -702,9 +717,12 @@ async fn preflight(
                 )
                 .await
                 {
-                    Ok(list) => (Some(list.rows), false),
+                    Ok(list) => (Some(Arc::new(list.rows)), false),
                     Err(_) if provider.durable && !no_bus => (
-                        inner.grant_revokes.last_read(&module).map(|read| read.rows),
+                        inner
+                            .grant_revokes
+                            .last_read(&module)
+                            .map(|read| Arc::new(read.rows)),
                         true,
                     ),
                     Err(_) => (None, false),
@@ -766,6 +784,7 @@ async fn preflight(
                 check: deny_check::classify(deny_check::TargetRow::Unreadable, name),
                 remembered: false,
                 row: None,
+                live_rows: None,
             });
             continue;
         }
@@ -778,6 +797,11 @@ async fn preflight(
         let row = matching.or_else(|| scoped.all.then_some(kept_row).flatten().map(|row| &row.row));
         let check = deny_check::classify(deny_check::TargetRow::Listed(row), name);
         let read = row.cloned();
+        let live_rows = if matching.is_some() && !*remembered && !scoped.all {
+            rows.clone()
+        } else {
+            None
+        };
         if let Some((fleet, row)) = row.and_then(|row| Some((Fleet::from_row(row)?, row))) {
             let Some(grant_id) = target.grant_id else {
                 return Err(refused("grant_id_required"));
@@ -798,6 +822,7 @@ async fn preflight(
                 check,
                 remembered: *remembered,
                 row: read,
+                live_rows,
             });
         } else {
             if target.grant_id.is_some() {
@@ -813,6 +838,7 @@ async fn preflight(
                 check,
                 remembered: *remembered,
                 row: read,
+                live_rows,
             });
         }
     }
@@ -1069,8 +1095,8 @@ impl Handler {
                     continue;
                 }
             };
-            let outcome = if all {
-                json!({"outcome":"pending"})
+            let (outcome, ended) = if all {
+                (json!({"outcome":"pending"}), Vec::new())
             } else {
                 revoke_here(
                     runtime.as_ref(),
@@ -1079,7 +1105,7 @@ impl Handler {
                     &module,
                     &id,
                     no_bus,
-                    prepared.remembered,
+                    &prepared,
                 )
                 .await
             };
@@ -1088,6 +1114,7 @@ impl Handler {
                     &stamp,
                     &outcome,
                     prepared.row.as_ref(),
+                    &ended,
                     prepared.check.as_ref(),
                     (&module, &name),
                     all,
@@ -1126,6 +1153,7 @@ impl Handler {
         stamp: &Stamp,
         outcome: &Value,
         row: Option<&Value>,
+        ended: &[&Value],
         check: Option<&NeedsCheck>,
         (module_id, module): (&str, &str),
         all_computers: bool,
@@ -1147,7 +1175,7 @@ impl Handler {
             all_computers,
         };
         let generation = self.inner.history_generation.load(Ordering::Relaxed);
-        self.record_removed_permission(stamp, removed, verified)
+        self.record_removed_permission(stamp, removed, ended, verified)
             .await;
         // All the entries of this removal name the same device.
         if let Some(device) = device_to_remember.take() {
@@ -1367,6 +1395,12 @@ impl Handler {
             // computers may still have it.
             let fleet = read_row
                 .and_then(|row| Some(Fleet::from_row(row)?.snapshot(module, id, row.clone())));
+            let contained_pressed = current_row.is_some();
+            let read_row = read_row.cloned();
+            let live_rows = rows
+                .ok()
+                .filter(|_| contained_pressed)
+                .map(|list| Arc::new(list.rows));
             let removal = ConfirmedRemoval {
                 module: module.to_owned(),
                 id: id.to_owned(),
@@ -1382,7 +1416,8 @@ impl Handler {
                     listed: false,
                     check,
                     remembered: remembered_row.is_some(),
-                    row: read_row.cloned(),
+                    row: read_row,
+                    live_rows,
                 },
             };
             let (outcome, _) = self
@@ -1556,6 +1591,10 @@ impl Handler {
             }
         }
         for module in &mut modules {
+            let module_id = module["module"]
+                .as_str()
+                .expect("inventory module id")
+                .to_owned();
             if let Some(grants) = inventory_grants_mut(module) {
                 for fields in grants.iter_mut().filter_map(Value::as_object_mut) {
                     let replies = fields
@@ -1569,6 +1608,7 @@ impl Handler {
                     }
                 }
                 sign::project(grants, signs);
+                self.inner.linked_row_warnings.project(&module_id, grants);
             }
         }
         // The size limit applies to the whole reply, including the version's

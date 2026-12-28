@@ -327,12 +327,21 @@ impl Handler {
         &self,
         stamp: &Stamp,
         removed: RemovedPermission<'_>,
+        ended: &[&Value],
         verified: bool,
     ) {
         let by = person(stamp, verified);
         let now_ms = self.inner.options.clock.now_ms();
         let written = self
-            .with_store(|store| store.record_removed_permission(removed, by, now_ms))
+            .with_store(|store| match removed.row {
+                Some(pressed) if !ended.is_empty() => {
+                    let rows: Vec<_> = std::iter::once(pressed)
+                        .chain(ended.iter().copied())
+                        .collect();
+                    store.record_grouped_revoke(removed, &rows, by, now_ms)
+                }
+                _ => store.record_removed_permission(removed, by, now_ms),
+            })
             .await;
         if let Err(error) = written {
             tracing::warn!(
