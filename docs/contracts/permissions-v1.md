@@ -205,6 +205,25 @@ A grant held by a project covers every agent and worker working in that project.
 
 Surfaces show `holder.label` when present, and otherwise the last component of `project_root`, as "Everyone in <name>". Who answered the card that minted the grant is provenance only, in `card_ref`. Like flow rows, project rows appear only in an unfiltered `permissions.list` and `permissions.list_all`, never in a reply filtered by `agent_id`.
 
+**A project's permission belongs to the project, not to its folder's path (0.94.0).** A person can
+tell CortexKit that a project's folder has moved, and another project can take the old path later. So a
+provider that keeps such permissions, or denials, for a project follows these rules:
+
+- Store the project's id from Agents and Projects beside `project_root` when the person answers, and
+  compare the id when you check a call. Read the call's project fresh for that. An id that begins
+  with `pj-implicit1-` is made from the path of a folder that nobody registered. It proves nothing:
+  treat such a row like one without an id, and store the project's own id once it has one.
+- A row without an id counts only if exactly one project has the row's `project_root` as a folder or
+  in `replacedRoots`, the list of its earlier folders, and the call comes from that project. Store that
+  project's id then. If no project has the path in either place, the row counts for calls from that
+  unregistered folder.
+- After a move, list the row with the new folder in `holder.project_root`, under the same row `id`.
+- A permission for a *folder or file* stays with the path that the card named, and so does an automation
+  that watches a folder. They don't follow a project.
+
+A signed permission or denial names a project only by its path. A provider that doesn't know a call's
+project for certain gives no permission from such a row, and applies such a denial to every call.
+
 ### Module and enrolled grants
 
 A grant can be held by a program rather than an agent, such as a vault

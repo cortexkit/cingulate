@@ -8,6 +8,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   removed. Before, the whole removal looked failed. A removal that stops for another reason now says that it isn't
   known, instead of that nothing was removed.
 - The contract says which codes of a refused removal mean that nothing was removed.
+- The contract says that a permission for a project belongs to the project and not to its folder's path: it follows a
+  project whose folder moves, and another project at the old path doesn't get it.
 
 ## 0.93.0 (ck-cingulate), 0.19.64 (cingulate-vectors)
 
