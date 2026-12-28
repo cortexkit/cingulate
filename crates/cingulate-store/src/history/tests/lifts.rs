@@ -260,8 +260,8 @@ fn a_cut_title_has_the_words_of_the_whole_one() {
         [json!({"written":"Cedar"}), json!({"written":garden})]
     );
 
-    // A cut title that isn't the beginning of the facts keeps the entry in English, and
-    // no name is written into it at a place that was counted in another text.
+    // A stored title that isn't the beginning of the one made from the facts is shown as it
+    // is. The names' places are known only in the title made from the facts.
     let strange = title.replace("on all computers", "everywhere");
     f.db()
         .transaction(|tx| {
