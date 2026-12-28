@@ -5,6 +5,7 @@ mod common;
 mod envelope;
 mod error;
 mod flow;
+mod recovery_transfer;
 mod secret_use;
 mod set;
 mod statement;
@@ -16,6 +17,7 @@ pub use error::{EnvelopeError, SetError, SetProblem, StatementError};
 #[doc(hidden)]
 pub use flow::flow_identity_ok;
 pub use flow::{Connection, Credential, FlowConnection, FlowCredential, FlowIdentity, FlowSecret};
+pub use recovery_transfer::{clean_computer_name, Party, RecoveryTransfer, RecoveryTransferAnswer};
 pub use secret_use::{AgentSecret, LocalProgram, LocalUse, SshKey, Undoable};
 pub use set::StatementSet;
 pub use statement::{Body, Statement};

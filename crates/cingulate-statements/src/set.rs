@@ -72,7 +72,8 @@ fn add(earlier: &[Statement], request_id: &str, encoded: &str) -> Result<Stateme
         return Ok(statement);
     };
     let same = first.relation(&statement);
-    let problem = if !same.kind || statement.kind() == Kind::VaultAccess {
+    let must_be_alone = matches!(statement.kind(), Kind::VaultAccess | Kind::RecoveryTransfer);
+    let problem = if !same.kind || must_be_alone {
         SetProblem::Mixed
     } else if !same.vault {
         SetProblem::Vault

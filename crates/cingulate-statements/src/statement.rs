@@ -4,8 +4,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     common::{malformed, MAX_SAFE_INTEGER},
-    flow, secret_use, vault_access, AgentSecret, Duration, FlowConnection, FlowCredential,
-    FlowSecret, LocalUse, StatementError, VaultAccess,
+    flow, recovery_transfer, secret_use, vault_access, AgentSecret, Duration, FlowConnection,
+    FlowCredential, FlowSecret, LocalUse, RecoveryTransfer, StatementError, VaultAccess,
 };
 
 /// One statement of the vault, read from exactly the bytes that a card carries.
@@ -35,6 +35,8 @@ pub enum Body {
     FlowConnection(FlowConnection),
     /// Access of a program to the vault itself.
     VaultAccess(VaultAccess),
+    /// Giving a backup recovery key to another computer.
+    RecoveryTransfer(RecoveryTransfer),
 }
 
 /// A family of statements with the number after `/v`.
@@ -46,6 +48,7 @@ pub(crate) enum Version {
     Credential(u8),
     Connection(u8),
     Access,
+    RecoveryTransfer,
 }
 
 impl Version {
@@ -65,6 +68,7 @@ impl Version {
             "ck-secret-flow-connect-statement/v1" => Self::Connection(1),
             "ck-secret-flow-connect-statement/v2" => Self::Connection(2),
             "ck-vault-access-statement/v1" => Self::Access,
+            recovery_transfer::STATEMENT_VERSION => Self::RecoveryTransfer,
             _ => return None,
         })
     }
@@ -95,8 +99,7 @@ pub struct Retained {
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
 pub struct Relation {
-    /// Both for a Fonso's secret, both for a local program, or both for an
-    /// automation.
+    /// Both statements ask for the same kind of approval.
     pub kind: bool,
     pub vault: bool,
     pub asking_computer: bool,
@@ -118,6 +121,7 @@ pub(crate) enum Kind {
     LocalProgram,
     Automation,
     VaultAccess,
+    RecoveryTransfer,
 }
 
 #[derive(PartialEq)]
@@ -125,6 +129,7 @@ enum Asker<'a> {
     Agent(Option<&'a str>),
     Flow(&'a flow::FlowIdentity),
     Program(&'a str),
+    Machine(&'a str),
 }
 
 impl Statement {
@@ -163,8 +168,8 @@ impl Statement {
         sha256(&self.bytes)
     }
 
-    /// The vault's id of the request: a ULID, or 64 hex characters for vault
-    /// access.
+    /// The vault's id of the request: 64 hex characters for vault access, 32 hex
+    /// characters for recovery transfer, and a ULID otherwise.
     pub fn request_id(&self) -> &str {
         match &self.body {
             Body::AgentSecret(body) => &body.request_id,
@@ -173,6 +178,7 @@ impl Statement {
             Body::FlowCredential(body) => &body.request_id,
             Body::FlowConnection(body) => &body.request_id,
             Body::VaultAccess(body) => &body.request_id,
+            Body::RecoveryTransfer(body) => &body.request_id,
         }
     }
 
@@ -186,11 +192,12 @@ impl Statement {
             Body::FlowCredential(body) => body.request_expires_at_ms,
             Body::FlowConnection(body) => body.request_expires_at_ms,
             Body::VaultAccess(body) => body.expires_at_ms,
+            Body::RecoveryTransfer(body) => body.expires_at_ms,
         }
     }
 
-    /// The durations to offer, in the vault's order; empty for vault access,
-    /// which has none. Never offer one that isn't here.
+    /// The durations to offer, in the vault's order; empty for vault access and
+    /// recovery transfer, which have none. Never offer one that isn't here.
     pub fn durations(&self) -> &[Duration] {
         match &self.body {
             Body::AgentSecret(body) => &body.durations,
@@ -198,20 +205,20 @@ impl Statement {
             Body::FlowSecret(body) => &body.durations,
             Body::FlowCredential(body) => &body.durations,
             Body::FlowConnection(body) => &body.durations,
-            Body::VaultAccess(_) => &[],
+            Body::VaultAccess(_) | Body::RecoveryTransfer(_) => &[],
         }
     }
 
-    /// Whether this is a fleet statement (`mode: "fleet"`). Its envelope names
-    /// the device by its approval key, every other one by its pairing; see
-    /// [`Device`](crate::Device).
+    /// Whether the statement uses the fleet approval mode (`mode: "fleet"`).
+    /// A recovery transfer names a fleet but has its own device rules; see
+    /// [`Envelope::recovery_transfer`](crate::Envelope::recovery_transfer).
     pub fn is_fleet(&self) -> bool {
         match &self.body {
             Body::AgentSecret(body) => body.version == 4,
             Body::LocalProgram(body) => body.version == 2,
             Body::FlowCredential(body) => body.version == 2,
             Body::FlowConnection(body) => body.version == 2,
-            Body::FlowSecret(_) | Body::VaultAccess(_) => false,
+            Body::FlowSecret(_) | Body::VaultAccess(_) | Body::RecoveryTransfer(_) => false,
         }
     }
 
@@ -271,6 +278,14 @@ impl Statement {
                     asker: Asker::Program(&body.principal),
                 }
             }
+            Body::RecoveryTransfer(body) => {
+                return Origin {
+                    kind: Kind::RecoveryTransfer,
+                    member_id: Some(&body.sender.computer),
+                    asking_member_id: Some(&body.receiver.computer),
+                    asker: Asker::Machine(&body.receiver.machine_id),
+                }
+            }
         };
         Origin {
             kind,
@@ -291,7 +306,7 @@ fn decode_base64(encoded: &str) -> Result<Vec<u8>, StatementError> {
         .map_err(|_| StatementError::Encoding)
 }
 
-fn safe_numbers(value: &Value) -> bool {
+pub(crate) fn safe_numbers(value: &Value) -> bool {
     match value {
         Value::Number(n) => n.as_u64().is_some_and(|n| n <= MAX_SAFE_INTEGER),
         Value::Array(a) => a.iter().all(safe_numbers),
@@ -321,6 +336,10 @@ fn read(bytes: Vec<u8>) -> Result<Retained, StatementError> {
             flow::read(version, &value)?
         }
         Version::Access => (Body::VaultAccess(vault_access::read(&value)?), None),
+        Version::RecoveryTransfer => (
+            Body::RecoveryTransfer(recovery_transfer::read(&value)?),
+            None,
+        ),
     };
     Ok(Retained {
         statement: Statement { bytes, body },

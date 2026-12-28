@@ -867,6 +867,16 @@ fn vault_statements_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn recovery_transfer_statements_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "vault-recovery-transfer-statements-v1";
+    pin(
+        name,
+        "8154dee8611b7374b0818fd35a0108028f3527af43b6524a4187f56a40390872",
+    );
+    coverage(name, 5);
+}
+
+#[test]
 fn email_send_v1_3_recording_matches_its_checksum() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inputs/email-send-v1.3");
     pin_at(

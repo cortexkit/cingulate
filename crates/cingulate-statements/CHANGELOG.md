@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **0.4.0:** Read `ck-vault-recovery-transfer-statement/v1` and build or read its
+  signed allow envelope. **Show both computers' signed names and ids:** use
+  `RecoveryTransfer::short_ids` beside the names. The envelope reader checks the
+  statement binding and its time window, not the signature, route or clock.
+
 - **0.3.0:** A `ck-secret-use-statement/v4` for a saved login may have `"sign_in": true`: the
   agent may then also press the website's sign-in button without asking again.
   `AgentSecret` has the new member `sign_in`. **Say it on your card,** and declare

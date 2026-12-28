@@ -50,6 +50,8 @@ mod served;
 mod support;
 #[path = "support/vault_late_answers.rs"]
 mod vault_late_answers;
+#[path = "support/vault_recovery_transfer_statements.rs"]
+mod vault_recovery_transfer_statements;
 #[path = "support/vault_statements.rs"]
 mod vault_statements;
 #[allow(dead_code)]
@@ -78,5 +80,6 @@ mod secrets {
     mod vault_access;
     mod vault_late_answers;
     mod vault_recovery_passkey;
+    mod vault_recovery_transfer_statements;
     mod vault_statements;
 }

@@ -8,13 +8,14 @@ use crate::{
 };
 
 /// The vault and Approvals refuse a longer envelope.
-const MAX_BYTES: usize = 16_384;
+pub(crate) const MAX_BYTES: usize = 16_384;
 
 /// How the envelope names the device that signs it. Fleet statements
-/// ([`Statement::is_fleet`]) need the approval key, all others the pairing.
+/// ([`Statement::is_fleet`]) need the approval key and vault access needs the
+/// pairing. Recovery transfers accept either, depending on where the person answers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Device<'a> {
-    /// The pairing of this device with the computer: 32 lowercase hex characters.
+    /// The phone's route or pairing fingerprint: 32 lowercase hex characters.
     Pairing(&'a str),
     /// SHA-256 of the device's public approval key: 64 lowercase hex characters.
     ApprovalKey(&'a str),
@@ -54,7 +55,10 @@ impl Envelope {
         let statements = set.statements();
         // A set is of one kind and one mode, so its first statement speaks for all.
         let first = &statements[0];
-        if first.kind() == Kind::VaultAccess {
+        if !matches!(
+            first.kind(),
+            Kind::AgentSecret | Kind::LocalProgram | Kind::Automation
+        ) {
             return Err(EnvelopeError::StatementKind);
         }
         let fingerprint = fingerprint(device, first.is_fleet())?;
@@ -151,7 +155,7 @@ impl Envelope {
         sha256(&self.bytes)
     }
 
-    fn encode(envelope: &Value) -> Result<Self, EnvelopeError> {
+    pub(crate) fn encode(envelope: &Value) -> Result<Self, EnvelopeError> {
         let bytes = serde_jcs::to_vec(envelope).expect("strings and whole numbers encode");
         if bytes.len() > MAX_BYTES {
             return Err(EnvelopeError::TooLarge);

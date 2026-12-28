@@ -51,6 +51,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Vault access has a card and an envelope of its own: read it with
 `Statement::decode_b64url` and build with `Envelope::vault_access`.
 
+Read a recovery transfer with `Statement::decode_b64url`. Show each signed
+computer name beside its id from `RecoveryTransfer::short_ids`; never use a
+display name for routing. Build the envelope with `Envelope::recovery_transfer`,
+using the sending computer's fresh served time, then sign its exact bytes.
+`RecoveryTransferAnswer::decode_b64url` reads the envelope and checks that it
+names the statement and fits its time window. It does not check the signature,
+the route that answered, or whether the sending computer's clock has reached
+the deadline.
+
 A `grant` card's `local_statement_b64url`: decode it with
 `Statement::decode_b64url` and turn it into a set with `StatementSet::from`.
 
@@ -62,10 +71,12 @@ A `grant` card's `local_statement_b64url`: decode it with
 4. Durations come from the statement, never from a list in the app: vaults differ in what they offer.
 5. The vault accepts `issued_at_ms` only within 120 seconds of its own clock. Build the envelope when
    the person presses the button, not when the card opens, with the computer's time (`servedAtMs`
-   plus the time since), not the phone's.
+   plus the time since), not the phone's. For a recovery transfer, read the card again after the
+   system prompt and go on only if it is still open and its time isn't over.
 6. Commands, folders, purposes and names come exactly as the vault wrote them. Make control,
    direction and zero-width characters visible before you draw them; otherwise a command can look
-   different from what runs.
+   different from what runs. Recovery transfer names already have a stricter grammar: a reader
+   refuses names that would need cleaning, rather than changing what was signed.
 7. Show each rule of an API key with `Rule::text`: `nas.home.example:8443/api`,
    `[2001:db8::1]/v1`. A page that shows only the host hides which port the person allows.
 
@@ -77,8 +88,10 @@ It reads secrets for a Fonso (`ck-secret-use-statement/v1` to `v4`), uses on one
 computer (`ck-secret-local-use-statement/v1`, `v2`), secrets, saved keys and
 connections for an automation (`ck-secret-flow-statement/v1` to `v3`,
 `ck-secret-flow-credential-statement/v1`, `v2`,
-`ck-secret-flow-connect-statement/v1`, `v2`) and vault access
-(`ck-vault-access-statement/v1`). The contract is
+`ck-secret-flow-connect-statement/v1`, `v2`), vault access
+(`ck-vault-access-statement/v1`), and recovery transfers
+(`ck-vault-recovery-transfer-statement/v1`). The consent contract is
 [`consent-phone-v2`](https://github.com/cortexkit/cingulate/blob/main/docs/contracts/consent-phone-v2.md);
 samples for other implementations are in
-[`vault-statements-v1`](https://github.com/cortexkit/cingulate/tree/main/test-vectors/vault-statements-v1).
+[`vault-statements-v1`](https://github.com/cortexkit/cingulate/tree/main/test-vectors/vault-statements-v1) and
+[`vault-recovery-transfer-statements-v1`](https://github.com/cortexkit/cingulate/tree/main/test-vectors/vault-recovery-transfer-statements-v1).

@@ -36,6 +36,8 @@ pub enum StatementError {
     Destination(&'static str),
     /// A member of a vault access statement breaks its grammar.
     VaultAccess(&'static str),
+    /// A member of a recovery transfer statement breaks its grammar.
+    RecoveryTransfer(&'static str),
 }
 
 impl StatementError {
@@ -56,6 +58,7 @@ impl StatementError {
             Self::Methods(_) => "methods",
             Self::Destination(_) => "destination",
             Self::VaultAccess(_) => "vault_access",
+            Self::RecoveryTransfer(_) => "recovery_transfer",
         }
     }
 }
@@ -75,6 +78,12 @@ impl fmt::Display for StatementError {
             Self::Flow => "the statement's flow identity is malformed",
             Self::VaultAccess(problem) => {
                 return write!(formatter, "invalid vault access statement: {problem}")
+            }
+            Self::RecoveryTransfer(member) => {
+                return write!(
+                    formatter,
+                    "invalid recovery transfer statement member: {member}"
+                )
             }
             Self::Rules(problem) | Self::Methods(problem) | Self::Destination(problem) => problem,
         })
@@ -105,8 +114,8 @@ pub enum SetProblem {
     RequestId,
     /// An earlier entry has the same request id.
     Repeated,
-    /// Secrets for a Fonso, uses on one computer, secrets for an automation and
-    /// vault access never share a card, and vault access is always alone.
+    /// Different kinds of statement never share a set. Vault access and recovery
+    /// transfers are each always alone.
     Mixed,
     /// The statements come from different vaults.
     Vault,
@@ -165,11 +174,11 @@ impl fmt::Display for SetError {
 
 impl std::error::Error for SetError {}
 
-/// Why an envelope can't be built.
+/// Why an envelope can't be built or read. No variant carries envelope values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum EnvelopeError {
-    /// The statement needs the other function: vault access has its own envelope.
+    /// The statement needs a different kind of envelope.
     StatementKind,
     /// These statements need the other kind of [`Device`](crate::Device).
     DeviceKind,
@@ -181,11 +190,26 @@ pub enum EnvelopeError {
     Partial,
     /// A selected statement doesn't offer this duration.
     Duration,
-    /// The time is at or after the earliest end of the statements, or too large
-    /// for a JSON number.
+    /// The time is outside the permitted window, or too large for a JSON number.
     IssuedAt,
     /// The envelope is longer than the vault accepts.
     TooLarge,
+    /// Not unpadded base64url, or not JSON.
+    Encoding,
+    /// A number is not a whole number from 0 to 2^53 − 1.
+    Number,
+    /// The bytes are not the canonical (RFC 8785) form of their JSON.
+    NotCanonical,
+    /// `v` names an unknown envelope version.
+    UnknownVersion,
+    /// A member is unknown, missing or of the wrong type.
+    Members,
+    /// The decision is not `allow`.
+    Decision,
+    /// The request id does not match the statement.
+    RequestId,
+    /// The digest does not match the statement's original bytes.
+    StatementDigest,
 }
 
 impl EnvelopeError {
@@ -200,6 +224,14 @@ impl EnvelopeError {
             Self::Duration => "duration",
             Self::IssuedAt => "issued_at",
             Self::TooLarge => "too_large",
+            Self::Encoding => "encoding",
+            Self::Number => "number",
+            Self::NotCanonical => "not_canonical",
+            Self::UnknownVersion => "unknown_version",
+            Self::Members => "members",
+            Self::Decision => "decision",
+            Self::RequestId => "request_id",
+            Self::StatementDigest => "statement_digest",
         }
     }
 }
@@ -213,8 +245,16 @@ impl fmt::Display for EnvelopeError {
             Self::Selection => "select at least one statement of the card, each once",
             Self::Partial => "an automation's envelope names all statements of its card",
             Self::Duration => "a selected statement does not offer this duration",
-            Self::IssuedAt => "the issue time is not before the statements' earliest end",
+            Self::IssuedAt => "the issue time is outside the permitted window",
             Self::TooLarge => "the envelope is longer than 16384 bytes",
+            Self::Encoding => "the envelope is not unpadded base64url of JSON",
+            Self::Number => "a number in the envelope is not a whole number from 0 to 2^53 - 1",
+            Self::NotCanonical => "the envelope's bytes must equal their canonical JSON encoding",
+            Self::UnknownVersion => "the envelope's version is unknown",
+            Self::Members => "a member of the envelope is unknown, missing or of the wrong type",
+            Self::Decision => "the envelope decision must be allow",
+            Self::RequestId => "the envelope request id must match the statement",
+            Self::StatementDigest => "the envelope digest must match the statement's digest",
         })
     }
 }

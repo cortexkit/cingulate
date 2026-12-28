@@ -2,6 +2,7 @@
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use cingulate_decode::{ConsentRequest, Refusal, SecretUse, VaultAccess};
+use cingulate_statements::{Body, Statement};
 use serde_json::{json, Value};
 
 const GENERIC: &str = "invalid secret approval statement or envelope";
@@ -127,4 +128,53 @@ fn a_card_for_two_chats_names_none() {
     *second = json!(URL_SAFE_NO_PAD.encode(serde_json::to_vec(&statement).unwrap()));
     let request = ConsentRequest::decode(card).unwrap();
     assert_eq!(request.asking_scope(), None);
+}
+
+fn recovery_transfer_entry() -> Value {
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../test-vectors/vault-recovery-transfer-statements-v1/statements.json"
+    ))
+    .unwrap();
+    let encoded = &vectors["cases"][0]["statement_b64url"];
+    let statement = Statement::decode_b64url(encoded.as_str().unwrap()).unwrap();
+    assert!(matches!(statement.body(), Body::RecoveryTransfer(_)));
+    json!({"request_id": statement.request_id(), "statement_b64url": encoded})
+}
+
+fn known_filing(sample: &str) -> Value {
+    let filing: Value = serde_json::from_str(sample).unwrap();
+    let filing = filing["params"].clone();
+    ConsentRequest::decode(filing.clone()).unwrap();
+    filing
+}
+
+#[test]
+fn a_secret_use_filing_refuses_a_recovery_transfer_statement() {
+    let mut filing = known_filing(include_str!(
+        "../../../test-vectors/secret-use-approval-v2/filer-request.json"
+    ));
+    filing["secret_use"]["items"][0] = recovery_transfer_entry();
+    assert_refused(ConsentRequest::decode(filing).unwrap_err(), GENERIC);
+}
+
+#[test]
+fn a_flow_install_filing_refuses_a_recovery_transfer_statement() {
+    let mut filing = known_filing(include_str!(
+        "../../../test-vectors/flow-install-secrets-v1/filing.json"
+    ));
+    filing["flow_install"]["secrets"][0] = recovery_transfer_entry();
+    let refusal = ConsentRequest::decode(filing).unwrap_err();
+    assert_eq!(refusal.code, "elicitation_invalid_flow_secrets");
+    assert_eq!(refusal.message, "invalid flow secret statements");
+}
+
+#[test]
+fn a_vault_access_filing_refuses_a_recovery_transfer_statement() {
+    let mut filing = known_filing(include_str!("../../../test-vectors/vault-access-cards-served-v1/grant-with-computer-filing-request.json"));
+    filing["vault_access"]["statement_b64url"] =
+        recovery_transfer_entry()["statement_b64url"].clone();
+    assert_refused(
+        ConsentRequest::decode(filing).unwrap_err(),
+        "invalid vault_access statement version",
+    );
 }
