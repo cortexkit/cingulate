@@ -104,10 +104,11 @@ prefrontal) check an answered card against the one they sent. A card filed since
 `requester_ref`, include `single_use` only when true, and include `late: true` only
 when the card settled after a committed detach.
 Each serialized page, including its result envelope, is below 3 MiB. A pending
-list with more records returns `continuation: {expires_at_ms, elicitation_id}`;
-pass that object unchanged as the next list's `continuation`. Ordering remains
-expiry then id. The continuation is a position, not a frozen snapshot: cards
-settled during traversal disappear and new cards before it require a fresh list.
+list with more records returns `continuation: {created_at_ms, elicitation_id}`;
+pass that object unchanged as the next list's `continuation`. The oldest card comes
+first; cards of the same time are in the order of their ids. The continuation is a
+position, not a frozen snapshot: cards settled during traversal disappear, and new
+ones come at the end.
 Answers and outcomes return an integer `continuation` when more rows remain;
 pass it as the next call's `since`. On partial pages `cursor` is the last returned
 answer cursor, so acknowledging it cannot discard unread answers. On final pages
