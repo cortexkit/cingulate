@@ -61,10 +61,14 @@ impl Setup {
         })).collect::<Vec<_>>();
         let plan = json!({
             "schema":"cortexkit.restore-plan/v1", "this_computer":false, "joined":false,
-            "here":{"machine_id":"new"},
+            "lost":{"name":"Study", "machine_id":"old"}, "here":{"machine_id":"new"},
             "backup":{"account_id":"account","device":"old","manifest_id":"backup","commit_hash":"a".repeat(64),"made_at_ms":1},
             "modules":modules
         });
+        self.reply_with(phase, plan)
+    }
+
+    fn reply_with(&self, phase: &str, plan: Value) -> Value {
         let digest = Plan::from_value(plan.clone())
             .unwrap()
             .canonical_digest()
@@ -139,6 +143,62 @@ fn service_rejects_mismatched_or_inactive_steps_before_writing() {
         setup.request(setup.place_kind(), &valid).result,
         AnswerResult::Placed
     );
+}
+
+/// Otherwise the answers would come back under the name of a computer that the
+/// person wasn't asked about.
+#[test]
+fn a_backup_from_another_source_than_the_plan_names_is_refused() {
+    let setup = Setup::new();
+    let write = |computer: Option<&str>, same: bool| {
+        let path = setup.folder.join("restore.json");
+        let mut document: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        document["this_computer"] = json!(same);
+        document["computer"] = match computer {
+            Some(id) => json!({"name":"Study", "machine_id":id}),
+            None => json!({"name":"Study"}),
+        };
+        fs::write(path, serde_json::to_vec(&document).unwrap()).unwrap();
+    };
+    let plan = |lost: Option<&str>, same: bool| {
+        let mut plan = setup.reply("check", None)["plan"].clone();
+        plan["this_computer"] = json!(same);
+        match lost {
+            Some(id) => plan["lost"]["machine_id"] = json!(id),
+            None => drop(plan.as_object_mut().unwrap().remove("lost")),
+        }
+        setup.reply_with("check", plan)
+    };
+    for (source, here, lost, same) in [
+        (Some("old"), false, None, false),
+        (None, false, Some("old"), false),
+        (Some("other"), false, Some("old"), false),
+        (Some("old"), false, Some("old"), true),
+        (Some("old"), true, Some("old"), false),
+        (None, true, None, true),
+    ] {
+        write(source, here);
+        let answer = setup.request(setup.check_kind(), &plan(lost, same));
+        assert_eq!(
+            answer.code, "folder_unreadable",
+            "{source:?} {here}, {lost:?} {same}"
+        );
+    }
+    for (source, lost, same) in [
+        (Some("old"), Some("old"), false),
+        (None, None, false),
+        // The lost entry of a computer's own backup is an older one of the same computer.
+        (Some("here"), None, true),
+        (Some("here"), Some("old"), true),
+    ] {
+        write(source, same);
+        let answer = setup.request(setup.check_kind(), &plan(lost, same));
+        assert_eq!(
+            answer.result,
+            AnswerResult::WouldPlace,
+            "{source:?}, {lost:?} {same}"
+        );
+    }
 }
 
 #[test]

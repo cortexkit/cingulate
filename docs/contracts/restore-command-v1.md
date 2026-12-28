@@ -5,6 +5,12 @@ answers that are already there, and shows the old computer's name where an answe
 from this computer. It does not bring back cards, notices, outboxes, app features or settings. Nobody is waiting
 for the old cards, and another module could do something twice if it read an old yes again.
 
+If the handoff has no `computer`, or one without a `machine_id`, the answers come back all the same (0.92.0;
+earlier versions refuse with `folder_unreadable`). Without a `name`, the history calls it "an earlier computer".
+Such a handoff can't have `this_computer: true`. In a run, the source must be the one in the plan that the person
+confirmed: `this_computer` must be equal. If it is false, `computer.machine_id` must be `lost.machine_id`, or both
+must be missing. Otherwise the command refuses with `folder_unreadable`.
+
 On the same computer, Approvals also queues the newest permission removals to go out again, including removals
 already on this computer. Sending a removal again leaves permissions granted after it in place. The Permissions
 page says when the backup read the store. On a new computer, the history comes back but the removals do not.
@@ -24,7 +30,7 @@ without changing the history. With `--run`, the command first asks the CortexKit
 confirmed this run and which step is next (since 0.90.0; 0.89.0 refuses every call with `--run`). It waits up
 to 20 seconds for the answer. If the service doesn't confirm the step, is too old to know the question (before
 0.25.55) or doesn't answer, the command changes nothing, refuses with `run_unknown` and gives the reason on
-standard error. The [shared restore contract](https://docs.rs/crate/cortexkit-restore/0.1.4/source/CONTRACT.md)
+standard error. The [shared restore contract](https://docs.rs/crate/cortexkit-restore/0.1.6/source/CONTRACT.md)
 defines the handoff, the call, the answers and what the service must confirm.
 
 `--here` says what a restore would find on this computer and changes nothing. While Approvals runs, a local

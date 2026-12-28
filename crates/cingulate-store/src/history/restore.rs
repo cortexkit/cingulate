@@ -5,7 +5,7 @@ use super::{agent, line, read::composed, words, HistoryNames};
 use crate::Result;
 
 pub(crate) struct OldComputer<'a> {
-    pub id: &'a str,
+    pub id: String,
     pub device: String,
     pub name: &'a str,
 }
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn restoring_names_changes_composed_phrases_but_not_filed_names() {
         let computer = OldComputer {
-            id: "sample-id",
+            id: "sample-id".into(),
             device: "sample-device".into(),
             name: "Restored name",
         };
@@ -248,11 +248,11 @@ mod tests {
     #[test]
     fn a_restore_renames_only_the_typed_slots_in_a_modern_row() {
         let computer = OldComputer {
-            id: "10000000000000000000000000000000",
+            id: "10000000000000000000000000000000".into(),
             device: "sample-device".into(),
             name: "Study",
         };
-        let token = super::super::computer(computer.id);
+        let token = super::super::computer(&computer.id);
         let mut entry = json!({
             "kind":"grant", "details":[{"label":"garden","value":format!("Notes in {token} · Version 2 on {token}")}],
             "said":{"details":[{"p":[

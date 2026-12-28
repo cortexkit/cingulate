@@ -77,6 +77,7 @@ fn answer_once(setup: &Setup, ty: FrameType, reply: Value) -> mpsc::Receiver<Val
 fn running(setup: &Setup, phase: &str) -> Value {
     let plan = json!({
         "schema":"cortexkit.restore-plan/v1", "this_computer":false, "joined":false,
+        "lost":{"name":"Study", "machine_id":setup.handoff["computer"]["machine_id"]},
         "here":{"machine_id":"new"},
         "backup":{"account_id":"account", "device":"old", "manifest_id":"backup",
                   "commit_hash":"a".repeat(64), "made_at_ms":1},

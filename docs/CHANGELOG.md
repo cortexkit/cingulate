@@ -9,6 +9,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   needs the next versions of Credential Vault and of all your apps (`grant.hour`, capability `grant-hour/v1`,
   feature `grant-hour`; `hour_grant` in `cingulate-grant` 0.6.8; samples in `grant-hour-v1`).
 - `hour` in `local_choices` of a permission card is refused. No published vault has sent it.
+- Restoring a backup brings the history of answers back also if the backup doesn't say which computer it is from.
+  Before, that stopped the restore. If the backup names another computer than the plan that you confirmed, nothing
+  comes back.
 
 ## 0.91.0 (ck-cingulate), 0.19.62 (cingulate-vectors)
 

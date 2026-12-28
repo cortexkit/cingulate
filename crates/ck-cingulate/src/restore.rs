@@ -207,18 +207,32 @@ fn take_over(
         .read_at_ms
         .and_then(|ms| i64::try_from(ms).ok())
         .ok_or(invalid)?;
-    let computer = handoff.computer.as_ref().ok_or(invalid)?;
-    let machine_id = computer
-        .machine_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
-        .ok_or(invalid)?;
     let conn = backup_connection(&source)?;
     let backup = Backup::read(&conn).map_err(|error| match error {
         cingulate_store::Error::Newer { .. } => Refusal::UpdateRequired,
         _ => Refusal::FolderUnreadable,
     })?;
-    let name = computer.name.as_deref().and_then(computer_name);
+    let computer = handoff.computer.as_ref();
+    let machine_id = computer
+        .and_then(|computer| computer.machine_id.as_deref())
+        .filter(|id| !id.is_empty());
+    // An older backup may not say which computer it is from. The answers come back
+    // all the same, but nobody may take it for this computer's own.
+    if handoff.this_computer && machine_id.is_none() {
+        return Err(invalid);
+    }
+    // The person confirmed the source that the plan names. For a computer's own backup
+    // it often names none, because no lost computer stands in the account.
+    if plan.is_some_and(|plan| {
+        let planned = plan.lost.as_ref().map(|lost| lost.machine_id.as_str());
+        plan.this_computer != handoff.this_computer
+            || (!plan.this_computer && planned != machine_id)
+    }) {
+        return Err(invalid);
+    }
+    let name = computer
+        .and_then(|computer| computer.name.as_deref())
+        .and_then(computer_name);
     let origin = if handoff.this_computer {
         Origin::Here { read_at_ms }
     } else {

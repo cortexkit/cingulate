@@ -13,7 +13,8 @@ pub enum Origin<'a> {
         read_at_ms: i64,
     },
     Elsewhere {
-        machine_id: &'a str,
+        /// Missing if the backup doesn't say it.
+        machine_id: Option<&'a str>,
         name: &'a str,
         read_at_ms: i64,
     },
@@ -54,20 +55,25 @@ impl<'a> Backup<'a> {
     ) -> Result<Counts> {
         let live_step = live.map(readable_step).transpose()?.unwrap_or(0);
         let live_history = live.filter(|_| live_step >= 38);
+        let digest = |text: String| format!("{:x}", Sha256::digest(text))[..32].to_owned();
         let computer = match origin {
             Origin::Here { .. } => None,
             Origin::Elsewhere {
                 machine_id, name, ..
-            } => Some(history::OldComputer {
-                id: machine_id,
-                // As long as the fingerprint of a paired device, which it stands for.
-                device: format!(
-                    "{:x}",
-                    Sha256::digest(format!("restored-computer:{machine_id}"))
-                )[..32]
-                    .to_owned(),
-                name,
-            }),
+            } => {
+                // Without an id, computers of different names must still differ, or the
+                // second one restored would rename the first.
+                let id = machine_id.map_or_else(
+                    || digest(format!("unidentified-computer:{name}")),
+                    str::to_owned,
+                );
+                Some(history::OldComputer {
+                    // The history knows other devices by a fingerprint of 32 digits.
+                    device: digest(format!("restored-computer:{id}")),
+                    id,
+                    name,
+                })
+            }
         };
         let put = put_at.is_some();
         let answers_here = match live_history {

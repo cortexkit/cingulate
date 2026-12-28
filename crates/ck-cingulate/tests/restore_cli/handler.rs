@@ -442,6 +442,52 @@ async fn a_long_computer_name_takes_nothing_away_from_an_answer() {
     assert!(first.get("shortened").is_none());
 }
 
+/// Older backups don't always say which computer they are from. That is no reason to
+/// keep the person's answers from them.
+#[tokio::test]
+async fn a_backup_that_does_not_identify_its_computer_still_brings_the_answers_back() {
+    let setup = Setup::new(false);
+    let answer = json!({"v":1,"kind":"permission_removed","summary":"Removed a permission",
+        "details":[{"label":"Revoked on","value":"This computer"}],
+        "answered_by":{"kind":"person","surface":"operator_app"},
+        "said":{"summary":{"c":"permission_removed"},
+            "details":[{"l":{"c":"revoked_on"},"p":[{"c":"this_computer"}]}]}});
+    let from = [
+        ("attic", Some(json!({"name":"Attic"}))),
+        ("cellar", Some(json!({"name":"Cellar","machine_id":""}))),
+        ("garage", Some(json!({"name":"Garage","machine_id":""}))),
+        ("unknown", None),
+    ];
+    for (id, computer) in from {
+        fs::remove_dir_all(setup.source.parent().unwrap()).unwrap();
+        create_private_dir(setup.source.parent().unwrap()).unwrap();
+        drop(open(&setup.source));
+        entry(&setup.source, id, &answer.to_string());
+        let mut description = setup.handoff.clone();
+        description["computer"] = json!(computer);
+        if computer.is_none() {
+            description.as_object_mut().unwrap().remove("computer");
+        }
+        setup.describe(&description);
+        assert_eq!(setup.check(0)["comes_back"][0]["count"], 1, "{id}");
+        assert_eq!(setup.place(0).pop().unwrap()["result"], "placed", "{id}");
+    }
+    let handler = handler(&setup).await;
+    let reply = app(&handler, "consent.history", json!({})).await;
+    let shown = |id: &str| {
+        let entries = reply["entries"].as_array().unwrap();
+        let entry = entries.iter().find(|entry| entry["id"] == id).unwrap();
+        assert!(entry["answeredBy"].get("surface").is_none());
+        let by = entry["answeredBy"]["deviceName"].clone();
+        assert_eq!(entry["details"][0]["value"], by);
+        by
+    };
+    assert_eq!(shown("attic"), "Attic");
+    assert_eq!(shown("cellar"), "Cellar");
+    assert_eq!(shown("garage"), "Garage");
+    assert_eq!(shown("unknown"), "an earlier computer");
+}
+
 /// `ck` asks the running program before it asks the person, also when the program
 /// couldn't open its store.
 #[tokio::test]
