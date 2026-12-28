@@ -4,6 +4,11 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- When you remove several permissions at once and the disk is full in between, the page now says which ones are
+  removed. Before, the whole removal looked failed. A removal that stops for another reason now says that it isn't
+  known, instead of that nothing was removed.
+- The contract says which codes of a refused removal mean that nothing was removed.
+
 ## 0.93.0 (ck-cingulate), 0.19.64 (cingulate-vectors)
 
 - The history can show an entry in the person's language also if its title is too long for one line, for example a

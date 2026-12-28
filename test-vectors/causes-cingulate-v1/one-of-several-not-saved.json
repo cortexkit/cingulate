@@ -1,0 +1,61 @@
+{
+  "reply": {
+    "result": {
+      "results": [
+        {
+          "id": "grt-1",
+          "module": "example-module",
+          "outcome": "revoked"
+        },
+        {
+          "causes": [
+            {
+              "code": "approvals_unavailable",
+              "group": "disk",
+              "module": "cingulate"
+            },
+            {
+              "code": "disk_full",
+              "group": "disk",
+              "module": "cortexkit-store",
+              "values": {
+                "module": {
+                  "id": "cingulate"
+                }
+              }
+            }
+          ],
+          "code": "permissions_unavailable",
+          "id": "grt-2",
+          "module": "example-module",
+          "outcome": "refused"
+        },
+        {
+          "id": "grt-3",
+          "module": "example-module",
+          "outcome": "revoked"
+        }
+      ]
+    }
+  },
+  "request": {
+    "method": "permissions.revoke",
+    "params": {
+      "scope": "this_computer",
+      "targets": [
+        {
+          "id": "grt-1",
+          "module": "example-module"
+        },
+        {
+          "id": "grt-2",
+          "module": "example-module"
+        },
+        {
+          "id": "grt-3",
+          "module": "example-module"
+        }
+      ]
+    }
+  }
+}

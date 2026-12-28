@@ -761,9 +761,9 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "49308914a2868231dbb0f1362a41b11fa6eea6eb16158ad82bec679720905433",
+        "25916c276efaf9cc2ad907871017833f0523a40686dbcb7505c6b33746474937",
     );
-    coverage(causes, 16);
+    coverage(causes, 17);
 }
 
 #[test]

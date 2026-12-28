@@ -661,3 +661,77 @@ async fn other_holders_are_named_as_on_the_permissions_page() {
         assert_eq!(all[0].get("subject").cloned().unwrap_or_default(), subject);
     }
 }
+
+/// The disk can be full after the first of several removals. The others then say so for
+/// themselves: an error for the whole call would say that nothing was removed.
+#[tokio::test]
+async fn a_removal_that_cannot_be_saved_hides_none_of_the_others() {
+    for (fails, removed) in [("b", vec!["a", "c"]), ("a", vec![])] {
+        let f = open(mail_module(json!([mail("a"), mail("b"), mail("c")]))).await;
+        f.sql()
+            .execute_batch(&format!(
+                "CREATE TRIGGER full BEFORE INSERT ON grant_revokes WHEN NEW.grant_id='{fails}'
+                 BEGIN SELECT RAISE(ABORT,'full'); END"
+            ))
+            .unwrap();
+        let targets = ["a", "b", "c"].map(|id| json!({"module":"plexus","id":id}));
+        let params = json!({"scope":"this_computer","targets":targets});
+        let yes = Some(OperatorAnswer::Confirmed);
+        let reply = routed_revoke(&f.handler, phone(), params, yes).await;
+        assert_eq!(entries(&f).await.len(), removed.len());
+        if removed.is_empty() {
+            assert_eq!(reply.unwrap_err()["code"], "permissions_unavailable");
+            continue;
+        }
+        let reply = reply.unwrap();
+        for result in reply["results"].as_array().unwrap() {
+            if removed.contains(&result["id"].as_str().unwrap()) {
+                assert_eq!(result["outcome"], "revoked", "{reply}");
+                continue;
+            }
+            assert_eq!(result["outcome"], "refused", "{reply}");
+            assert_eq!(result["code"], "permissions_unavailable");
+            assert_eq!(result["causes"][0]["code"], "approvals_unavailable");
+            assert_eq!(result["causes"][0]["module"], "cingulate");
+        }
+    }
+}
+
+/// A removal that stops half-way may have reached the service.
+#[tokio::test]
+async fn a_removal_that_stops_is_unknown_and_not_an_error() {
+    struct Stops(Runtime);
+    #[async_trait]
+    impl PermissionsRuntime for Stops {
+        async fn catalog(&self) -> Result<PermissionsCatalog, String> {
+            self.0.catalog().await
+        }
+        async fn call(
+            &self,
+            module: &str,
+            method: &str,
+            params: Value,
+        ) -> Result<Value, PermissionsCallError> {
+            assert_ne!(method, "permissions.revoke", "stops here");
+            self.0.call(module, method, params).await
+        }
+    }
+    let provider = mail_module(json!([mail("a"), mail("b")]));
+    let runtime = Stops(Runtime::new(vec![provider]));
+    let f = DurableFixture::open(Arc::new(runtime), false).await;
+    let unknown = json!({"outcome":"module_unreachable"});
+    assert_eq!(
+        revoke(&f, json!({"module":"plexus","id":"a"})).await,
+        unknown
+    );
+    let targets = ["a", "b"].map(|id| json!({"module":"plexus","id":id}));
+    let reply = revoke(&f, json!({"scope":"this_computer","targets":targets})).await;
+    let results = reply["results"].as_array().unwrap();
+    assert_eq!(results.len(), 2);
+    for (result, id) in results.iter().zip(["a", "b"]) {
+        assert_eq!(
+            (&result["id"], &result["outcome"]),
+            (&json!(id), &unknown["outcome"])
+        );
+    }
+}

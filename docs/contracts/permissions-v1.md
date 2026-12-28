@@ -920,6 +920,14 @@ transport failures, lost replies and unreadable replies map to `module_unreachab
 When the revoke is stored for a provider with `grant-revoke/v1`, all of these map to
 `pending`, since 0.76.0 also an Error frame: the provider still gets the stored revoke.
 
+**Read `outcome` before `code`.** A provider's code beside `refused` can be spelled like one of
+Approvals' own errors. The error `permissions_unavailable` for the whole call says that nothing was
+removed. The *result* `{"outcome":"refused","code":"permissions_unavailable"}` doesn't: only the
+provider could say so. Tell the person that the removal isn't confirmed, and read the list again.
+These codes beside `refused` do mean that nothing was removed, and a provider MUST NOT use them in a
+refusal of `permissions.revoke` for anything else: `not_a_provider`, `grant_id_required`, `row_changed`,
+`scope_unsupported`, `lift_required` and `operator_confirmation_declined`.
+
 Vectors: [`revoke-revoked`](../../test-vectors/permissions-v1/revoke-revoked.json),
 [`revoke-stopping`](../../test-vectors/permissions-v1/revoke-stopping.json),
 [`revoke-already-gone`](../../test-vectors/permissions-v1/revoke-already-gone.json),
@@ -1242,6 +1250,13 @@ outcomes retain their existing meaning. `this_computer` uses the existing direct
 and, where supported, durable path. `all_computers` uses only the durable
 path with the reviewed fleet identity (see [grant-revoke/v1](grant-revoke-v1.md)).
 Only later list reads report outcomes from other computers.
+
+(0.94.0) If Approvals can't save one of the removals, for example because the disk is full, and
+earlier targets are already removed, that target has `outcome: "refused"`, the code
+`permissions_unavailable` and Approvals' `causes`; the others have their own outcomes. Before, the whole
+call failed with that error although some permissions were gone. If the first target can't be saved,
+the whole call still fails and nothing was removed. See
+[`one-of-several-not-saved.json`](../../test-vectors/causes-cingulate-v1/one-of-several-not-saved.json).
 
 **(0.66.0)** Each `this_computer` result with `outcome: "pending"` may also
 carry `message` on the same terms as the single reply. **(0.71.0)** So may each

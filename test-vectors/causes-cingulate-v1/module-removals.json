@@ -109,6 +109,77 @@
     "stored_for_the_module": true
   },
   {
+    "case": "catching_up",
+    "module_answers": {
+      "code": "permissions_unavailable",
+      "detail": {
+        "causes": [
+          {
+            "code": "shared_permissions_paused",
+            "group": "permission"
+          }
+        ]
+      },
+      "message": "This computer is still catching up with your other computers, so it isn't known yet whether this permission is gone. It doesn't count until then. Try again in a minute."
+    },
+    "reply": {
+      "result": {
+        "causes": [
+          {
+            "code": "shared_permissions_paused",
+            "group": "permission",
+            "module": "cerebellum"
+          }
+        ],
+        "code": "permissions_unavailable",
+        "outcome": "refused"
+      }
+    },
+    "request": {
+      "method": "permissions.revoke",
+      "params": {
+        "id": "grt-1",
+        "module": "cerebellum"
+      }
+    },
+    "stored_for_the_module": false
+  },
+  {
+    "case": "catching_up_and_stored",
+    "module_answers": {
+      "code": "permissions_unavailable",
+      "detail": {
+        "causes": [
+          {
+            "code": "shared_permissions_paused",
+            "group": "permission"
+          }
+        ]
+      },
+      "message": "This computer is still catching up with your other computers, so it isn't known yet whether this permission is gone. It doesn't count until then. Try again in a minute."
+    },
+    "reply": {
+      "result": {
+        "causes": [
+          {
+            "code": "shared_permissions_paused",
+            "group": "permission",
+            "module": "cerebellum"
+          }
+        ],
+        "outcome": "pending"
+      }
+    },
+    "request": {
+      "method": "permissions.revoke",
+      "params": {
+        "id": "grt-1",
+        "module": "cerebellum"
+      }
+    },
+    "stored_for_the_module": true
+  },
+  {
     "case": "save_unconfirmed",
     "module_answers": {
       "causes": [

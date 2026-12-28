@@ -982,15 +982,24 @@ impl Handler {
         scope: RemovalScope,
         no_bus: bool,
     ) -> RemovalReplies {
-        tokio::spawn(self.clone().apply_removals(
+        let row_key = |removal: &ConfirmedRemoval| {
+            let row = removal.prepared.snapshot.as_ref()?;
+            Some(row.row_key.clone())
+        };
+        let keys: Vec<_> = removals.iter().map(row_key).collect();
+        let removing = tokio::spawn(self.clone().apply_removals(
             stamp.clone(),
             runtime.clone(),
             removals,
             scope,
             no_bus,
-        ))
-        .await
-        .map_err(|_| Refusal::new("permissions_unavailable", "removal task stopped"))?
+        ));
+        removing.await.unwrap_or_else(|error| {
+            // An error for the whole call would say that nothing was removed.
+            tracing::error!(%error, "a removal stopped before it was finished");
+            let unknown = json!({"outcome":"module_unreachable"});
+            Ok(keys.into_iter().map(|key| (unknown.clone(), key)).collect())
+        })
     }
 
     async fn apply_removals(
@@ -1019,30 +1028,47 @@ impl Handler {
                 || self
                     .removal_asked_before(&module, &id, prepared.row.as_ref(), all)
                     .await;
-            let mut stored = None;
-            if let (Some(queued), Some(row)) = (&prepared.queued, row) {
-                self.repeat_fleet_revoke(row, queued, checked, prepared.listed)
-                    .await?;
-            } else if provider.durable && !no_bus {
-                stored = Some(
-                    self.store_grant_revoke(&module, &id, row.map(|row| (row, all)), checked)
-                        .await?,
-                );
-            } else if let Some(row) = row {
-                let saved = self
-                    .with_store(|store| {
-                        store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
-                    })
-                    .await;
-                if scope == RemovalScope::Single {
-                    // Legacy callers still get the direct call even if no consent store is open.
-                    if let Err(error) = saved {
-                        tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
+            let saved: Result<_, Refusal> = async {
+                if let (Some(queued), Some(row)) = (&prepared.queued, row) {
+                    self.repeat_fleet_revoke(row, queued, checked, prepared.listed)
+                        .await?;
+                } else if provider.durable && !no_bus {
+                    let row = row.map(|row| (row, all));
+                    let stored = self.store_grant_revoke(&module, &id, row, checked);
+                    return stored.await.map(Some);
+                } else if let Some(row) = row {
+                    let saved = self
+                        .with_store(|store| {
+                            store.save_local_fleet_revoke(row, self.inner.options.clock.now_ms())
+                        })
+                        .await;
+                    if scope == RemovalScope::Single {
+                        // Legacy callers still get the direct call even if no consent store is open.
+                        if let Err(error) = saved {
+                            tracing::warn!(%error, module, "could not keep legacy fleet revoke row");
+                        }
+                    } else {
+                        saved?;
                     }
-                } else {
-                    saved?;
                 }
+                Ok(None)
             }
+            .await;
+            let stored = match saved {
+                Ok(stored) => stored,
+                // Nothing was removed yet, so the whole call can fail and be repeated.
+                Err(refusal) if results.is_empty() => return Err(refusal),
+                // The ones before are removed. Only this one is refused.
+                Err(refusal) => {
+                    let outcome = with_causes(
+                        refused(refusal.code),
+                        MODULE_ID,
+                        refusal.causes.map(|causes| *causes),
+                    );
+                    results.push((outcome, prepared.snapshot.map(|row| row.row_key)));
+                    continue;
+                }
+            };
             let outcome = if all {
                 json!({"outcome":"pending"})
             } else {

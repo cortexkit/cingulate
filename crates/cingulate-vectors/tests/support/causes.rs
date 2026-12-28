@@ -230,14 +230,25 @@ async fn unread_list() -> Value {
     })
 }
 
+/// The refusal of Browser and Computer Use 0.3.0 while other computers' removals may still
+/// arrive. Its code is also one of Approvals' own errors, which mean something else.
+const CATCHING_UP: &str = r#"{"code":"permissions_unavailable","message":"This computer is still catching up with your other computers, so it isn't known yet whether this permission is gone. It doesn't count until then. Try again in a minute.","detail":{"causes":[{"code":"shared_permissions_paused","group":"permission"}]}}"#;
+
 /// The answers of `permissions.revoke` that carry a module's own reasons.
 async fn removals() -> Value {
     let mail = json!([{"code":"mail_waits_for_save","group":"wait"}]);
     let refusal = json!({"code":"store_error","detail":{"causes":module_reasons()}});
     let refuses = || Answer::Because("store_error", module_reasons());
+    let paused: Value = serde_json::from_str(CATCHING_UP).unwrap();
+    let pauses = || {
+        let causes = paused["detail"]["causes"].clone();
+        Answer::Because("permissions_unavailable", causes)
+    };
     let cases = [
         ("refused", false, refusal.clone(), refuses()),
         ("refused_and_stored", true, refusal, refuses()),
+        ("catching_up", false, paused.clone(), pauses()),
+        ("catching_up_and_stored", true, paused.clone(), pauses()),
         {
             let reply = json!({"outcome":"save_unconfirmed",
                 "message":"An email is already with Apple Mail.","causes":mail});
@@ -256,14 +267,19 @@ async fn removals() -> Value {
     ];
     let mut recorded = Vec::new();
     for (case, durable, module_answer, answer) in cases {
-        let row = served_permissions::row(MODULE, "grt-1", "agent-cedar");
-        let mut provider = Provider::new(MODULE, json!([row]));
+        let module = if case.starts_with("catching_up") {
+            "cerebellum"
+        } else {
+            MODULE
+        };
+        let row = served_permissions::row(module, "grt-1", "agent-cedar");
+        let mut provider = Provider::new(module, json!([row]));
         provider.revoke = answer;
         if durable {
             provider = provider.durable();
         }
         let fixture = DurableFixture::open(Arc::new(Runtime::new(vec![provider])), false).await;
-        let params = json!({"module":MODULE,"id":"grt-1"});
+        let params = json!({"module":module,"id":"grt-1"});
         let reply = confirmed_phone_revoke(&fixture.handler, params.clone())
             .await
             .unwrap();
@@ -276,6 +292,25 @@ async fn removals() -> Value {
         }));
     }
     json!(recorded)
+}
+
+/// Three permissions in one call, and the disk is full when the second one is saved.
+async fn one_of_several_not_saved() -> Value {
+    let rows = ["grt-1", "grt-2", "grt-3"];
+    let listed = rows.map(|id| served_permissions::row(MODULE, id, "agent-cedar"));
+    let provider = Provider::new(MODULE, json!(listed)).durable();
+    let fixture = DurableFixture::open(Arc::new(Runtime::new(vec![provider])), false).await;
+    let sql = "CREATE TABLE filler (body BLOB);
+               CREATE TRIGGER full BEFORE INSERT ON grant_revokes WHEN NEW.grant_id='grt-2'
+               BEGIN INSERT INTO filler VALUES (zeroblob(1048576)); END";
+    fixture.sql().execute_batch(sql).unwrap();
+    fixture.handler.limit_database_pages().await.unwrap();
+    let targets = rows.map(|id| json!({"module":MODULE,"id":id}));
+    let params = json!({"scope":"this_computer","targets":targets});
+    let reply = confirmed_phone_revoke(&fixture.handler, params.clone())
+        .await
+        .unwrap();
+    json!({"request":{"method":"permissions.revoke","params":params},"reply":{"result":reply}})
 }
 
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
@@ -333,6 +368,10 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         ("health.json", health().await),
         ("module-list-unread.json", unread_list().await),
         ("module-removals.json", removals().await),
+        (
+            "one-of-several-not-saved.json",
+            one_of_several_not_saved().await,
+        ),
     ] {
         let bytes = format!("{}\n", serde_json::to_string_pretty(&recorded).unwrap());
         files.push((name.into(), bytes.into_bytes()));
