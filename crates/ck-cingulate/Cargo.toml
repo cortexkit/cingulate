@@ -32,8 +32,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 serde_jcs = "0.2"
 sha2 = "0.10"
-subc-client-rs = "=0.52.39"
-subc-protocol = "=0.40.22"
+subc-client-rs = "=0.52.44"
+subc-protocol = "=0.40.26"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1"
 tracing-subscriber = "0.3"
@@ -57,12 +57,12 @@ cortexkit-windows-program-info = "=0.1.1"
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
 cortexkit-doctor-conformance = "=0.7.7"
-cortexkit-test-support = "=0.1.20"
+cortexkit-test-support = "=0.1.21"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
-subc-client-rs = { version = "=0.52.39", features = ["test-support"] }
+subc-client-rs = { version = "=0.52.44", features = ["test-support"] }
 # Exercise registration against the oldest daemon Cingulate supports: the one in the
 # minimum core (`requires_core` in the workspace manifest), so nothing the minimum
 # lacks can pass here.
-subc-daemon = { version = "=0.78.1", features = ["test-support"] }
-subc-transport = "=0.20.4"
+subc-daemon = { version = "=0.82.1", features = ["test-support"] }
+subc-transport = "=0.20.5"
 tempfile = "3"

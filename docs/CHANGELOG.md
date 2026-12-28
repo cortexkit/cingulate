@@ -20,6 +20,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   one of a program that asks before it writes. The app contract says which words fit when a card doesn't tell.
 - The contract says that a permission for a project belongs to the project and not to its folder's path: it follows a
   project whose folder moves, and another project at the old path doesn't get it.
+- Newer shared libraries. On Windows, Approvals waits a moment when the service's pipe is busy at its start, instead of
+  finding no service. Waiting for a removal's confirmation can't hang any more when the connection to Message Bus ends
+  at that very moment.
 
 ## 0.93.0 (ck-cingulate), 0.19.64 (cingulate-vectors)
 
