@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.93.0 (ck-cingulate), 0.19.64 (cingulate-vectors)
+
 - The history can show an entry in the person's language also if its title is too long for one line, for example a
   permission of a bot for many repositories. The English title is still cut; `words.summary` has the whole sentence.
 - Add `local-secret-cards-served-v1.4`: the cards for local passwords, SSH keys and Git sign-ins with their clearer
