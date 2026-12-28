@@ -282,6 +282,96 @@ async fn an_app_shows_that_a_command_was_not_fully_read_and_the_filer_reads_its_
     f.request(&aft, always).await;
 }
 
+/// The apps show `reason` as the agent's words, so the filer's own sentence has a place
+/// of its own. An app that shows cards in another language needs the facts of every
+/// text; a note without them keeps the whole card in English.
+#[tokio::test]
+async fn the_filers_note_stands_under_the_command_and_not_in_the_agents_words() {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let text = "Only this program runs outside the sandbox.";
+    let words = json!({"code":"only_this_program_runs_outside"});
+    for (key, words) in [("with", Some(words)), ("without", None)] {
+        let mut request = filing(key);
+        request["sandbox_escape"]["command_note"] = json!({"text":text});
+        if let Some(words) = &words {
+            request["sandbox_escape"]["command_note"]["words"] = words.clone();
+        }
+        let id = f.request(&aft, request.clone()).await;
+        for surface in [production_phone(), desktop()] {
+            let card = f.ok(&surface, "consent.get", get(&id)).await;
+            assert_eq!(card["commandNote"], text);
+            assert_eq!(
+                card["sandboxEscape"]["reason"],
+                request["sandbox_escape"]["reason"]
+            );
+            assert!(card["sandboxEscape"].get("command_note").is_none());
+            assert_eq!(card.pointer("/words/command_note"), words.as_ref(), "{key}");
+            assert_eq!(card.get("words").is_some(), words.is_some(), "{key}");
+        }
+        let record = (f.ok(&aft, "consent.get", json!({"elicitation_id":id}))).await;
+        assert_eq!(record["sandbox_escape"], request["sandbox_escape"]);
+        assert!(record.get("commandNote").is_none() && record.get("command_note").is_none());
+    }
+}
+
+#[tokio::test]
+async fn a_note_that_does_not_fit_one_line_is_refused() {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let text = |text: String| json!({"text":text});
+    let long = "é".repeat(500);
+    let mut fits = filing("longest");
+    fits["sandbox_escape"]["command_note"] = text(long.clone());
+    f.request(&aft, fits).await;
+    let note = "invalid sandbox_escape command_note";
+    let bad_text = "invalid sandbox_escape command_note.text";
+    let bad_words = "sandbox_escape command_note.words is invalid";
+    for (value, message) in [
+        (json!(null), note),
+        (json!("Only this program runs outside."), note),
+        (
+            json!({"words":{"code":"only_this"}}),
+            "invalid sandbox_escape fields",
+        ),
+        (
+            json!({"text":"One","label":"Two"}),
+            "invalid sandbox_escape fields",
+        ),
+        (text(String::new()), bad_text),
+        (text(" ".into()), bad_text),
+        (text(long + "é"), bad_text),
+        (text("One\nTwo".into()), bad_text),
+        (text("One\tTwo".into()), bad_text),
+        (text("One\u{202e}Two".into()), bad_text),
+        (text("One\u{200b}Two".into()), bad_text),
+        (json!({"text":"One","words":null}), bad_words),
+        (
+            json!({"text":"One","words":{"code":"one","odd":1}}),
+            bad_words,
+        ),
+    ] {
+        let shown = value.to_string();
+        let error = (f.call(
+            &aft,
+            "consent.request",
+            invalid_filing("command_note", value),
+        ))
+        .await
+        .unwrap_err();
+        assert_eq!(error["code"], "elicitation_invalid_request", "{shown}");
+        assert_eq!(error["message"], message, "{shown}");
+    }
+    let mut both = filing("both");
+    both["sandbox_escape"]["command_note"] = text("One".into());
+    both["sandbox_escape"]["partly_read"] = json!(true);
+    let error = (f.call(&aft, "consent.request", both)).await.unwrap_err();
+    assert_eq!(
+        error["message"],
+        "sandbox_escape command_note cannot be combined with partly_read"
+    );
+}
+
 #[tokio::test]
 async fn worker_uses_daemon_head_attribution_and_head_cannot_answer() {
     let f = fixture().await;

@@ -19,6 +19,9 @@ and the [rendering rules](../../docs/contracts/consent-phone-v2.md#sandbox-escap
 | `always.json`: `always-with-checkbox`, `always-without-checkbox`, `requester-get`, `requester-answers` | Approval with or without the checkbox, and the answer returned to the sandbox guard. The other cases show malformed project/program/worktree fields, invalid choices or checkbox fields, and refusals for device authority or expiry. |
 | `partly-read.json`: `file`, `phone-get`, `desktop-get`, `requester-get` | The filer couldn't read every part of the command. The apps get the text `commandNote` to show under it. |
 | `partly-read.json`: `with-always-programs-refused` | Such a card can't offer to allow programs for good. |
+| `command-note.json`: `file`, `phone-get`, `desktop-get`, `requester-get` | One program of a running command asks to leave the sandbox. The filer's own sentence reaches the apps as `commandNote`, apart from the Fonso's words in `reason`. |
+| `command-note.json`: `note-without-words-phone-get` | A note without its facts: the card has no `words` at all, so an app shows all of it in English. |
+| `command-note.json`: `with-partly-read-refused` | A card can't have both notes. |
 
 See the [local Desktop corpus](../sandbox-escape-desktop-v1/README.md) for
 approvals with and without the computer's check, and for refusals when a

@@ -7,6 +7,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When you remove several permissions at once and the disk is full in between, the page now says which ones are
   removed. Before, the whole removal looked failed. A removal that stops for another reason now says that it isn't
   known, instead of that nothing was removed.
+- A card for a command outside the sandbox can carry a sentence of the service that files it, directly under the
+  command: for example that only one program runs outside and the rest stays inside. New optional member
+  `sandbox_escape.command_note`, new capability `sandbox-escape-command-note/v1`. Apps already show it as `commandNote`.
 - The contract says which codes of a refused removal mean that nothing was removed.
 - Add three settings cards to `config-plan-filed-v1`: two that say for certain that declining puts the file back, and
   one of a program that asks before it writes. The app contract says which words fit when a card doesn't tell.

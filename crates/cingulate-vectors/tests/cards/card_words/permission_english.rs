@@ -150,6 +150,10 @@ fn equal_filed_text(words: &Value, text: &Value, source: &str) {
         "read_inventory" => "Read the inventory.".to_owned(),
         "list_orchard" => "List the orchard folder.".to_owned(),
         "open_system_settings" => "Open System Settings.".to_owned(),
+        "only_this_program_runs_outside" => {
+            "Only this program runs outside the sandbox. The rest of the command stays inside."
+                .to_owned()
+        }
         "skip_report" => format!("Skip the {}.", str_at(&words["values"], "report")),
         code => panic!("unknown filed phrase {code}: {source}"),
     };
@@ -166,6 +170,11 @@ fn check_card(card: &Value, source: &str, can_have_filed_words: bool) {
                 Some("unworded-file" | "line-break-path")
             ))
     {
+        assert!(card.get("words").is_none(), "{source}: {card}");
+        return;
+    }
+    // The filer sent a note without its facts, so the whole card is in English.
+    if card.pointer("/sandboxEscape/call_key") == Some(&json!("sample-command-note-in-english")) {
         assert!(card.get("words").is_none(), "{source}: {card}");
         return;
     }
@@ -223,6 +232,9 @@ fn check_card(card: &Value, source: &str, can_have_filed_words: bool) {
             match field {
                 "target" => equal_text(&words[word_field]["label"], &text["label"], source),
                 "noAnswer" => equal_filed_text(&words[word_field], text, source),
+                "commandNote" if words[word_field].get("module").is_none() => {
+                    equal_filed_text(&words[word_field], text, source);
+                }
                 _ => equal_text(&words[word_field], text, source),
             }
         }

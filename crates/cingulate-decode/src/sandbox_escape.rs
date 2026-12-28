@@ -4,9 +4,9 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::{
-    hidden_characters::{is_bidi_format, is_strict_name_hidden},
+    hidden_characters::{is_bidi_format, is_sentence_hidden, is_strict_name_hidden},
     paths,
-    words::CardText,
+    words::{self, CardText},
     ConsentRequest, Refusal,
 };
 
@@ -53,6 +53,19 @@ pub struct SandboxEscape {
     /// it may use files that the card doesn't show.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partly_read: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command_note: Option<CommandNote>,
+}
+
+/// What the filer wants the person to know about the command. It stands under the
+/// command, apart from `reason`, which the apps show as the agent's words.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CommandNote {
+    pub text: String,
+    /// The facts of `text`, for apps in another language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -278,6 +291,21 @@ impl SandboxEscape {
         if !(1..=600_000).contains(&self.expires_in_ms) {
             return Err(invalid("expires_in_ms"));
         }
+        if let Some(note) = &self.command_note {
+            let hidden = |c| is_strict_name_hidden(c) || is_sentence_hidden(c);
+            if note.text.trim().is_empty()
+                || note.text.chars().count() > 500
+                || note.text.chars().any(hidden)
+            {
+                return Err(invalid("command_note.text"));
+            }
+            // Both are shown in the same place.
+            if self.partly_read == Some(true) {
+                return Err(Refusal::invalid(
+                    "sandbox_escape command_note cannot be combined with partly_read",
+                ));
+            }
+        }
         if let Some(always_programs) = &self.always_programs {
             always_programs.validate()?;
             // The list would lack the programs in the part that nobody could read.
@@ -335,6 +363,14 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     // Serde would take `null` for an absent member.
     if (body.pointer("/sandbox_escape/partly_read")).is_some_and(|value| !value.is_boolean()) {
         return Err(invalid("partly_read"));
+    }
+    if let Some(note) = body.pointer_mut("/sandbox_escape/command_note") {
+        if !note.is_object() {
+            return Err(invalid("command_note"));
+        }
+        if let Some(facts) = note.get_mut("words") {
+            words::text(facts, "sandbox_escape command_note.words")?;
+        }
     }
     let Filing {
         mut sandbox_escape, ..

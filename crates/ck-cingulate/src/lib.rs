@@ -518,6 +518,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "sandbox-escape-always/v1".into(),
                 "sandbox-escape-card-presence/v1".into(),
                 "sandbox-escape-partly-read/v1".into(),
+                "sandbox-escape-command-note/v1".into(),
                 "consent-config-plan/v1".into(),
                 "flow-install-secrets/v1".into(),
                 "flow-install-entry-statements/v1".into(),

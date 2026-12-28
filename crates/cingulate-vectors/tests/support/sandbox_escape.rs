@@ -566,6 +566,38 @@ async fn partly_read_cases() -> Value {
     })
 }
 
+/// One program of a command asks, and the filer says what stays inside.
+async fn command_note_cases() -> Value {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let mut request = filing("sample-command-note");
+    request["sandbox_escape"]["command"] = json!("AWS_PROFILE=staging aws s3 ls");
+    request["sandbox_escape"]["command_note"] = json!({
+        "text":"Only this program runs outside the sandbox. The rest of the command stays inside.",
+        "words":{"code":"only_this_program_runs_outside"},
+    });
+    let file = capture(&f, &aft, "consent.request", request.clone()).await;
+    let id = file["reply"]["result"]["elicitation_id"].as_str().unwrap();
+    let phone_get = capture(&f, &production_phone(), "consent.get", get(id)).await;
+    let desktop_get = capture(&f, &desktop(), "consent.get", get(id)).await;
+    let own = json!({"elicitation_id":id});
+    let requester_get = capture(&f, &aft, "consent.get", own).await;
+    let mut english = request.clone();
+    english["sandbox_escape"]["call_key"] = json!("sample-command-note-in-english");
+    let note = english["sandbox_escape"]["command_note"].as_object_mut();
+    note.unwrap().remove("words");
+    let id = f.request(&aft, english).await;
+    let english_get = capture(&f, &production_phone(), "consent.get", get(&id)).await;
+    request["sandbox_escape"]["call_key"] = json!("sample-command-note-partly-read");
+    request["sandbox_escape"]["partly_read"] = json!(true);
+    let both = capture(&f, &aft, "consent.request", request).await;
+    json!({
+        "file":file, "phone-get":phone_get, "desktop-get":desktop_get,
+        "requester-get":requester_get, "note-without-words-phone-get":english_get,
+        "with-partly-read-refused":both
+    })
+}
+
 fn bytes(value: &Value) -> Vec<u8> {
     let mut out = serde_json::to_vec_pretty(value).unwrap();
     out.push(b'\n');
@@ -579,6 +611,7 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
         ("cases.json", bytes(&cases().await)),
         ("always.json", bytes(&always_cases().await)),
         ("partly-read.json", bytes(&partly_read_cases().await)),
+        ("command-note.json", bytes(&command_note_cases().await)),
         (
             "development.json",
             // This sample documents the removed development route. The pinned

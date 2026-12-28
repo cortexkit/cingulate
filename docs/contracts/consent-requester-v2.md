@@ -1787,6 +1787,7 @@ and invalid fields refuse `elicitation_invalid_request`.
 | `reason` | One line of text, at most 160 Unicode scalar values. |
 | `expires_in_ms` | Integer from 1 to 600,000 inclusive. |
 | `partly_read` (0.88.0) | Optional boolean. `true` says that the filer couldn't read every part of the command. Apps then show the fixed [note](consent-card-text-v1.md#sandbox-escape-card-text-0280) under it. Send it only if `capabilities.provides` contains `sandbox-escape-partly-read/v1`; an older version refuses the filing for the unknown key. `true` together with `always_programs` is refused, because that list would lack the programs in the part that nobody could read. |
+| `command_note` (0.94.0) | Optional `{"text": "…", "words"?: {…}}`: one sentence or two of your own that the person should read about the command, for example “Only this program runs outside the sandbox.” `text` is one line of 1 to 500 Unicode scalar values without hidden characters. `words` are its facts, in [one of the text forms](#the-facts-of-a-cards-texts-0890); without them the apps show the whole card in English. Apps show the note directly under the command. Never put such a sentence into `reason`, which they show as the Fonso's words. Send it only if `capabilities.provides` contains `sandbox-escape-command-note/v1`. Not together with `partly_read: true`. |
 
 The requester record preserves the exact fields under `sandbox_escape` and
 reports the deadline in `expires_at_ms`. The answers are `run_once` (effect

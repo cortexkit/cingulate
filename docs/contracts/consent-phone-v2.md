@@ -138,7 +138,8 @@ as `label` too.
 Approvals adds `words` for apps on `tool_permission`, `macos_permission` and
 `sandbox_escape` cards when it can describe every text. Its phrases have
 `"module": "cingulate"`. The words for `commandNote` are under `command_note`
-and appear only when the note does. Show a card without `words` in English,
+and appear only when the note does. They can be a phrase of the service that filed the
+card (0.94.0), then without `module` or with its own. Show a card without `words` in English,
 including when the service that filed it didn't describe its own texts.
 
 Since 0.90.0, the question of a worker without a name of its own has a code that begins
@@ -1305,9 +1306,10 @@ Operator readbacks carry `sandboxEscape` with the
 their original nested snake_case names. In `reason` and in every path, U+FFFD
 stands for a hidden, control or direction character (0.76.0). If the card has the text
 `commandNote`, one line of at most 500 characters, show it as it is directly under the
-command (0.88.0). It says what the person should know about the command, today only that
-it [couldn't be read in full](consent-card-text-v1.md#sandbox-escape-card-text-0280). It
-changes nothing that a choice allows. Render the complete `command` as plain
+command (0.88.0). It says what the person should know about the command: that it
+[couldn't be read in full](consent-card-text-v1.md#sandbox-escape-card-text-0280), or
+since 0.94.0 any other sentence of the service that filed the card, for example that only
+one program of a longer command runs outside. It changes nothing that a choice allows. Render the complete `command` as plain
 data in a fixed-width block, never shortened, and follow the
 [fixed card text](consent-card-text-v1.md#sandbox-escape-card-text-0280) for the
 subject, warning, folder, shell, background line, reason and deadline.

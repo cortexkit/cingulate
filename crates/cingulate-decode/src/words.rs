@@ -6,7 +6,8 @@ use serde_json::{json, Map, Value};
 use crate::{ConsentRequest, Refusal, TransientPreview};
 
 mod text;
-use text::{phrase, text};
+use text::phrase;
+pub(crate) use text::text;
 
 mod paired;
 pub use paired::{card_phrase, CardText, Text};

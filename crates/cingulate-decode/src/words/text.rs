@@ -6,7 +6,7 @@ use crate::{hidden_characters::replace_sentence_hidden, Refusal};
 
 /// Read one text of `words`, and write it back without hidden characters in
 /// what the app can show from it.
-pub(super) fn text(value: &mut Value, path: &str) -> Result<(), Refusal> {
+pub(crate) fn text(value: &mut Value, path: &str) -> Result<(), Refusal> {
     let mut text = Text::from_json(value).map_err(|_| invalid(path))?;
     let read = written(&text);
     // The shared reader passes over members that it doesn't know and over an

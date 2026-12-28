@@ -1,4 +1,7 @@
-use cingulate_decode::{hidden_characters::replace_line_hidden, ConsentOption, ConsentRequest};
+use cingulate_decode::{
+    hidden_characters::replace_line_hidden, words::CardText, ConsentOption, ConsentRequest,
+    SandboxEscape,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
@@ -357,11 +360,12 @@ impl ElicitationRecord {
         if phone {
             if let Some(body) = object.get_mut("sandboxEscape") {
                 show_hidden_in_sandbox_escape(body);
-                let partly_read = (body.as_object_mut())
-                    .and_then(|body| body.remove("partly_read"))
-                    .is_some_and(|value| value == true);
-                if partly_read {
-                    object.insert("commandNote".into(), json!(partly_read_note().text));
+                if let Some(body) = body.as_object_mut() {
+                    body.remove("partly_read");
+                    body.remove("command_note");
+                }
+                if let Some(note) = self.request.sandbox_escape.as_ref().and_then(command_note) {
+                    object.insert("commandNote".into(), json!(note.text));
                 }
             }
         }
@@ -400,8 +404,9 @@ impl ElicitationRecord {
                 card.as_object_mut().expect("card object").remove("words");
                 return;
             };
-            if card.get("commandNote").is_some() {
-                words["command_note"] = json!(partly_read_note().phrase);
+            if let Some(note) = command_note(body) {
+                // Without facts for the note, the whole card stays in English.
+                words["command_note"] = json!(note.phrase);
             }
             crate::card_size::project_own_words(card, words);
             return;
@@ -639,8 +644,16 @@ impl ElicitationRecord {
 const PARTLY_READ_NOTE: &str = "AFT couldn't read every part of this command, so it may use files \
                                 that aren't shown here.";
 
-fn partly_read_note() -> cingulate_decode::words::CardText {
-    cingulate_decode::words::CardText::fixed(PARTLY_READ_NOTE, "command_not_read_in_full")
+/// The text that apps show under the command.
+fn command_note(body: &SandboxEscape) -> Option<CardText> {
+    if body.partly_read == Some(true) {
+        return Some(CardText::fixed(
+            PARTLY_READ_NOTE,
+            "command_not_read_in_full",
+        ));
+    }
+    let note = body.command_note.as_ref()?;
+    Some(CardText::new(note.text.clone(), note.words.clone()))
 }
 
 /// A folder can have a name that draws as another one, or on two lines. The
