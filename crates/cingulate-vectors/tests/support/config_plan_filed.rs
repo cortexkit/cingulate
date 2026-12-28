@@ -11,7 +11,7 @@ pub const CORPUS: &str = "config-plan-filed-v1";
 pub const FEATURES: [&str; 2] = ["config-plan", "config-plan-files"];
 
 /// Each card's file here and the filing as Connected Devices builds it.
-pub const FILINGS: [(&str, &str); 4] = [
+pub const FILINGS: [(&str, &str); 7] = [
     (
         "own-file.json",
         include_str!("../fixtures/settings-cards-v1/a-module-settings.json"),
@@ -27,6 +27,18 @@ pub const FILINGS: [(&str, &str); 4] = [
     (
         "project-file-with-decline-does.json",
         include_str!("../fixtures/settings-cards-v1/project-settings-with-decline-does.json"),
+    ),
+    (
+        "own-file-with-decline-does.json",
+        include_str!("../fixtures/settings-cards-v1/a-module-settings-with-decline-does.json"),
+    ),
+    (
+        "service-settings-with-decline-does.json",
+        include_str!("../fixtures/settings-cards-v1/service-settings-with-decline-does.json"),
+    ),
+    (
+        "program-before-write.json",
+        include_str!("../fixtures/settings-cards-v1/program-before-write.json"),
     ),
 ];
 

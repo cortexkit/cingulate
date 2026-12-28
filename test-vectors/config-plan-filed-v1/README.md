@@ -11,6 +11,8 @@ scratch store and a fixed clock. All names, ids and digests are invented, and
 | `service-settings.json` | One changed setting of the CortexKit service itself. Its rows have the module id `daemon`. |
 | `project-file.json` | A project's settings file that a Fonso changed. The two answers and a note come with the filing. |
 | `project-file-with-decline-does.json` | The same with `decline_does`, for a service that lists `config-plan-decline-does/v1`. |
+| `own-file-with-decline-does.json`, `service-settings-with-decline-does.json` | The first two cards with `decline_does`: declining puts the approved contents back. The CortexKit service says so from 0.25.61 on. |
+| `program-before-write.json` | A program applies its own change and waits for the answer. Nothing is written yet, so declining puts nothing back, and the card has neither a code nor a note. |
 
 Each file has:
 

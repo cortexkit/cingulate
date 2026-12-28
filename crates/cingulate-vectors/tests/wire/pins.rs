@@ -781,9 +781,9 @@ fn config_plan_filed_manifest_covers_exact_bytes() {
     let name = "config-plan-filed-v1";
     pin(
         name,
-        "2af31f9c15a1c02980769542e3b22ad0c7a67408c1397b045df9c2a13444edf5",
+        "0132f2f432b2e0e7857410b3234e09e5f12ef3114f8684e14051ecaebe54c0f4",
     );
-    coverage(name, 5);
+    coverage(name, 8);
 }
 
 #[test]

@@ -2580,7 +2580,10 @@ without comparing the note or labels:
 - `restores_the_file`: the approved contents are put back in the file.
 
 Say nothing based on a missing or unknown code. The note and labels keep their
-usual meaning. A missing code may arrive in a `changed` item with the same
+usual meaning. A card with neither code nor note doesn't tell whether declining
+changes a file: before 0.25.61 the CortexKit service sent no code for a file that it
+puts back, and a program that asks before it writes has nothing to put back. Use
+words that are true either way, such as "Don't use the new settings". A missing code may arrive in a `changed` item with the same
 `elicitationId`; once present, it stays. It does not go in the statement, digest
 or answer and does not change the available choices. See the
 [requester contract](consent-requester-v2.md#a-code-for-what-declining-does).

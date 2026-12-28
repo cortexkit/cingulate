@@ -1,0 +1,96 @@
+{
+  "binding": {
+    "base_revision": "5",
+    "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+    "input_vector": {
+      "inputs": {
+        "module:\"a\"": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        },
+        "module:\"daemon\"": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        },
+        "project_tuple:[\"a\",\"A\"]": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        },
+        "subc.jsonc": {
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "state": "present"
+        }
+      }
+    },
+    "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+  },
+  "changed_by": [
+    {
+      "authors": [
+        {
+          "agent_id": "agent_11111111111111111111111111111111",
+          "by": "tool"
+        },
+        {
+          "agent_id": "agent_22222222222222222222222222222222",
+          "by": "command",
+          "description": "Tidy the settings",
+          "worker": true
+        }
+      ],
+      "module_id": "a",
+      "path": "/lines"
+    }
+  ],
+  "config_plan": {
+    "apply": {
+      "modules": [
+        {
+          "deferred_live_fields": [],
+          "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+          "module_id": "a",
+          "transition": "live",
+          "waits_for_daemon_restart": false,
+          "waits_for_next_start": false,
+          "whole_generation": true
+        }
+      ],
+      "operation": "change",
+      "review": null,
+      "rollback_to": null
+    },
+    "base_revision": "5",
+    "changes": [
+      {
+        "apply": "live",
+        "module_id": "a",
+        "new": 200,
+        "new_source": "user",
+        "old": 100,
+        "old_source": "user",
+        "path": "/lines"
+      }
+    ],
+    "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+  },
+  "decline_does": "restores_the_file",
+  "dedup_key": "6920eb0303f943b58ded556f96228250",
+  "field_directions": [
+    {
+      "direction": "unknown",
+      "module_id": "a",
+      "path": "/lines"
+    }
+  ],
+  "field_texts": [
+    {
+      "from": "100",
+      "module_id": "a",
+      "module_name": "a",
+      "path": "/lines",
+      "title": "Lines",
+      "to": "200"
+    }
+  ],
+  "kind": "config_plan"
+}

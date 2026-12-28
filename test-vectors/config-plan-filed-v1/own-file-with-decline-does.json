@@ -1,0 +1,3443 @@
+{
+  "answers": [
+    {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "config-plan",
+            "config-plan-files"
+          ],
+          "elicitationId": "el_1",
+          "expectedRound": 0,
+          "signature_b64url": "AQIDBA",
+          "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJkZXZpY2VfZmluZ2VycHJpbnQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImVsaWNpdGF0aW9uX2lkIjoiZWxfMSIsImlzc3VlZF9hdF9tcyI6IjEwMDAwIiwicGFpcmluZ19pZCI6IjBmMWUyZDNjLTRiNWEtNjk3OC04Nzk2LWE1YjRjM2QyZTFmMDoxIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC92MyJ9"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answerSeq": 1,
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "approve",
+              "answeredDevice": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "signatureB64url": "AQIDBA",
+              "state": "answered",
+              "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJkZXZpY2VfZmluZ2VycHJpbnQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImVsaWNpdGF0aW9uX2lkIjoiZWxfMSIsImlzc3VlZF9hdF9tcyI6IjEwMDAwIiwicGFpcmluZ19pZCI6IjBmMWUyZDNjLTRiNWEtNjk3OC04Nzk2LWE1YjRjM2QyZTFmMDoxIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC92MyJ9",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "history": {
+        "method": "consent.history",
+        "params": {},
+        "reply": {
+          "result": {
+            "entries": [
+              {
+                "answeredAtMs": 10000,
+                "answeredBy": {
+                  "device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "kind": "person"
+                },
+                "choice": {
+                  "answer": "Allowed",
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                "details": [
+                  {
+                    "label": "Setting",
+                    "value": "a: Lines"
+                  }
+                ],
+                "id": "el_1",
+                "kind": "config_plan",
+                "prompt": "Review this computer's settings changes.",
+                "subject": {
+                  "label": "This computer's settings"
+                },
+                "summary": "Change settings of a",
+                "target": {
+                  "kind": "config_plan",
+                  "label": "This computer's settings"
+                },
+                "title": "Settings change approval",
+                "words": {
+                  "choice": {
+                    "answer": {
+                      "code": "answer_allowed",
+                      "module": "cingulate"
+                    }
+                  },
+                  "details": [
+                    {
+                      "label": {
+                        "code": "setting",
+                        "module": "cingulate"
+                      },
+                      "value": {
+                        "code": "setting_name",
+                        "module": "cingulate",
+                        "values": {
+                          "module": {
+                            "id": "a",
+                            "name": "a"
+                          },
+                          "setting": "Lines"
+                        }
+                      }
+                    }
+                  ],
+                  "summary": {
+                    "code": "history_change_settings",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "a",
+                        "name": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "names": {},
+            "servedAtMs": 10000
+          }
+        }
+      },
+      "requester_read": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answer_seq": 1,
+            "answered_at_ms": 10000,
+            "answered_choice_id": "approve",
+            "answered_device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "answered_uptime_ms": 0,
+            "binding": {
+              "base_revision": "5",
+              "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+              "input_vector": {
+                "inputs": {
+                  "module:\"a\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "module:\"daemon\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "project_tuple:[\"a\",\"A\"]": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "subc.jsonc": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  }
+                }
+              },
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "changed_by": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_11111111111111111111111111111111",
+                    "by": "tool"
+                  },
+                  {
+                    "agent_id": "agent_22222222222222222222222222222222",
+                    "by": "command",
+                    "description": "Tidy the settings",
+                    "worker": true
+                  }
+                ],
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "config_plan": {
+              "apply": {
+                "modules": [
+                  {
+                    "deferred_live_fields": [],
+                    "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                    "module_id": "a",
+                    "transition": "live",
+                    "waits_for_daemon_restart": false,
+                    "waits_for_next_start": false,
+                    "whole_generation": true
+                  }
+                ],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "5",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "a",
+                  "new": 200,
+                  "new_source": "user",
+                  "old": 100,
+                  "old_source": "user",
+                  "path": "/lines"
+                }
+              ],
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "created_at_ms": 10000,
+            "decline_does": "restores_the_file",
+            "dedup_key": "6920eb0303f943b58ded556f96228250",
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "facts": [],
+            "field_directions": [
+              {
+                "direction": "unknown",
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "field_texts": [
+              {
+                "from": "100",
+                "module_id": "a",
+                "module_name": "a",
+                "path": "/lines",
+                "title": "Lines",
+                "to": "200"
+              }
+            ],
+            "kind": "config_plan",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requester_label": "reserved:callosum",
+            "scope": {},
+            "signature_b64url": "AQIDBA",
+            "state": "answered",
+            "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJkZXZpY2VfZmluZ2VycHJpbnQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImVsaWNpdGF0aW9uX2lkIjoiZWxfMSIsImlzc3VlZF9hdF9tcyI6IjEwMDAwIiwicGFpcmluZ19pZCI6IjBmMWUyZDNjLTRiNWEtNjk3OC04Nzk2LWE1YjRjM2QyZTFmMDoxIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC92MyJ9",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [
+            "config-plan",
+            "config-plan-files"
+          ],
+          "elicitationId": "el_1",
+          "expectedRound": 0
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answerSeq": 1,
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "decline",
+              "answeredDevice": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "history": {
+        "method": "consent.history",
+        "params": {},
+        "reply": {
+          "result": {
+            "entries": [
+              {
+                "answeredAtMs": 10000,
+                "answeredBy": {
+                  "device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "kind": "person"
+                },
+                "choice": {
+                  "answer": "Not allowed",
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                },
+                "details": [
+                  {
+                    "label": "Setting",
+                    "value": "a: Lines"
+                  }
+                ],
+                "id": "el_1",
+                "kind": "config_plan",
+                "prompt": "Review this computer's settings changes.",
+                "subject": {
+                  "label": "This computer's settings"
+                },
+                "summary": "Change settings of a",
+                "target": {
+                  "kind": "config_plan",
+                  "label": "This computer's settings"
+                },
+                "title": "Settings change approval",
+                "words": {
+                  "choice": {
+                    "answer": {
+                      "code": "answer_not_allowed",
+                      "module": "cingulate"
+                    }
+                  },
+                  "details": [
+                    {
+                      "label": {
+                        "code": "setting",
+                        "module": "cingulate"
+                      },
+                      "value": {
+                        "code": "setting_name",
+                        "module": "cingulate",
+                        "values": {
+                          "module": {
+                            "id": "a",
+                            "name": "a"
+                          },
+                          "setting": "Lines"
+                        }
+                      }
+                    }
+                  ],
+                  "summary": {
+                    "code": "history_change_settings",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "a",
+                        "name": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "names": {},
+            "servedAtMs": 10000
+          }
+        }
+      },
+      "requester_read": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answer_seq": 1,
+            "answered_at_ms": 10000,
+            "answered_choice_id": "decline",
+            "answered_device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "answered_uptime_ms": 0,
+            "binding": {
+              "base_revision": "5",
+              "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+              "input_vector": {
+                "inputs": {
+                  "module:\"a\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "module:\"daemon\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "project_tuple:[\"a\",\"A\"]": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "subc.jsonc": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  }
+                }
+              },
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "changed_by": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_11111111111111111111111111111111",
+                    "by": "tool"
+                  },
+                  {
+                    "agent_id": "agent_22222222222222222222222222222222",
+                    "by": "command",
+                    "description": "Tidy the settings",
+                    "worker": true
+                  }
+                ],
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "config_plan": {
+              "apply": {
+                "modules": [
+                  {
+                    "deferred_live_fields": [],
+                    "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                    "module_id": "a",
+                    "transition": "live",
+                    "waits_for_daemon_restart": false,
+                    "waits_for_next_start": false,
+                    "whole_generation": true
+                  }
+                ],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "5",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "a",
+                  "new": 200,
+                  "new_source": "user",
+                  "old": 100,
+                  "old_source": "user",
+                  "path": "/lines"
+                }
+              ],
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "created_at_ms": 10000,
+            "decline_does": "restores_the_file",
+            "dedup_key": "6920eb0303f943b58ded556f96228250",
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "facts": [],
+            "field_directions": [
+              {
+                "direction": "unknown",
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "field_texts": [
+              {
+                "from": "100",
+                "module_id": "a",
+                "module_name": "a",
+                "path": "/lines",
+                "title": "Lines",
+                "to": "200"
+              }
+            ],
+            "kind": "config_plan",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requester_label": "reserved:callosum",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "config-plan",
+            "config-plan-files"
+          ],
+          "elicitationId": "el_1",
+          "expectedRound": 0,
+          "signature_b64url": "AQIDBA",
+          "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJkZXZpY2VfZmluZ2VycHJpbnQiOiI2NDhhYTVjNTc5ZmIzMGYzOGFmNzQ0ZDk3ZDZlYzg0MCIsImVsaWNpdGF0aW9uX2lkIjoiZWxfMSIsImlzc3VlZF9hdF9tcyI6IjEwMDAwIiwicGFpcmluZ19pZCI6IjBmMWUyZDNjLTRiNWEtNjk3OC04Nzk2LWE1YjRjM2QyZTFmMDoxIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC92MyJ9"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answerSeq": 1,
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "approve",
+              "answeredDevice": "648aa5c579fb30f38af744d97d6ec840",
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "signatureB64url": "AQIDBA",
+              "state": "answered",
+              "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJkZXZpY2VfZmluZ2VycHJpbnQiOiI2NDhhYTVjNTc5ZmIzMGYzOGFmNzQ0ZDk3ZDZlYzg0MCIsImVsaWNpdGF0aW9uX2lkIjoiZWxfMSIsImlzc3VlZF9hdF9tcyI6IjEwMDAwIiwicGFpcmluZ19pZCI6IjBmMWUyZDNjLTRiNWEtNjk3OC04Nzk2LWE1YjRjM2QyZTFmMDoxIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC92MyJ9",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "history": {
+        "method": "consent.history",
+        "params": {},
+        "reply": {
+          "result": {
+            "entries": [
+              {
+                "answeredAtMs": 10000,
+                "answeredBy": {
+                  "device": "648aa5c579fb30f38af744d97d6ec840",
+                  "kind": "person"
+                },
+                "choice": {
+                  "answer": "Allowed",
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                "details": [
+                  {
+                    "label": "Setting",
+                    "value": "a: Lines"
+                  }
+                ],
+                "id": "el_1",
+                "kind": "config_plan",
+                "prompt": "Review this computer's settings changes.",
+                "subject": {
+                  "label": "This computer's settings"
+                },
+                "summary": "Change settings of a",
+                "target": {
+                  "kind": "config_plan",
+                  "label": "This computer's settings"
+                },
+                "title": "Settings change approval",
+                "words": {
+                  "choice": {
+                    "answer": {
+                      "code": "answer_allowed",
+                      "module": "cingulate"
+                    }
+                  },
+                  "details": [
+                    {
+                      "label": {
+                        "code": "setting",
+                        "module": "cingulate"
+                      },
+                      "value": {
+                        "code": "setting_name",
+                        "module": "cingulate",
+                        "values": {
+                          "module": {
+                            "id": "a",
+                            "name": "a"
+                          },
+                          "setting": "Lines"
+                        }
+                      }
+                    }
+                  ],
+                  "summary": {
+                    "code": "history_change_settings",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "a",
+                        "name": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "names": {},
+            "servedAtMs": 10000
+          }
+        }
+      },
+      "requester_read": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answer_seq": 1,
+            "answered_at_ms": 10000,
+            "answered_choice_id": "approve",
+            "answered_device": "648aa5c579fb30f38af744d97d6ec840",
+            "answered_uptime_ms": 0,
+            "binding": {
+              "base_revision": "5",
+              "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+              "input_vector": {
+                "inputs": {
+                  "module:\"a\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "module:\"daemon\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "project_tuple:[\"a\",\"A\"]": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "subc.jsonc": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  }
+                }
+              },
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "changed_by": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_11111111111111111111111111111111",
+                    "by": "tool"
+                  },
+                  {
+                    "agent_id": "agent_22222222222222222222222222222222",
+                    "by": "command",
+                    "description": "Tidy the settings",
+                    "worker": true
+                  }
+                ],
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "config_plan": {
+              "apply": {
+                "modules": [
+                  {
+                    "deferred_live_fields": [],
+                    "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                    "module_id": "a",
+                    "transition": "live",
+                    "waits_for_daemon_restart": false,
+                    "waits_for_next_start": false,
+                    "whole_generation": true
+                  }
+                ],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "5",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "a",
+                  "new": 200,
+                  "new_source": "user",
+                  "old": 100,
+                  "old_source": "user",
+                  "path": "/lines"
+                }
+              ],
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "created_at_ms": 10000,
+            "decline_does": "restores_the_file",
+            "dedup_key": "6920eb0303f943b58ded556f96228250",
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "facts": [],
+            "field_directions": [
+              {
+                "direction": "unknown",
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "field_texts": [
+              {
+                "from": "100",
+                "module_id": "a",
+                "module_name": "a",
+                "path": "/lines",
+                "title": "Lines",
+                "to": "200"
+              }
+            ],
+            "kind": "config_plan",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requester_label": "reserved:callosum",
+            "scope": {},
+            "signature_b64url": "AQIDBA",
+            "state": "answered",
+            "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJkZXZpY2VfZmluZ2VycHJpbnQiOiI2NDhhYTVjNTc5ZmIzMGYzOGFmNzQ0ZDk3ZDZlYzg0MCIsImVsaWNpdGF0aW9uX2lkIjoiZWxfMSIsImlzc3VlZF9hdF9tcyI6IjEwMDAwIiwicGFpcmluZ19pZCI6IjBmMWUyZDNjLTRiNWEtNjk3OC04Nzk2LWE1YjRjM2QyZTFmMDoxIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC92MyJ9",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [
+            "config-plan",
+            "config-plan-files"
+          ],
+          "elicitationId": "el_1",
+          "expectedRound": 0
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answerSeq": 1,
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "decline",
+              "answeredDevice": "648aa5c579fb30f38af744d97d6ec840",
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "history": {
+        "method": "consent.history",
+        "params": {},
+        "reply": {
+          "result": {
+            "entries": [
+              {
+                "answeredAtMs": 10000,
+                "answeredBy": {
+                  "device": "648aa5c579fb30f38af744d97d6ec840",
+                  "kind": "person"
+                },
+                "choice": {
+                  "answer": "Not allowed",
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                },
+                "details": [
+                  {
+                    "label": "Setting",
+                    "value": "a: Lines"
+                  }
+                ],
+                "id": "el_1",
+                "kind": "config_plan",
+                "prompt": "Review this computer's settings changes.",
+                "subject": {
+                  "label": "This computer's settings"
+                },
+                "summary": "Change settings of a",
+                "target": {
+                  "kind": "config_plan",
+                  "label": "This computer's settings"
+                },
+                "title": "Settings change approval",
+                "words": {
+                  "choice": {
+                    "answer": {
+                      "code": "answer_not_allowed",
+                      "module": "cingulate"
+                    }
+                  },
+                  "details": [
+                    {
+                      "label": {
+                        "code": "setting",
+                        "module": "cingulate"
+                      },
+                      "value": {
+                        "code": "setting_name",
+                        "module": "cingulate",
+                        "values": {
+                          "module": {
+                            "id": "a",
+                            "name": "a"
+                          },
+                          "setting": "Lines"
+                        }
+                      }
+                    }
+                  ],
+                  "summary": {
+                    "code": "history_change_settings",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "a",
+                        "name": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "names": {},
+            "servedAtMs": 10000
+          }
+        }
+      },
+      "requester_read": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answer_seq": 1,
+            "answered_at_ms": 10000,
+            "answered_choice_id": "decline",
+            "answered_device": "648aa5c579fb30f38af744d97d6ec840",
+            "answered_uptime_ms": 0,
+            "binding": {
+              "base_revision": "5",
+              "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+              "input_vector": {
+                "inputs": {
+                  "module:\"a\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "module:\"daemon\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "project_tuple:[\"a\",\"A\"]": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "subc.jsonc": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  }
+                }
+              },
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "changed_by": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_11111111111111111111111111111111",
+                    "by": "tool"
+                  },
+                  {
+                    "agent_id": "agent_22222222222222222222222222222222",
+                    "by": "command",
+                    "description": "Tidy the settings",
+                    "worker": true
+                  }
+                ],
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "config_plan": {
+              "apply": {
+                "modules": [
+                  {
+                    "deferred_live_fields": [],
+                    "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                    "module_id": "a",
+                    "transition": "live",
+                    "waits_for_daemon_restart": false,
+                    "waits_for_next_start": false,
+                    "whole_generation": true
+                  }
+                ],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "5",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "a",
+                  "new": 200,
+                  "new_source": "user",
+                  "old": 100,
+                  "old_source": "user",
+                  "path": "/lines"
+                }
+              ],
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "created_at_ms": 10000,
+            "decline_does": "restores_the_file",
+            "dedup_key": "6920eb0303f943b58ded556f96228250",
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "facts": [],
+            "field_directions": [
+              {
+                "direction": "unknown",
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "field_texts": [
+              {
+                "from": "100",
+                "module_id": "a",
+                "module_name": "a",
+                "path": "/lines",
+                "title": "Lines",
+                "to": "200"
+              }
+            ],
+            "kind": "config_plan",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requester_label": "reserved:callosum",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "approve",
+          "clientFeatures": [
+            "config-plan",
+            "config-plan-files"
+          ],
+          "elicitationId": "el_1",
+          "expectedRound": 0,
+          "signature_b64url": "AQIDBA",
+          "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJlbGljaXRhdGlvbl9pZCI6ImVsXzEiLCJpc3N1ZWRfYXRfbXMiOiIxMDAwMCIsImxvY2FsX2tleV9maW5nZXJwcmludCI6ImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC1sb2NhbC92MSJ9"
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answerSeq": 1,
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "approve",
+              "answeredSurface": "operator_app",
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "signatureB64url": "AQIDBA",
+              "state": "answered",
+              "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJlbGljaXRhdGlvbl9pZCI6ImVsXzEiLCJpc3N1ZWRfYXRfbXMiOiIxMDAwMCIsImxvY2FsX2tleV9maW5nZXJwcmludCI6ImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC1sb2NhbC92MSJ9",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "history": {
+        "method": "consent.history",
+        "params": {},
+        "reply": {
+          "result": {
+            "entries": [
+              {
+                "answeredAtMs": 10000,
+                "answeredBy": {
+                  "kind": "person",
+                  "surface": "operator_app"
+                },
+                "choice": {
+                  "answer": "Allowed",
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                "details": [
+                  {
+                    "label": "Setting",
+                    "value": "a: Lines"
+                  }
+                ],
+                "id": "el_1",
+                "kind": "config_plan",
+                "prompt": "Review this computer's settings changes.",
+                "subject": {
+                  "label": "This computer's settings"
+                },
+                "summary": "Change settings of a",
+                "target": {
+                  "kind": "config_plan",
+                  "label": "This computer's settings"
+                },
+                "title": "Settings change approval",
+                "words": {
+                  "choice": {
+                    "answer": {
+                      "code": "answer_allowed",
+                      "module": "cingulate"
+                    }
+                  },
+                  "details": [
+                    {
+                      "label": {
+                        "code": "setting",
+                        "module": "cingulate"
+                      },
+                      "value": {
+                        "code": "setting_name",
+                        "module": "cingulate",
+                        "values": {
+                          "module": {
+                            "id": "a",
+                            "name": "a"
+                          },
+                          "setting": "Lines"
+                        }
+                      }
+                    }
+                  ],
+                  "summary": {
+                    "code": "history_change_settings",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "a",
+                        "name": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "names": {},
+            "servedAtMs": 10000
+          }
+        }
+      },
+      "requester_read": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answer_seq": 1,
+            "answered_at_ms": 10000,
+            "answered_choice_id": "approve",
+            "answered_surface": "operator_app",
+            "answered_uptime_ms": 0,
+            "binding": {
+              "base_revision": "5",
+              "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+              "input_vector": {
+                "inputs": {
+                  "module:\"a\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "module:\"daemon\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "project_tuple:[\"a\",\"A\"]": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "subc.jsonc": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  }
+                }
+              },
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "changed_by": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_11111111111111111111111111111111",
+                    "by": "tool"
+                  },
+                  {
+                    "agent_id": "agent_22222222222222222222222222222222",
+                    "by": "command",
+                    "description": "Tidy the settings",
+                    "worker": true
+                  }
+                ],
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "config_plan": {
+              "apply": {
+                "modules": [
+                  {
+                    "deferred_live_fields": [],
+                    "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                    "module_id": "a",
+                    "transition": "live",
+                    "waits_for_daemon_restart": false,
+                    "waits_for_next_start": false,
+                    "whole_generation": true
+                  }
+                ],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "5",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "a",
+                  "new": 200,
+                  "new_source": "user",
+                  "old": 100,
+                  "old_source": "user",
+                  "path": "/lines"
+                }
+              ],
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "created_at_ms": 10000,
+            "decline_does": "restores_the_file",
+            "dedup_key": "6920eb0303f943b58ded556f96228250",
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "facts": [],
+            "field_directions": [
+              {
+                "direction": "unknown",
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "field_texts": [
+              {
+                "from": "100",
+                "module_id": "a",
+                "module_name": "a",
+                "path": "/lines",
+                "title": "Lines",
+                "to": "200"
+              }
+            ],
+            "kind": "config_plan",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requester_label": "reserved:callosum",
+            "scope": {},
+            "signature_b64url": "AQIDBA",
+            "state": "answered",
+            "statement": "eyJiYXNlX3JldmlzaW9uIjoiNSIsImNvbXB1dGVyIjoiMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMTAxMDEwMSIsImRlY2lzaW9uIjoiYXBwcm92ZWQiLCJlbGljaXRhdGlvbl9pZCI6ImVsXzEiLCJpc3N1ZWRfYXRfbXMiOiIxMDAwMCIsImxvY2FsX2tleV9maW5nZXJwcmludCI6ImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwicGxhbl9kaWdlc3QiOiJzaGEyNTY6ZTE2ZTNiZmUyODZiYWIzOWUwODFlNWRlNGViYjhmY2Q3YTE1MzViZDcxOTJlZmFiYmFlNjFmMzZhYWI5MGYwYiIsInJvdW5kIjoiMCIsInYiOiJjay1jb25maWctY29uc2VudC1sb2NhbC92MSJ9",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "answer": {
+        "method": "consent.answer",
+        "params": {
+          "choiceId": "decline",
+          "clientFeatures": [
+            "config-plan",
+            "config-plan-files"
+          ],
+          "elicitationId": "el_1",
+          "expectedRound": 0
+        },
+        "reply": {
+          "result": {
+            "alreadyAnswered": false,
+            "elicitation": {
+              "answerSeq": 1,
+              "answeredAtMs": 10000,
+              "answeredChoiceId": "decline",
+              "answeredSurface": "operator_app",
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "answered",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            },
+            "ok": true
+          }
+        }
+      },
+      "history": {
+        "method": "consent.history",
+        "params": {},
+        "reply": {
+          "result": {
+            "entries": [
+              {
+                "answeredAtMs": 10000,
+                "answeredBy": {
+                  "kind": "person",
+                  "surface": "operator_app"
+                },
+                "choice": {
+                  "answer": "Not allowed",
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                },
+                "details": [
+                  {
+                    "label": "Setting",
+                    "value": "a: Lines"
+                  }
+                ],
+                "id": "el_1",
+                "kind": "config_plan",
+                "prompt": "Review this computer's settings changes.",
+                "subject": {
+                  "label": "This computer's settings"
+                },
+                "summary": "Change settings of a",
+                "target": {
+                  "kind": "config_plan",
+                  "label": "This computer's settings"
+                },
+                "title": "Settings change approval",
+                "words": {
+                  "choice": {
+                    "answer": {
+                      "code": "answer_not_allowed",
+                      "module": "cingulate"
+                    }
+                  },
+                  "details": [
+                    {
+                      "label": {
+                        "code": "setting",
+                        "module": "cingulate"
+                      },
+                      "value": {
+                        "code": "setting_name",
+                        "module": "cingulate",
+                        "values": {
+                          "module": {
+                            "id": "a",
+                            "name": "a"
+                          },
+                          "setting": "Lines"
+                        }
+                      }
+                    }
+                  ],
+                  "summary": {
+                    "code": "history_change_settings",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "a",
+                        "name": "a"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "names": {},
+            "servedAtMs": 10000
+          }
+        }
+      },
+      "requester_read": {
+        "method": "consent.get",
+        "params": {
+          "elicitation_id": "el_1"
+        },
+        "reply": {
+          "result": {
+            "answer_seq": 1,
+            "answered_at_ms": 10000,
+            "answered_choice_id": "decline",
+            "answered_surface": "operator_app",
+            "answered_uptime_ms": 0,
+            "binding": {
+              "base_revision": "5",
+              "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+              "input_vector": {
+                "inputs": {
+                  "module:\"a\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "module:\"daemon\"": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "project_tuple:[\"a\",\"A\"]": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  },
+                  "subc.jsonc": {
+                    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "state": "present"
+                  }
+                }
+              },
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "changed_by": [
+              {
+                "authors": [
+                  {
+                    "agent_id": "agent_11111111111111111111111111111111",
+                    "by": "tool"
+                  },
+                  {
+                    "agent_id": "agent_22222222222222222222222222222222",
+                    "by": "command",
+                    "description": "Tidy the settings",
+                    "worker": true
+                  }
+                ],
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "config_plan": {
+              "apply": {
+                "modules": [
+                  {
+                    "deferred_live_fields": [],
+                    "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                    "module_id": "a",
+                    "transition": "live",
+                    "waits_for_daemon_restart": false,
+                    "waits_for_next_start": false,
+                    "whole_generation": true
+                  }
+                ],
+                "operation": "change",
+                "review": null,
+                "rollback_to": null
+              },
+              "base_revision": "5",
+              "changes": [
+                {
+                  "apply": "live",
+                  "module_id": "a",
+                  "new": 200,
+                  "new_source": "user",
+                  "old": 100,
+                  "old_source": "user",
+                  "path": "/lines"
+                }
+              ],
+              "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+            },
+            "created_at_ms": 10000,
+            "decline_does": "restores_the_file",
+            "dedup_key": "6920eb0303f943b58ded556f96228250",
+            "default": "decline",
+            "elicitation_id": "el_1",
+            "facts": [],
+            "field_directions": [
+              {
+                "direction": "unknown",
+                "module_id": "a",
+                "path": "/lines"
+              }
+            ],
+            "field_texts": [
+              {
+                "from": "100",
+                "module_id": "a",
+                "module_name": "a",
+                "path": "/lines",
+                "title": "Lines",
+                "to": "200"
+              }
+            ],
+            "kind": "config_plan",
+            "late_execution": "notify_only",
+            "material_damage": false,
+            "on_expiry": "deny",
+            "options": [
+              {
+                "effect": "choose",
+                "id": "approve",
+                "label": "Approve"
+              },
+              {
+                "effect": "decline",
+                "id": "decline",
+                "label": "Decline"
+              }
+            ],
+            "prompt": "Review this computer's settings changes.",
+            "requester_label": "reserved:callosum",
+            "scope": {},
+            "state": "answered",
+            "subject": {
+              "label": "This computer's settings"
+            },
+            "target": {
+              "kind": "config_plan",
+              "label": "This computer's settings"
+            },
+            "title": "Settings change approval",
+            "urgency": "normal"
+          }
+        }
+      },
+      "route": "local_desktop"
+    }
+  ],
+  "app_without_config_plan_files": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "config-plan"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "answerSeq": 0,
+        "changedBy": [
+          {
+            "authors": [
+              {
+                "agent_id": "agent_11111111111111111111111111111111",
+                "by": "tool"
+              },
+              {
+                "agent_id": "agent_22222222222222222222222222222222",
+                "by": "command",
+                "description": "Tidy the settings",
+                "worker": true
+              }
+            ],
+            "module_id": "a",
+            "path": "/lines"
+          }
+        ],
+        "configPlan": {
+          "apply": {
+            "modules": [
+              {
+                "deferred_live_fields": [],
+                "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                "module_id": "a",
+                "transition": "live",
+                "waits_for_daemon_restart": false,
+                "waits_for_next_start": false,
+                "whole_generation": true
+              }
+            ],
+            "operation": "change",
+            "review": null,
+            "rollback_to": null
+          },
+          "base_revision": "5",
+          "changes": [
+            {
+              "apply": "live",
+              "module_id": "a",
+              "new": 200,
+              "new_source": "user",
+              "old": 100,
+              "old_source": "user",
+              "path": "/lines"
+            }
+          ],
+          "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+        },
+        "createdAtMs": 10000,
+        "declineDoes": "restores_the_file",
+        "dedupKey": "6920eb0303f943b58ded556f96228250",
+        "default": "decline",
+        "elicitationId": "el_1",
+        "facts": [],
+        "fieldDirections": [
+          {
+            "direction": "unknown",
+            "module_id": "a",
+            "path": "/lines"
+          }
+        ],
+        "fieldTexts": [
+          {
+            "from": "100",
+            "module_id": "a",
+            "module_name": "a",
+            "path": "/lines",
+            "title": "Lines",
+            "to": "200"
+          }
+        ],
+        "kind": "config_plan",
+        "lateExecution": "notify_only",
+        "materialDamage": false,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "choose",
+            "id": "approve",
+            "label": "Approve"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Decline"
+          }
+        ],
+        "prompt": "Review this computer's settings changes.",
+        "requesterLabel": "reserved:callosum",
+        "requesterName": "This computer's settings",
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "label": "This computer's settings"
+        },
+        "target": {
+          "kind": "config_plan",
+          "label": "This computer's settings"
+        },
+        "title": "Settings change approval",
+        "urgency": "normal"
+      }
+    },
+    "route": "phone"
+  },
+  "filing": {
+    "method": "consent.request",
+    "params": {
+      "binding": {
+        "base_revision": "5",
+        "correlation": "4b1bf83549b4c3540b6f871582dd080a",
+        "input_vector": {
+          "inputs": {
+            "module:\"a\"": {
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "state": "present"
+            },
+            "module:\"daemon\"": {
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "state": "present"
+            },
+            "project_tuple:[\"a\",\"A\"]": {
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "state": "present"
+            },
+            "subc.jsonc": {
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "state": "present"
+            }
+          }
+        },
+        "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+      },
+      "changed_by": [
+        {
+          "authors": [
+            {
+              "agent_id": "agent_11111111111111111111111111111111",
+              "by": "tool"
+            },
+            {
+              "agent_id": "agent_22222222222222222222222222222222",
+              "by": "command",
+              "description": "Tidy the settings",
+              "worker": true
+            }
+          ],
+          "module_id": "a",
+          "path": "/lines"
+        }
+      ],
+      "config_plan": {
+        "apply": {
+          "modules": [
+            {
+              "deferred_live_fields": [],
+              "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+              "module_id": "a",
+              "transition": "live",
+              "waits_for_daemon_restart": false,
+              "waits_for_next_start": false,
+              "whole_generation": true
+            }
+          ],
+          "operation": "change",
+          "review": null,
+          "rollback_to": null
+        },
+        "base_revision": "5",
+        "changes": [
+          {
+            "apply": "live",
+            "module_id": "a",
+            "new": 200,
+            "new_source": "user",
+            "old": 100,
+            "old_source": "user",
+            "path": "/lines"
+          }
+        ],
+        "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+      },
+      "decline_does": "restores_the_file",
+      "dedup_key": "6920eb0303f943b58ded556f96228250",
+      "field_directions": [
+        {
+          "direction": "unknown",
+          "module_id": "a",
+          "path": "/lines"
+        }
+      ],
+      "field_texts": [
+        {
+          "from": "100",
+          "module_id": "a",
+          "module_name": "a",
+          "path": "/lines",
+          "title": "Lines",
+          "to": "200"
+        }
+      ],
+      "kind": "config_plan"
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    }
+  },
+  "operator_reads": [
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerSeq": 0,
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan:config-plan-files"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_11111111111111111111111111111111",
+                  "by": "tool"
+                },
+                {
+                  "agent_id": "agent_22222222222222222222222222222222",
+                  "by": "command",
+                  "description": "Tidy the settings",
+                  "worker": true
+                }
+              ],
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [
+                {
+                  "deferred_live_fields": [],
+                  "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                  "module_id": "a",
+                  "transition": "live",
+                  "waits_for_daemon_restart": false,
+                  "waits_for_next_start": false,
+                  "whole_generation": true
+                }
+              ],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "5",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "a",
+                "new": 200,
+                "new_source": "user",
+                "old": 100,
+                "old_source": "user",
+                "path": "/lines"
+              }
+            ],
+            "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "6920eb0303f943b58ded556f96228250",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "unknown",
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "100",
+              "module_id": "a",
+              "module_name": "a",
+              "path": "/lines",
+              "title": "Lines",
+              "to": "200"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "item": {
+        "card": {
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_11111111111111111111111111111111",
+                  "by": "tool"
+                },
+                {
+                  "agent_id": "agent_22222222222222222222222222222222",
+                  "by": "command",
+                  "description": "Tidy the settings",
+                  "worker": true
+                }
+              ],
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [
+                {
+                  "deferred_live_fields": [],
+                  "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                  "module_id": "a",
+                  "transition": "live",
+                  "waits_for_daemon_restart": false,
+                  "waits_for_next_start": false,
+                  "whole_generation": true
+                }
+              ],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "5",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "a",
+                "new": 200,
+                "new_source": "user",
+                "old": 100,
+                "old_source": "user",
+                "path": "/lines"
+              }
+            ],
+            "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "6920eb0303f943b58ded556f96228250",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "unknown",
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "100",
+              "module_id": "a",
+              "module_name": "a",
+              "path": "/lines",
+              "title": "Lines",
+              "to": "200"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "phone"
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerSeq": 0,
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan:config-plan-files"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_11111111111111111111111111111111",
+                  "by": "tool"
+                },
+                {
+                  "agent_id": "agent_22222222222222222222222222222222",
+                  "by": "command",
+                  "description": "Tidy the settings",
+                  "worker": true
+                }
+              ],
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [
+                {
+                  "deferred_live_fields": [],
+                  "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                  "module_id": "a",
+                  "transition": "live",
+                  "waits_for_daemon_restart": false,
+                  "waits_for_next_start": false,
+                  "whole_generation": true
+                }
+              ],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "5",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "a",
+                "new": 200,
+                "new_source": "user",
+                "old": 100,
+                "old_source": "user",
+                "path": "/lines"
+              }
+            ],
+            "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "6920eb0303f943b58ded556f96228250",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "unknown",
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "100",
+              "module_id": "a",
+              "module_name": "a",
+              "path": "/lines",
+              "title": "Lines",
+              "to": "200"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "item": {
+        "card": {
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_11111111111111111111111111111111",
+                  "by": "tool"
+                },
+                {
+                  "agent_id": "agent_22222222222222222222222222222222",
+                  "by": "command",
+                  "description": "Tidy the settings",
+                  "worker": true
+                }
+              ],
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [
+                {
+                  "deferred_live_fields": [],
+                  "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                  "module_id": "a",
+                  "transition": "live",
+                  "waits_for_daemon_restart": false,
+                  "waits_for_next_start": false,
+                  "whole_generation": true
+                }
+              ],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "5",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "a",
+                "new": 200,
+                "new_source": "user",
+                "old": 100,
+                "old_source": "user",
+                "path": "/lines"
+              }
+            ],
+            "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "6920eb0303f943b58ded556f96228250",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "unknown",
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "100",
+              "module_id": "a",
+              "module_name": "a",
+              "path": "/lines",
+              "title": "Lines",
+              "to": "200"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "paired_desktop"
+    },
+    {
+      "method": "consent.list_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ]
+      },
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "answerSeq": 0,
+              "changedBy": [
+                {
+                  "authors": [
+                    {
+                      "agent_id": "agent_11111111111111111111111111111111",
+                      "by": "tool"
+                    },
+                    {
+                      "agent_id": "agent_22222222222222222222222222222222",
+                      "by": "command",
+                      "description": "Tidy the settings",
+                      "worker": true
+                    }
+                  ],
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "configPlan": {
+                "apply": {
+                  "modules": [
+                    {
+                      "deferred_live_fields": [],
+                      "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                      "module_id": "a",
+                      "transition": "live",
+                      "waits_for_daemon_restart": false,
+                      "waits_for_next_start": false,
+                      "whole_generation": true
+                    }
+                  ],
+                  "operation": "change",
+                  "review": null,
+                  "rollback_to": null
+                },
+                "base_revision": "5",
+                "changes": [
+                  {
+                    "apply": "live",
+                    "module_id": "a",
+                    "new": 200,
+                    "new_source": "user",
+                    "old": 100,
+                    "old_source": "user",
+                    "path": "/lines"
+                  }
+                ],
+                "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+              },
+              "createdAtMs": 10000,
+              "declineDoes": "restores_the_file",
+              "dedupKey": "6920eb0303f943b58ded556f96228250",
+              "default": "decline",
+              "elicitationId": "el_1",
+              "facts": [],
+              "fieldDirections": [
+                {
+                  "direction": "unknown",
+                  "module_id": "a",
+                  "path": "/lines"
+                }
+              ],
+              "fieldTexts": [
+                {
+                  "from": "100",
+                  "module_id": "a",
+                  "module_name": "a",
+                  "path": "/lines",
+                  "title": "Lines",
+                  "to": "200"
+                }
+              ],
+              "kind": "config_plan",
+              "lateExecution": "notify_only",
+              "materialDamage": false,
+              "onExpiry": "deny",
+              "options": [
+                {
+                  "effect": "choose",
+                  "id": "approve",
+                  "label": "Approve"
+                },
+                {
+                  "effect": "decline",
+                  "id": "decline",
+                  "label": "Decline"
+                }
+              ],
+              "prompt": "Review this computer's settings changes.",
+              "requesterLabel": "reserved:callosum",
+              "requesterName": "This computer's settings",
+              "scope": {},
+              "state": "pending",
+              "subject": {
+                "label": "This computer's settings"
+              },
+              "target": {
+                "kind": "config_plan",
+                "label": "This computer's settings"
+              },
+              "title": "Settings change approval",
+              "urgency": "normal"
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:config-plan:config-plan-files"
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "method": "consent.get",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ],
+        "elicitationId": "el_1"
+      },
+      "reply": {
+        "result": {
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_11111111111111111111111111111111",
+                  "by": "tool"
+                },
+                {
+                  "agent_id": "agent_22222222222222222222222222222222",
+                  "by": "command",
+                  "description": "Tidy the settings",
+                  "worker": true
+                }
+              ],
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [
+                {
+                  "deferred_live_fields": [],
+                  "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                  "module_id": "a",
+                  "transition": "live",
+                  "waits_for_daemon_restart": false,
+                  "waits_for_next_start": false,
+                  "whole_generation": true
+                }
+              ],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "5",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "a",
+                "new": 200,
+                "new_source": "user",
+                "old": 100,
+                "old_source": "user",
+                "path": "/lines"
+              }
+            ],
+            "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "6920eb0303f943b58ded556f96228250",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "unknown",
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "100",
+              "module_id": "a",
+              "module_name": "a",
+              "path": "/lines",
+              "title": "Lines",
+              "to": "200"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        }
+      },
+      "route": "local_desktop"
+    },
+    {
+      "item": {
+        "card": {
+          "answerSeq": 0,
+          "changedBy": [
+            {
+              "authors": [
+                {
+                  "agent_id": "agent_11111111111111111111111111111111",
+                  "by": "tool"
+                },
+                {
+                  "agent_id": "agent_22222222222222222222222222222222",
+                  "by": "command",
+                  "description": "Tidy the settings",
+                  "worker": true
+                }
+              ],
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "configPlan": {
+            "apply": {
+              "modules": [
+                {
+                  "deferred_live_fields": [],
+                  "explanation": "The complete generation activates only after every required transition and readiness check finishes.",
+                  "module_id": "a",
+                  "transition": "live",
+                  "waits_for_daemon_restart": false,
+                  "waits_for_next_start": false,
+                  "whole_generation": true
+                }
+              ],
+              "operation": "change",
+              "review": null,
+              "rollback_to": null
+            },
+            "base_revision": "5",
+            "changes": [
+              {
+                "apply": "live",
+                "module_id": "a",
+                "new": 200,
+                "new_source": "user",
+                "old": 100,
+                "old_source": "user",
+                "path": "/lines"
+              }
+            ],
+            "plan_digest": "sha256:e16e3bfe286bab39e081e5de4ebb8fcd7a1535bd7192efabbae61f36aab90f0b"
+          },
+          "createdAtMs": 10000,
+          "declineDoes": "restores_the_file",
+          "dedupKey": "6920eb0303f943b58ded556f96228250",
+          "default": "decline",
+          "elicitationId": "el_1",
+          "facts": [],
+          "fieldDirections": [
+            {
+              "direction": "unknown",
+              "module_id": "a",
+              "path": "/lines"
+            }
+          ],
+          "fieldTexts": [
+            {
+              "from": "100",
+              "module_id": "a",
+              "module_name": "a",
+              "path": "/lines",
+              "title": "Lines",
+              "to": "200"
+            }
+          ],
+          "kind": "config_plan",
+          "lateExecution": "notify_only",
+          "materialDamage": false,
+          "onExpiry": "deny",
+          "options": [
+            {
+              "effect": "choose",
+              "id": "approve",
+              "label": "Approve"
+            },
+            {
+              "effect": "decline",
+              "id": "decline",
+              "label": "Decline"
+            }
+          ],
+          "prompt": "Review this computer's settings changes.",
+          "requesterLabel": "reserved:callosum",
+          "requesterName": "This computer's settings",
+          "scope": {},
+          "state": "pending",
+          "subject": {
+            "label": "This computer's settings"
+          },
+          "target": {
+            "kind": "config_plan",
+            "label": "This computer's settings"
+          },
+          "title": "Settings change approval",
+          "urgency": "normal"
+        },
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 1
+        },
+        "type": "changed"
+      },
+      "method": "consent.watch_pending",
+      "params": {
+        "clientFeatures": [
+          "config-plan",
+          "config-plan-files"
+        ],
+        "cursor": {
+          "instance": "0123456789abcdef0123456789abcdef",
+          "version": 0
+        }
+      },
+      "route": "local_desktop"
+    }
+  ]
+}
