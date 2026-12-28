@@ -541,3 +541,35 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     write("filing-refusals.json", filing_refusals().await);
     files
 }
+
+/// Two devices allow the hour at the same moment, and the winner never sees its reply.
+/// Returns the replies, those of the same answers sent again, what the vault reads and
+/// every record that waits to be published.
+#[allow(dead_code)]
+pub async fn two_yeses_at_once() -> ([Value; 2], [Value; 2], Value, Vec<Value>) {
+    let card = key_card();
+    let (phone, desktop) = (operator(), local_desktop());
+    let f = vault_fixture().await;
+    let id = f.request(&vault(), card.filing.clone()).await;
+    let now = NOW + 5 * MINUTE_MS;
+    f.clock.set(now);
+    let from_phone = card.hour(&id, now, key("paired-phone"));
+    let from_desktop = card.hour(&id, now - 1000, key("local-desktop"));
+    let answer = |params: &Value, app| capture(&f, app, "consent.answer", params.clone());
+    let (one, two) = tokio::join!(answer(&from_phone, &phone), answer(&from_desktop, &desktop));
+    f.clock.set(now + MINUTE_MS);
+    let again = [
+        answer(&from_phone, &phone).await,
+        answer(&from_desktop, &desktop).await,
+    ];
+    let vault_reads = capture(&f, &vault(), "consent.get", json!({"elicitation_id":id})).await;
+    let waiting = f
+        .sql()
+        .prepare("SELECT container FROM grant_card_outbox")
+        .unwrap()
+        .query_map([], |row| row.get::<_, Vec<u8>>(0))
+        .unwrap()
+        .map(|container| serde_json::from_slice(&container.unwrap()).unwrap())
+        .collect();
+    ([one, two], again, vault_reads, waiting)
+}
