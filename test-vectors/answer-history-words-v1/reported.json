@@ -247,10 +247,334 @@
       "story": "command_line"
     },
     {
-      "clockMs": 1799827206000,
+      "clockMs": 1799827207000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "long-0",
+          "pressed": "plugin_off",
+          "removed_at_ms": 1799827207000,
+          "rows": [
+            {
+              "holder": {
+                "kind": "operator"
+              },
+              "id": "long",
+              "scope_label": "Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12.",
+              "words": {
+                "scope_label": {
+                  "code": "read_notes_in",
+                  "values": {
+                    "places": "garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12"
+                  }
+                }
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "a long sentence"
+    },
+    {
+      "clockMs": 1799827208000,
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      },
+      "request": {
+        "method": "permissions.report_removed",
+        "params": {
+          "id": "long-1",
+          "more": 3,
+          "pressed": "plugin_off",
+          "removed_at_ms": 1799827208000,
+          "rows": [
+            {
+              "holder": {
+                "kind": "operator"
+              },
+              "id": "long",
+              "scope_label": "Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12.",
+              "words": {
+                "scope_label": {
+                  "code": "read_notes_in",
+                  "values": {
+                    "places": "garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12"
+                  }
+                }
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "route": "orchard",
+      "story": "a long sentence"
+    },
+    {
+      "clockMs": 1799827208000,
       "reply": {
         "result": {
           "entries": [
+            {
+              "answeredAtMs": 1799827208000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Revoked",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Revoked"
+              },
+              "details": [
+                {
+                  "label": "Revoked with",
+                  "value": "Switching the plugin off"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12."
+                },
+                {
+                  "label": "Permission",
+                  "value": "and 3 more"
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Revoked on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:long-1",
+              "kind": "permission_removed",
+              "summary": "Revoked · Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, gard… · and 3 more",
+              "was": "allow",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_revoked",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "revoked_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_plugin_off",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "read_notes_in",
+                      "module": "orchard-tools",
+                      "values": {
+                        "places": "garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "and_more",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 3
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "revoked_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_revoked",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "read_notes_in",
+                      "module": "orchard-tools",
+                      "values": {
+                        "places": "garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12"
+                      }
+                    },
+                    {
+                      "code": "and_more",
+                      "module": "cingulate",
+                      "values": {
+                        "count": 3
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "answeredAtMs": 1799827207000,
+              "answeredBy": {
+                "kind": "person"
+              },
+              "choice": {
+                "answer": "Revoked",
+                "effect": "remove",
+                "id": "this_computer",
+                "label": "Revoked"
+              },
+              "details": [
+                {
+                  "label": "Revoked with",
+                  "value": "Switching the plugin off"
+                },
+                {
+                  "label": "Permission",
+                  "value": "Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12."
+                },
+                {
+                  "label": "Kept by",
+                  "value": "orchard-tools"
+                },
+                {
+                  "label": "Revoked on",
+                  "value": "This computer"
+                }
+              ],
+              "id": "rm_report_orchard-tools:long-0",
+              "kind": "permission_removed",
+              "subject": {
+                "label": "You"
+              },
+              "summary": "Revoked · Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden…",
+              "was": "allow",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_revoked",
+                    "module": "cingulate"
+                  }
+                },
+                "details": [
+                  {
+                    "label": {
+                      "code": "revoked_with",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "by_plugin_off",
+                      "module": "cingulate"
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "permission",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "read_notes_in",
+                      "module": "orchard-tools",
+                      "values": {
+                        "places": "garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12"
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "kept_by",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "module_name",
+                      "module": "cingulate",
+                      "values": {
+                        "module": {
+                          "id": "orchard-tools",
+                          "name": "orchard-tools"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "label": {
+                      "code": "revoked_on",
+                      "module": "cingulate"
+                    },
+                    "value": {
+                      "code": "this_computer",
+                      "module": "cingulate"
+                    }
+                  }
+                ],
+                "subject": {
+                  "label": {
+                    "code": "you",
+                    "module": "cingulate"
+                  }
+                },
+                "summary": {
+                  "join": "dots",
+                  "of": [
+                    {
+                      "code": "history_revoked",
+                      "module": "cingulate"
+                    },
+                    {
+                      "code": "read_notes_in",
+                      "module": "orchard-tools",
+                      "values": {
+                        "places": "garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, garden-07, garden-08, garden-09, garden-10, garden-11, garden-12"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
             {
               "answeredAtMs": 1799827206000,
               "answeredBy": {
@@ -1077,7 +1401,7 @@
             }
           ],
           "names": {},
-          "servedAtMs": 1799827206000
+          "servedAtMs": 1799827208000
         }
       },
       "request": {

@@ -751,7 +751,7 @@ fn answer_history_words_manifest_covers_exact_bytes() {
     let name = "answer-history-words-v1";
     pin(
         name,
-        "e7f39cfa172ae83146d7e05ca76141f5cdacc2019e83c51c539679247a0e7319",
+        "78c66eeedec8e57d6ed38b7fa9bb7c43b6b7e3b5dfe6ac07fb67c553be465652",
     );
     coverage(name, 7);
 }

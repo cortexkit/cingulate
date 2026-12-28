@@ -10,7 +10,9 @@ English. A removal without filed words still shows only English.
   history page; includes a reason that looks like it contains a name marker.
 - `removed.json`, `lifted.json`, `deleted.json`: changes made from the apps.
 - `reported.json`: a permission removed from the Permissions page and reports
-  from a module, including a press that ended several permissions at once.
+  from a module, including a press that ended several permissions at once. The
+  two newest entries have a title that is too long for one line: the English one is
+  cut ("…", or "… · and 3 more"), and `words.summary` has the whole sentence.
 
 Regenerate with `cargo run -p cingulate-vectors --locked --example
 generate_answer_history_words_vectors`, or add `-- --check` to compare with the

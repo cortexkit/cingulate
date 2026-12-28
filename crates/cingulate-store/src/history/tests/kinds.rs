@@ -298,8 +298,6 @@ fn every_kind_of_card_says_what_it_asked_for() {
         ) && card.request.words.is_none()
         {
             Some("filer did not send words")
-        } else if case.summary.ends_with('…') {
-            Some("shortened summary")
         } else {
             None
         };

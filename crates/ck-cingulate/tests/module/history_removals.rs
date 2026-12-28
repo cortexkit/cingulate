@@ -478,7 +478,7 @@ async fn recorded_removal_reports_read_well_in_the_history() {
 }
 
 /// Every sentence that two services have for a permission keeps its words in the history,
-/// if the row had them. An entry whose title had to be cut stays in English.
+/// if the row had them. A title that had to be cut in English has the whole one.
 #[tokio::test]
 async fn the_history_has_the_words_of_every_recorded_row() {
     let f = Fixture::open(None).await;
@@ -490,7 +490,7 @@ async fn the_history_has_the_words_of_every_recorded_row() {
     let chats = read(include_str!(
         "../fixtures/service-chat-permission-words-v1/list.json"
     ));
-    let (mut translated, mut in_english) = (0, 0);
+    let (mut translated, mut cut) = (0, 0);
     for (from, rows) in [
         ("plexus", &plugins["result"]["grants"]),
         ("prefrontal", &chats["grants"]),
@@ -505,19 +505,50 @@ async fn the_history_has_the_words_of_every_recorded_row() {
                 .iter()
                 .position(|line| line["value"] == row["scope_label"])
                 .unwrap_or_else(|| panic!("{row}\n{entry}"));
-            let cut = entry["summary"].as_str().unwrap().ends_with('…');
-            let has_words = row["words"].is_object() && !cut;
+            let has_words = row["words"].is_object();
             assert_eq!(entry["words"].is_object(), has_words, "{row}\n{entry}");
-            in_english += usize::from(cut);
             if has_words {
                 let mut filed = row["words"]["scope_label"].clone();
                 attribute(&mut filed, from);
                 assert_eq!(entry["words"]["details"][at]["value"], filed);
+                if filed == "as_written" {
+                    filed = json!({"written":row["scope_label"]});
+                }
+                assert_eq!(entry["words"]["summary"]["of"][1], filed, "{entry}");
                 translated += 1;
+                cut += usize::from(entry["summary"].as_str().unwrap().ends_with('…'));
             }
         }
     }
-    assert_eq!((translated, in_english), (104, 6));
+    assert_eq!((translated, cut), (108, 4));
+}
+
+/// The count behind a cut line stays readable, in the title and in its words.
+#[tokio::test]
+async fn a_cut_title_about_several_permissions_keeps_their_number() {
+    let f = Fixture::open(None).await;
+    f.clock.set(200);
+    let long = format!("Cedar may use {}", ["Garden Notes"; 14].join(", "));
+    let mut first = row("perm-1", "agent-cedar", &long);
+    first["words"] = json!({"scope_label":{"code":"may_use","values":{"plugins":long}}});
+    let mut report = report();
+    report["rows"] = json!([
+        first,
+        row("perm-2", "agent-cedar", "Cedar may use Mail"),
+        row("perm-3", "agent-cedar", "Cedar may use Docs"),
+    ]);
+    for one in report["rows"].as_array_mut().unwrap().iter_mut().skip(1) {
+        one["words"] = json!({"scope_label":"as_written"});
+    }
+    send(&f, &module(), report).await;
+    let entry = entries(&f, json!({})).await.remove(0);
+    let title = entry["summary"].as_str().unwrap();
+    assert!(title.starts_with("Revoked · Cedar may use Garden Notes, Garden"));
+    assert!(title.ends_with("… · and 2 more"), "{title}");
+    assert_eq!(title.chars().count(), 120);
+    let words = &entry["words"]["summary"];
+    assert_eq!(words["of"][1]["values"]["plugins"], long, "{entry:#}");
+    assert_eq!(words["of"][2]["values"], json!({"count":2}));
 }
 
 /// A service's phrase names its service only outside of its own replies.

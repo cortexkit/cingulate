@@ -744,7 +744,12 @@ When using `words`, show `summary` and `choice.answer`. `details`, `refused` and
 translated view. The English
 view still shows them. `choice.label` remains the button label as it was pressed;
 the word for the finished answer is `choice.answer`. Each text described by
-`words` gives exactly the English beside it when read in English.
+`words` gives exactly the English beside it when read in English, with one
+exception: `summary` is one line of at most 120 characters, and a longer English
+one is cut with "…", also before a count: "Revoked · Read issues in… · and 3 more".
+Since 0.93.0 `words.summary` then gives the whole sentence, up to about 400
+characters. Cut it on the screen where your list needs that. Older versions left
+such an entry in English.
 
 Entries stay in English if they predate 0.89.0, have shortened text or a value
 that cannot safely be shown in its form, or name an unknown computer. An entry

@@ -218,7 +218,19 @@ pub fn assert_entry(entry: &Value, filed: impl Fn(&str, &str, &Value) -> Option<
             "{entry:#}"
         );
     };
-    same(&words["summary"], &entry["summary"]);
+    let title = entry["summary"].as_str().unwrap();
+    let whole = read(&words["summary"], &entry["summary"], &filed);
+    if whole != title {
+        // The English title is cut, and only there may the words say more.
+        let (start, end) = title
+            .rsplit_once('…')
+            .unwrap_or_else(|| panic!("{entry:#}"));
+        assert!(whole.chars().count() > 120, "{entry:#}");
+        assert!(
+            whole.starts_with(start) && whole.ends_with(end),
+            "{entry:#}"
+        );
+    }
     same(&words["choice"]["answer"], &entry["choice"]["answer"]);
     for (word, english) in [
         (&words["title"], &entry["title"]),

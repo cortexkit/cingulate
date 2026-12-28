@@ -28,7 +28,7 @@ pub(super) fn of(
         }
         _ => return None,
     };
-    let summary = summary.apply_with(
+    let summary = summary.apply_title(
         before.get("summary")?,
         translated.get_mut("summary")?,
         |words| super::checked_text(words, kind == "permission_removed"),

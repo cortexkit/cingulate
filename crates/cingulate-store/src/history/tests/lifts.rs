@@ -133,9 +133,9 @@ fn a_denial_of_every_form_is_told_by_its_facts() {
     }
 }
 
-/// The title of an entry about two rules. The first is Cedar's about Garden, the second
-/// is `second`, or one that Approvals doesn't know.
-fn title_of_two(second: Option<(&str, &str)>) -> String {
+/// An entry about two rules. The first is Cedar's about the plugin that `garden` names,
+/// the second is `second`, or one that Approvals doesn't know.
+fn lifted_two(second: Option<(&str, &str)>, garden: &str) -> Scratch {
     let denial = |agent: &str, plugin: &str| {
         DenyPayload::encode(DenyInput {
             deny_id: "ab".repeat(16),
@@ -179,7 +179,7 @@ fn title_of_two(second: Option<(&str, &str)>) -> String {
         container: Vec::new(),
     };
     let names = [
-        ("@example/garden".to_owned(), "Garden".to_owned()),
+        ("@example/garden".to_owned(), garden.to_owned()),
         ("@example/meadow".to_owned(), "Meadow".to_owned()),
     ]
     .into();
@@ -202,7 +202,11 @@ fn title_of_two(second: Option<(&str, &str)>) -> String {
             )
         })
         .unwrap();
-    let entry = f.shown().remove(0);
+    f
+}
+
+fn title_of_two(second: Option<(&str, &str)>) -> String {
+    let entry = lifted_two(second, "Garden").shown().remove(0);
     let title = entry["summary"].as_str().unwrap();
     // The parts for the apps say the same.
     assert_eq!(
@@ -230,4 +234,44 @@ fn a_title_about_several_rules_names_only_what_they_share() {
     ] {
         assert_eq!(title_of_two(second), format!("{two}{shared}"), "{second:?}");
     }
+}
+
+/// The list shows one line. The words of a title that had to be cut still say all of it,
+/// and a name that is looked up later stands in both.
+#[test]
+fn a_cut_title_has_the_words_of_the_whole_one() {
+    let garden = ["Garden"; 20].join(" ");
+    let f = lifted_two(Some(("agent-cedar", "@example/garden")), &garden);
+    let names = HistoryNames {
+        agents: [("agent-cedar".into(), "Cedar".into())].into(),
+        ..HistoryNames::default()
+    };
+    let show = || {
+        let mut page = f.db().history(HistoryFilter::default(), None, 1).unwrap();
+        page.entries.pop().unwrap().show(&names)
+    };
+    let entry = show();
+    let title = entry["summary"].as_str().unwrap();
+    let start = "Took back 2 \"Don't allow\" rules on all computers · Cedar · Garden Garden";
+    assert!(title.starts_with(start) && title.ends_with('…'), "{title}");
+    let parts = entry["words"]["summary"]["of"].as_array().unwrap();
+    assert_eq!(
+        parts[1..],
+        [json!({"written":"Cedar"}), json!({"written":garden})]
+    );
+
+    // A cut title that isn't the beginning of the facts keeps the entry in English.
+    f.db()
+        .transaction(|tx| {
+            tx.execute(
+                "UPDATE answer_history SET entry_json=json_set(entry_json, '$.summary',
+                 replace(json_extract(entry_json, '$.summary'), 'Garden Garden Garden', 'Garden Meadow Garden'))",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let entry = show();
+    assert!(entry["summary"].as_str().unwrap().contains("Meadow"));
+    assert!(entry.get("words").is_none(), "{entry:#}");
 }

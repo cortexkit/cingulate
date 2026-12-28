@@ -593,6 +593,7 @@ pub(super) fn filed_english(module: &str, code: &str, v: &Value) -> Option<Strin
     match (module, code) {
         ("orchard-tools", "read_notes") => Some("Read the orchard notes.".into()),
         ("orchard-tools", "send_notes") => Some("Send the orchard notes.".into()),
+        ("orchard-tools", "read_notes_in") => Some(read_notes_in(v["places"].as_str().unwrap())),
         ("cingulate-grant", _) => {
             let cortexkit_causes::Text::Phrase(phrase) =
                 cortexkit_causes::Text::from_json(&json!({"module":module,"code":code,"values":v}))
@@ -608,6 +609,10 @@ pub(super) fn filed_english(module: &str, code: &str, v: &Value) -> Option<Strin
 
 #[path = "../deny_english.rs"]
 mod deny_english;
+
+fn read_notes_in(places: &str) -> String {
+    format!("Read the orchard notes in {places}.")
+}
 
 async fn reported() -> Value {
     let mut scene = Scene::start().await;
@@ -652,11 +657,40 @@ async fn reported() -> Value {
             .await;
         assert_eq!(reply["result"]["recorded"], true, "{reply}");
     }
+    // The English titles of these are cut to one line, and their words say all of it.
+    let places = (1..=12)
+        .map(|n| format!("garden-{n:02}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    for (i, more) in [None, Some(3)].into_iter().enumerate() {
+        scene.f.clock.set(super::DAY_1 + (i + 7) as i64 * 1000);
+        let row = json!({"id":"long","scope_label":read_notes_in(&places),"holder":{"kind":"operator"},
+            "words":{"scope_label":{"code":"read_notes_in","values":{"places":places}}}});
+        let mut params = json!({"id":format!("long-{i}"),"removed_at_ms":ck_cingulate::Clock::now_ms(&*scene.f.clock),
+            "scope":"this_computer","pressed":"plugin_off","rows":[row]});
+        if let Some(more) = more {
+            params["more"] = json!(more);
+        }
+        let reply = scene
+            .call(
+                "a long sentence",
+                "orchard",
+                "permissions.report_removed",
+                params,
+            )
+            .await;
+        assert_eq!(reply["result"]["recorded"], true, "{reply}");
+    }
     let result = scene
         .read("the ended permissions", "phone", json!({}))
         .await;
     let entries = result["result"]["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 7);
+    assert_eq!(entries.len(), 9);
+    assert!(entries[0]["summary"]
+        .as_str()
+        .unwrap()
+        .ends_with("… · and 3 more"));
+    assert!(entries[1]["summary"].as_str().unwrap().ends_with('…'));
     assert!(
         entries.iter().all(|entry| entry["words"].is_object()),
         "{entries:#?}"

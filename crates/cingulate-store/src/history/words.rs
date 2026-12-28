@@ -6,7 +6,7 @@ use cingulate_decode::hidden_characters::{is_sentence_hidden, REPLACEMENT};
 use cortexkit_causes::{Text, Value as Fact};
 use serde_json::{json, Map, Value};
 
-use super::{agent, computer, HistoryNames};
+use super::{agent, computer, summary as title, HistoryNames};
 
 pub(super) mod ended;
 mod permission;
@@ -64,13 +64,32 @@ impl Spelling {
         together
     }
 
+    /// Whether this English title is the whole text, or the text as `summary` cuts it:
+    /// "Revoked · Read issues in…" or "Revoked · Read issues in… · and 3 more".
+    fn is_title(&self, english: &str) -> bool {
+        if english == self.original {
+            return true;
+        }
+        let Some(place) = english.rfind('…') else {
+            return false;
+        };
+        let after = &english[place + '…'.len_utf8()..];
+        if after.is_empty() {
+            return english == title::short(&self.original);
+        }
+        self.original
+            .strip_suffix(after)
+            .is_some_and(|start| english == title::short_with_suffix(start, after))
+    }
+
     fn shown(&self, actual: &str) -> Option<String> {
         let (prefix, suffix) = if actual == self.original {
             (actual, "")
         } else {
-            let prefix = actual.strip_suffix('…')?;
+            let place = actual.rfind('…')?;
+            let (prefix, suffix) = actual.split_at(place);
             self.original.starts_with(prefix).then_some(())?;
-            (prefix, "…")
+            (prefix, suffix)
         };
         let mut shown = String::new();
         let mut last = 0;
@@ -142,6 +161,27 @@ impl Spoken {
         if actual.as_str()? != self.text.original {
             return None;
         }
+        self.apply_checked(actual, shown, check)
+    }
+
+    /// The English title may be cut to one line. Its words still give the whole text,
+    /// because the app knows how much room it has and every language needs another.
+    fn apply_title(
+        self,
+        actual: &Value,
+        shown: &mut Value,
+        check: impl FnOnce(&Value) -> Option<Value>,
+    ) -> Option<Value> {
+        self.text.is_title(actual.as_str()?).then_some(())?;
+        self.apply_checked(actual, shown, check)
+    }
+
+    fn apply_checked(
+        self,
+        actual: &Value,
+        shown: &mut Value,
+        check: impl FnOnce(&Value) -> Option<Value>,
+    ) -> Option<Value> {
         let named = self.text.shown(actual.as_str()?)?;
         visible(&named).then_some(())?;
         let words = check(&self.words)?;
@@ -451,8 +491,11 @@ pub(super) fn of(
         (before.get("title")? == before_summary).then_some(())?;
         apply_filed(&card["title"], before_summary)?
     } else {
-        summary::of(&said["summary"], said, before_summary.as_str()?, names)?
-            .apply(before_summary, translated.get_mut("summary")?)?
+        summary::of(&said["summary"], said, before_summary.as_str()?, names)?.apply_title(
+            before_summary,
+            translated.get_mut("summary")?,
+            checked,
+        )?
     };
     let choice = before.get("choice")?;
     if let Some(label) = choice.get("label") {
