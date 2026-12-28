@@ -469,7 +469,7 @@ async fn recorded_removal_reports_read_well_in_the_history() {
                 "This computer"
             ),
             (
-                "Removed a \"Don't allow\" · Cedar may not use any tool in Sites for site01.example.com · and 65 more",
+                "Removed a \"Don't allow\" · Cedar may not use any tool in Sites when the destination is site01.example.com · and 65 more",
                 server,
                 "This computer"
             ),
@@ -520,7 +520,7 @@ async fn the_history_has_the_words_of_every_recorded_row() {
             }
         }
     }
-    assert_eq!((translated, cut), (108, 4));
+    assert_eq!((translated, cut), (108, 20));
 }
 
 /// The count behind a cut line stays readable, in the title and in its words.

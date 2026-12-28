@@ -260,18 +260,19 @@ fn a_cut_title_has_the_words_of_the_whole_one() {
         [json!({"written":"Cedar"}), json!({"written":garden})]
     );
 
-    // A cut title that isn't the beginning of the facts keeps the entry in English.
+    // A cut title that isn't the beginning of the facts keeps the entry in English, and
+    // no name is written into it at a place that was counted in another text.
+    let strange = title.replace("on all computers", "everywhere");
     f.db()
         .transaction(|tx| {
             tx.execute(
-                "UPDATE answer_history SET entry_json=json_set(entry_json, '$.summary',
-                 replace(json_extract(entry_json, '$.summary'), 'Garden Garden Garden', 'Garden Meadow Garden'))",
-                [],
+                "UPDATE answer_history SET entry_json=json_set(entry_json, '$.summary', ?1)",
+                [&strange],
             )?;
             Ok(())
         })
         .unwrap();
     let entry = show();
-    assert!(entry["summary"].as_str().unwrap().contains("Meadow"));
+    assert_eq!(entry["summary"], strange);
     assert!(entry.get("words").is_none(), "{entry:#}");
 }
