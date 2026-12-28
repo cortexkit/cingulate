@@ -84,6 +84,18 @@
   ],
   "phrases": [
     {
+      "code": "a_permission_in",
+      "as": "value",
+      "about": "A permission whose listing supplied no display text. module is the part that kept the permission.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
+    },
+    {
       "code": "a_worker_wants_to_change",
       "as": "sentence",
       "about": "The question on the card: somebody wants to change this file or folder. One of the workers of the Fonso lead asks.",
@@ -227,9 +239,31 @@
       ]
     },
     {
+      "code": "about",
+      "as": "label",
+      "about": "Introduces what the removed permission concerned, such as a saved key or an account."
+    },
+    {
       "code": "action",
       "as": "label",
       "about": "Label of a fact: what is to be done, such as \"Reads files\"."
+    },
+    {
+      "code": "all_computers",
+      "as": "value",
+      "about": "The permission or rule was removed on all the person's computers."
+    },
+    {
+      "code": "all_settings",
+      "as": "value",
+      "about": "A change that replaces all settings of module, the installed module whose settings could not be read.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
     },
     {
       "code": "allow_changes_covered_for_worker",
@@ -331,6 +365,11 @@
       "as": "button",
       "about": "Allows it until this worker has finished its task, not longer.",
       "retired": true
+    },
+    {
+      "code": "also_in_worktrees",
+      "as": "label",
+      "about": "Beside the project's worktree folders, where this permission also counts."
     },
     {
       "code": "always_allow_changes",
@@ -457,6 +496,191 @@
       "about": "Lets the programs shown on the card run outside the sandbox in this project, until the person takes it back."
     },
     {
+      "code": "always_programs",
+      "as": "label",
+      "about": "Beside the programs allowed to run outside the sandbox in this project."
+    },
+    {
+      "code": "and_more",
+      "as": "value",
+      "about": "A separate part of a history summary or detail reporting count other permissions.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
+      "code": "answer_allowed",
+      "as": "value",
+      "about": "The finished answer allowed the request. This does not say how long."
+    },
+    {
+      "code": "answer_allowed_again",
+      "as": "value",
+      "about": "The finished answer after a shared Don't allow rule was lifted."
+    },
+    {
+      "code": "answer_always",
+      "as": "value",
+      "about": "The finished answer allowed it until someone takes the permission back."
+    },
+    {
+      "code": "answer_deleted",
+      "as": "value",
+      "about": "The finished answer deleted the approval history."
+    },
+    {
+      "code": "answer_for_a_day",
+      "as": "value",
+      "about": "The finished answer allowed it for one day."
+    },
+    {
+      "code": "answer_for_an_hour",
+      "as": "value",
+      "about": "The finished answer allowed it for one hour."
+    },
+    {
+      "code": "answer_for_this_run",
+      "as": "value",
+      "about": "The finished answer allowed the remaining steps of this one run."
+    },
+    {
+      "code": "answer_for_this_task",
+      "as": "value",
+      "about": "The finished answer allowed it for this task only."
+    },
+    {
+      "code": "answer_for_this_worker",
+      "as": "value",
+      "about": "The finished answer allowed it until this worker ends."
+    },
+    {
+      "code": "answer_in_part",
+      "as": "value",
+      "about": "The finished answer allowed some but not all of what was requested."
+    },
+    {
+      "code": "answer_not_allowed",
+      "as": "value",
+      "about": "The finished answer did not allow the request."
+    },
+    {
+      "code": "answer_once",
+      "as": "value",
+      "about": "The finished answer allowed one use."
+    },
+    {
+      "code": "answer_removed",
+      "as": "value",
+      "about": "The finished answer for removal of a local Don't allow rule."
+    },
+    {
+      "code": "answer_revoked",
+      "as": "value",
+      "about": "The finished answer for a revoked permission."
+    },
+    {
+      "code": "automation_version",
+      "as": "value",
+      "about": "The permission applies only to version, the automation's numeric version, on computer, the named computer where it is installed.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer"
+        },
+        {
+          "name": "version",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "back_to_version",
+      "as": "label",
+      "about": "Beside the saved settings version that this change would restore."
+    },
+    {
+      "code": "by_ability_off",
+      "as": "value",
+      "about": "A permission or rule ended when the person switched off an ability."
+    },
+    {
+      "code": "by_ability_reduced",
+      "as": "value",
+      "about": "A permission or rule ended when the person kept fewer choices for an ability."
+    },
+    {
+      "code": "by_command_line",
+      "as": "value",
+      "about": "A permission or rule ended when the person used a command in the terminal."
+    },
+    {
+      "code": "by_plugin_off",
+      "as": "value",
+      "about": "A permission or rule ended when the person switched off a plugin."
+    },
+    {
+      "code": "by_server",
+      "as": "value",
+      "about": "A permission or rule ended when the person removed a tool server."
+    },
+    {
+      "code": "by_server_change",
+      "as": "value",
+      "about": "A permission or rule ended when the person accepted a change to a tool server."
+    },
+    {
+      "code": "can_change",
+      "as": "value",
+      "about": "The permission allows changes. what has the names of the change actions or action groups, several with commas; they stay in English.",
+      "values": [
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "can_change_label",
+      "as": "label",
+      "about": "Beside the names of the change actions or action groups a permission allows."
+    },
+    {
+      "code": "can_read",
+      "as": "value",
+      "about": "The permission allows reading. what has the names of the read actions or action groups, several with commas; they stay in English.",
+      "values": [
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "can_read_label",
+      "as": "label",
+      "about": "Beside the names of the read actions or action groups a permission allows."
+    },
+    {
+      "code": "can_send",
+      "as": "value",
+      "about": "The permission allows sending. what has the names of the send actions or action groups, several with commas; they stay in English.",
+      "values": [
+        {
+          "name": "what",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "can_send_label",
+      "as": "label",
+      "about": "Beside the names of the send actions or action groups a permission allows."
+    },
+    {
       "code": "changes_files",
       "as": "value",
       "about": "Beside the label Action."
@@ -472,9 +696,24 @@
       "about": "A note under the command. AFT is the part of CortexKit that runs commands (Agent Foundational Toolkit)."
     },
     {
+      "code": "computers",
+      "as": "label",
+      "about": "Beside the names of the computers where these permissions count."
+    },
+    {
       "code": "covers",
       "as": "label",
       "about": "Label of a fact: what the lasting answer allows. Some buttons name this label in quotation marks."
+    },
+    {
+      "code": "covers_fonso_only",
+      "as": "value",
+      "about": "The permission applies to the Fonso alone and excludes its workers."
+    },
+    {
+      "code": "covers_workers",
+      "as": "value",
+      "about": "The permission applies to the Fonso and all of its workers."
     },
     {
       "code": "do_not_allow",
@@ -482,9 +721,30 @@
       "about": "Allows nothing."
     },
     {
+      "code": "do_not_allow_rule",
+      "as": "label",
+      "about": "Introduces a Don't allow rule in a history entry about several removals."
+    },
+    {
       "code": "do_not_run",
       "as": "button",
       "about": "The command does not run."
+    },
+    {
+      "code": "every_fonso",
+      "as": "value",
+      "about": "A lifted rule had applied to every Fonso. Used as a separate part of the summary."
+    },
+    {
+      "code": "everyone_in",
+      "as": "value",
+      "about": "The holder of the removed permission was everyone in the named project.",
+      "values": [
+        {
+          "name": "project",
+          "type": "name"
+        }
+      ]
     },
     {
       "code": "everything",
@@ -523,15 +783,651 @@
       "about": "Title of the card on which a Fonso asks to use a file or to run a command."
     },
     {
+      "code": "for_a_day",
+      "as": "value",
+      "about": "How long the approval lasts: one day."
+    },
+    {
+      "code": "for_an_hour",
+      "as": "value",
+      "about": "How long the approval lasts: one hour."
+    },
+    {
+      "code": "history_change_files",
+      "as": "title",
+      "about": "A request to change files or folders in different places. count is how many.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
+      "code": "history_change_files_in",
+      "as": "title",
+      "about": "A request to change several files or folders in one folder. count is how many, and folder is the parent folder they share.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_change_path",
+      "as": "title",
+      "about": "A request to change one file or folder. path is its full path.",
+      "values": [
+        {
+          "name": "path",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_change_service_settings",
+      "as": "title",
+      "about": "A request to change settings of the CortexKit service itself, not settings of an installed module."
+    },
+    {
+      "code": "history_change_settings",
+      "as": "title",
+      "about": "A request to change the settings of one installed module, module.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
+    },
+    {
+      "code": "history_change_settings_of_several",
+      "as": "title",
+      "about": "A request to change the settings of several installed modules. modules has their English names, with commas.",
+      "values": [
+        {
+          "name": "modules",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_change_unnamed_file",
+      "as": "title",
+      "about": "A request to change a file when the request named no file."
+    },
+    {
+      "code": "history_deleted",
+      "as": "title",
+      "about": "The history's own record that the person deleted the history on this computer."
+    },
+    {
+      "code": "history_denial_removed",
+      "as": "title",
+      "about": "Starts a history summary when a person removed a local Don't allow rule."
+    },
+    {
+      "code": "history_denials_lifted",
+      "as": "title",
+      "about": "Starts a history summary when a person took back one or more Don't allow rules everywhere. Use the singular form when count is one.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
+      "code": "history_give_program_more_access",
+      "as": "title",
+      "about": "A request to let a program already in the vault see or read more. program is its name in the vault.",
+      "values": [
+        {
+          "name": "program",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_install_automation",
+      "as": "title",
+      "about": "A request to install or update an automation. automation is the name shown on the request, including its version if supplied.",
+      "values": [
+        {
+          "name": "automation",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_install_package",
+      "as": "title",
+      "about": "A request to install a package. package is the package's name and version is its release number.",
+      "values": [
+        {
+          "name": "package",
+          "type": "name"
+        },
+        {
+          "name": "version",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_let_program_use_vault",
+      "as": "title",
+      "about": "A request to add a new program to the vault. program is its name in the vault.",
+      "values": [
+        {
+          "name": "program",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_permission",
+      "as": "title",
+      "about": "One permission. subject is what's being used: is=named is an ability, account or credential; is=secret adds the word Secret. place says how resource relates to the subject: none has no resource; in is a folder, repository or account; to is an email destination; on is a website. what=nothing gives no action clause; named names one or two actions in named, with a comma; read, change, send and their combinations summarize the actions. sent_only_to limits use to places; sign_in_to uses places as login sites; sudo_on names sudo_computer. holder says who may use it: a Fonso alone, that Fonso and its workers, a project, an automation or package (who), or the whole computer (no who). computers counts where the permission applies; computer names the single computer when the count is one.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer",
+          "optional": true
+        },
+        {
+          "name": "computers",
+          "type": "count"
+        },
+        {
+          "name": "holder",
+          "type": "choice",
+          "options": [
+            "fonso",
+            "fonso_and_workers",
+            "project",
+            "automation",
+            "package",
+            "computer"
+          ]
+        },
+        {
+          "name": "is",
+          "type": "choice",
+          "options": [
+            "named",
+            "secret"
+          ]
+        },
+        {
+          "name": "named",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "place",
+          "type": "choice",
+          "options": [
+            "none",
+            "in",
+            "to",
+            "on"
+          ]
+        },
+        {
+          "name": "places",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "resource",
+          "type": "thing",
+          "of": "resource",
+          "optional": true
+        },
+        {
+          "name": "subject",
+          "type": "thing",
+          "of": "subject"
+        },
+        {
+          "name": "sudo_computer",
+          "type": "thing",
+          "of": "computer",
+          "optional": true
+        },
+        {
+          "name": "what",
+          "type": "choice",
+          "options": [
+            "nothing",
+            "named",
+            "read",
+            "change",
+            "send",
+            "read_change",
+            "read_send",
+            "change_send",
+            "all_three",
+            "sent_only_to",
+            "sign_in_to",
+            "sudo_on"
+          ]
+        },
+        {
+          "name": "who",
+          "type": "name",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "history_permissions",
+      "as": "title",
+      "about": "Several permissions. count is how many permissions. fonsos and automations count the distinct Fonsos and automations they are for, where those are the only holders. computers counts where they apply; computer names the single computer when the count is one.",
+      "values": [
+        {
+          "name": "automations",
+          "type": "count",
+          "optional": true
+        },
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer",
+          "optional": true
+        },
+        {
+          "name": "computers",
+          "type": "count"
+        },
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "fonsos",
+          "type": "count",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "history_read_files",
+      "as": "title",
+      "about": "A request to read files or folders in different places. count is how many.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
+      "code": "history_read_files_in",
+      "as": "title",
+      "about": "A request to read several files or folders in one folder. count is how many, and folder is the parent folder they share.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_read_path",
+      "as": "title",
+      "about": "A request to read one file or folder. path is its full path.",
+      "values": [
+        {
+          "name": "path",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_read_unnamed_file",
+      "as": "title",
+      "about": "A request to read a file when the request named no file."
+    },
+    {
+      "code": "history_recovery_file",
+      "as": "title",
+      "about": "A request to make a recovery passkey file for a computer. computer is the computer whose vault can be recovered.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer"
+        }
+      ]
+    },
+    {
+      "code": "history_revoked",
+      "as": "title",
+      "about": "Starts a history summary when a person revoked a permission. The text of the permission follows separately."
+    },
+    {
+      "code": "history_run_command",
+      "as": "title",
+      "about": "A request to run a command. command is the command as typed.",
+      "values": [
+        {
+          "name": "command",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_run_command_more",
+      "as": "title",
+      "about": "A request to run a command with several lines. command is its first line; end with an ellipsis to show there is more.",
+      "values": [
+        {
+          "name": "command",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_run_outside_sandbox",
+      "as": "title",
+      "about": "The history of a request to run a command outside the sandbox."
+    },
+    {
+      "code": "history_sign_in_with",
+      "as": "title",
+      "about": "A request to sign in with a saved login. secret is its name; places are the sites to sign in to, several with commas.",
+      "values": [
+        {
+          "name": "places",
+          "type": "name"
+        },
+        {
+          "name": "secret",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_use_secret",
+      "as": "title",
+      "about": "A request to use a saved secret. secret is its name; places are the destinations it may be sent to, several with commas.",
+      "values": [
+        {
+          "name": "places",
+          "type": "name"
+        },
+        {
+          "name": "secret",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_use_secret_for_ssh",
+      "as": "title",
+      "about": "A request to connect with SSH. secret is the saved key's name, user is the account on the other computer, and host is its address.",
+      "values": [
+        {
+          "name": "host",
+          "type": "name"
+        },
+        {
+          "name": "secret",
+          "type": "name"
+        },
+        {
+          "name": "user",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_use_secret_for_sudo",
+      "as": "title",
+      "about": "A request to use a saved password with sudo. secret is the saved password's name, not the password.",
+      "values": [
+        {
+          "name": "secret",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "history_use_secrets",
+      "as": "title",
+      "about": "A request to use several saved secrets at once. count is how many.",
+      "values": [
+        {
+          "name": "count",
+          "type": "count"
+        }
+      ]
+    },
+    {
+      "code": "holder_computer",
+      "as": "label",
+      "about": "The permission is for a whole computer rather than for a Fonso or an automation. computer is that computer, if it's one: a phone can show the history of another computer than the one that the person thinks of as this one.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "how_long",
+      "as": "label",
+      "about": "Beside the duration of a permission."
+    },
+    {
+      "code": "kept_by",
+      "as": "label",
+      "about": "Introduces the part of CortexKit that kept the permission."
+    },
+    {
       "code": "macos_permission",
       "as": "title",
       "about": "Title of the card about a folder that macOS keeps closed for a program."
+    },
+    {
+      "code": "may_read_category",
+      "as": "value",
+      "about": "The program may read all saved entries in category, the name of a vault category.",
+      "values": [
+        {
+          "name": "category",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_read_entry",
+      "as": "value",
+      "about": "The program may read one saved entry. entry is its name in the vault.",
+      "values": [
+        {
+          "name": "entry",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_see_category",
+      "as": "value",
+      "about": "The program may list the entries in category, the name of a vault category, but not read them.",
+      "values": [
+        {
+          "name": "category",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "may_see_entry",
+      "as": "value",
+      "about": "The program may see that the saved entry exists but not read it. entry is its name in the vault.",
+      "values": [
+        {
+          "name": "entry",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "module_declares",
+      "as": "value",
+      "about": "A change to what a module declares. If supplied, module is the affected installed module.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "module_name",
+      "as": "value",
+      "about": "The name of the part of CortexKit that kept a removed permission. Use your own name for that part if you know it.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
+    },
+    {
+      "code": "named_in",
+      "as": "value",
+      "about": "subject is an ability or account; resource is where it may be used, such as a repository or folder.",
+      "values": [
+        {
+          "name": "resource",
+          "type": "thing",
+          "of": "resource"
+        },
+        {
+          "name": "subject",
+          "type": "thing",
+          "of": "subject"
+        }
+      ]
+    },
+    {
+      "code": "named_on",
+      "as": "value",
+      "about": "subject is an ability; resource is the website on which it may be used.",
+      "values": [
+        {
+          "name": "resource",
+          "type": "thing",
+          "of": "resource"
+        },
+        {
+          "name": "subject",
+          "type": "thing",
+          "of": "subject"
+        }
+      ]
+    },
+    {
+      "code": "named_secret",
+      "as": "value",
+      "about": "The subject of a permission that uses a saved secret. secret is its name, not the secret itself.",
+      "values": [
+        {
+          "name": "secret",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "named_to",
+      "as": "value",
+      "about": "subject is an ability for sending messages; resource is the recipient or destination it is allowed to send to.",
+      "values": [
+        {
+          "name": "resource",
+          "type": "thing",
+          "of": "resource"
+        },
+        {
+          "name": "subject",
+          "type": "thing",
+          "of": "subject"
+        }
+      ]
+    },
+    {
+      "code": "new_program",
+      "as": "label",
+      "about": "Beside the program that would be added to the vault."
+    },
+    {
+      "code": "no_longer_counts",
+      "as": "label",
+      "about": "Introduces the sentence of a lifted Don't allow rule. The rule no longer applies."
+    },
+    {
+      "code": "once",
+      "as": "value",
+      "about": "How long the approval lasts: for one use."
     },
     {
       "code": "paths",
       "as": "label",
       "about": "Label of a fact: one or more files or folders.",
       "retired": true
+    },
+    {
+      "code": "permission",
+      "as": "label",
+      "about": "Introduces the description of a permission that was revoked."
+    },
+    {
+      "code": "program",
+      "as": "value",
+      "about": "The program that module, an installed module, will run. program is as named in its launch settings.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        },
+        {
+          "name": "program",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "program_changed",
+      "as": "value",
+      "about": "The program that module, an installed module, runs has changed. No individual program name was given.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        }
+      ]
     },
     {
       "code": "program_needs_folder",
@@ -549,6 +1445,11 @@
       ]
     },
     {
+      "code": "project",
+      "as": "label",
+      "about": "Beside the project's folder, where this permission counts."
+    },
+    {
       "code": "reads_files",
       "as": "value",
       "about": "Beside the label Action."
@@ -557,6 +1458,44 @@
       "code": "reason",
       "as": "label",
       "about": "Label of a fact: why it is asked, or what helps."
+    },
+    {
+      "code": "removed_on",
+      "as": "label",
+      "about": "Introduces the computer or computers where a Don't allow rule was removed."
+    },
+    {
+      "code": "removed_with",
+      "as": "label",
+      "about": "Introduces the action that also removed a Don't allow rule."
+    },
+    {
+      "code": "reviewed_program",
+      "as": "value",
+      "about": "A change to the program that was reviewed. If supplied, module is the installed module it belongs to.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "revoke_only_here",
+      "as": "sentence",
+      "about": "On the Permissions page, Approvals cannot read which computers a permission covers and can offer to revoke it only on this computer."
+    },
+    {
+      "code": "revoked_on",
+      "as": "label",
+      "about": "Introduces the computer or computers where a permission was revoked."
+    },
+    {
+      "code": "revoked_with",
+      "as": "label",
+      "about": "Introduces the action that also revoked a permission, such as switching off a plugin."
     },
     {
       "code": "run_once",
@@ -607,14 +1546,152 @@
       ]
     },
     {
+      "code": "safety_level",
+      "as": "value",
+      "about": "The setting that decides which restrictions apply when a Fonso runs a command."
+    },
+    {
+      "code": "sent_to",
+      "as": "value",
+      "about": "The secret may be sent to these destinations only. places has the destinations, several with commas.",
+      "values": [
+        {
+          "name": "places",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "service_settings",
+      "as": "value",
+      "about": "A change to the CortexKit service's settings. If supplied, module is the installed module named beside it.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module",
+          "optional": true
+        }
+      ]
+    },
+    {
       "code": "session_permission",
       "as": "title",
       "about": "Title of the same card when a quick session asks, a chat without a Fonso."
     },
     {
+      "code": "setting",
+      "as": "label",
+      "about": "Beside a setting that a request would change."
+    },
+    {
+      "code": "setting_name",
+      "as": "value",
+      "about": "One changed setting. module is the installed module, setting is the setting's display name or path, and project is present if this is a project-specific setting.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module"
+        },
+        {
+          "name": "project",
+          "type": "name",
+          "optional": true
+        },
+        {
+          "name": "setting",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "settings_file",
+      "as": "label",
+      "about": "Beside a description of a settings file change."
+    },
+    {
+      "code": "settings_file_accepted",
+      "as": "value",
+      "about": "The request adopts a settings file without changing it. file is its name and folder is the folder containing it.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "settings_file_changes",
+      "as": "value",
+      "about": "The request changes a settings file. file is its name and folder is the folder containing it.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "settings_file_deletion_accepted",
+      "as": "value",
+      "about": "The request accepts that a settings file was deleted. file is its name and folder is where it was kept.",
+      "values": [
+        {
+          "name": "file",
+          "type": "name"
+        },
+        {
+          "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "settings_file_only",
+      "as": "value",
+      "about": "A change to the settings file but not to a setting. If supplied, module is the affected installed module.",
+      "values": [
+        {
+          "name": "module",
+          "type": "thing",
+          "of": "module",
+          "optional": true
+        }
+      ]
+    },
+    {
       "code": "shell_command",
       "as": "label",
       "about": "What the card outside the sandbox is about."
+    },
+    {
+      "code": "sign_in_with_this_login",
+      "as": "value",
+      "about": "A saved login may be used to sign in, rather than to read its secret."
+    },
+    {
+      "code": "stopped_by_a_denial",
+      "as": "sentence",
+      "about": "On the Permissions page, a permission has no effect because a Don't allow rule that isn't in the list stops it."
+    },
+    {
+      "code": "this_computer",
+      "as": "value",
+      "about": "Only the computer the history entry comes from. A phone may name that computer instead."
+    },
+    {
+      "code": "until_revoked",
+      "as": "value",
+      "about": "How long the approval lasts: until the person takes it back."
     },
     {
       "code": "until_worker_ends_changes",
@@ -667,6 +1744,37 @@
         {
           "name": "folder",
           "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "used_by_ssh_for",
+      "as": "value",
+      "about": "A key may be used to connect with SSH. user is the account, host is the address and port is the numeric network port.",
+      "values": [
+        {
+          "name": "host",
+          "type": "name"
+        },
+        {
+          "name": "port",
+          "type": "name"
+        },
+        {
+          "name": "user",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "used_by_sudo_on",
+      "as": "value",
+      "about": "A password may be used with sudo on computer, the named computer where the command runs.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer"
         }
       ]
     },
@@ -948,9 +2056,19 @@
       ]
     },
     {
+      "code": "what_for",
+      "as": "label",
+      "about": "Beside the reason someone gave for asking, in their own words."
+    },
+    {
       "code": "worker_permission",
       "as": "title",
       "about": "Title of the same card when a worker of a Fonso asks."
+    },
+    {
+      "code": "you",
+      "as": "value",
+      "about": "The removed permission belonged to the person looking at the history."
     }
   ]
 }
