@@ -221,14 +221,8 @@ fn take_over(
     if handoff.this_computer && machine_id.is_none() {
         return Err(invalid);
     }
-    // The person confirmed the source that the plan names. For a computer's own backup
-    // it often names none, because no lost computer stands in the account.
-    if plan.is_some_and(|plan| {
-        let planned = plan.lost.as_ref().map(|lost| lost.machine_id.as_str());
-        plan.this_computer != handoff.this_computer
-            || (!plan.this_computer && planned != machine_id)
-    }) {
-        return Err(invalid);
+    if let Some(plan) = plan {
+        handoff.check_source(plan).map_err(Refusal::folder)?;
     }
     let name = computer
         .and_then(|computer| computer.name.as_deref())

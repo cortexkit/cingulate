@@ -18,13 +18,15 @@ use crate::{
 use crate::secret_use;
 
 /// The set that is recorded from the handler. The ones before it keep their bytes.
-pub const CORPUS: &str = "local-secret-cards-served-v1.3";
+pub const CORPUS: &str = "local-secret-cards-served-v1.4";
 #[allow(dead_code)]
 pub const CORPUS_V1: &str = "local-secret-cards-served-v1";
 #[allow(dead_code)]
 pub const CORPUS_V1_1: &str = "local-secret-cards-served-v1.1";
 #[allow(dead_code)]
 pub const CORPUS_V1_2: &str = "local-secret-cards-served-v1.2";
+#[allow(dead_code)]
+pub const CORPUS_V1_3: &str = "local-secret-cards-served-v1.3";
 pub const WORKER_SUDO: &str = "sudo-vault-worker";
 pub const CARDS: [&str; 7] = [
     "sudo-typed",

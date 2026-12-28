@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use support::corpus;
 
 #[tokio::test]
-async fn local_secret_cards_served_v1_3_vectors_regenerate_byte_for_byte() {
+async fn local_secret_cards_served_v1_4_vectors_regenerate_byte_for_byte() {
     let root = corpus(local_secret_cards::CORPUS);
     let generated = local_secret_cards::generate().await;
     assert_eq!(generated.len(), 43);
@@ -36,8 +36,12 @@ fn local_secret_cards_served_inputs_match_aft_manifests() {
             "a826415ddc9274000272defc69c485954214df9844783106e5b05e9dee46524e",
         ),
         (
-            local_secret_cards::CORPUS,
+            local_secret_cards::CORPUS_V1_3,
             "f8345c755a2e85e0160a9e4eecb2f3fb5f692464294df6789d09df060019b550",
+        ),
+        (
+            local_secret_cards::CORPUS,
+            "0bcb29fc0b2a4ec01a29350f4631d12683d8bb334a45021dd3affa8c70084317",
         ),
     ] {
         let root = corpus(corpus_name);
@@ -107,7 +111,7 @@ fn local_secret_cards_served_v1_2_only_ssh_files_differ() {
 #[test]
 fn local_secret_cards_served_v1_3_keeps_the_vault_cards_of_v1_2() {
     let old_root = corpus(local_secret_cards::CORPUS_V1_2);
-    let new_root = corpus(local_secret_cards::CORPUS);
+    let new_root = corpus(local_secret_cards::CORPUS_V1_3);
     let names: BTreeSet<_> = json_files(&new_root)
         .into_iter()
         .filter(|name| !name.starts_with(local_secret_cards::WORKER_SUDO))
@@ -118,6 +122,62 @@ fn local_secret_cards_served_v1_3_keeps_the_vault_cards_of_v1_2() {
         let new = fs::read(new_root.join(&name)).unwrap();
         let vault = name.starts_with("sudo-vault-") || name.starts_with("ssh-vault-");
         assert_eq!(old == new, vault, "{name}");
+    }
+}
+
+#[test]
+fn local_secret_cards_served_v1_4_changes_only_the_texts_of_ordinary_cards() {
+    let old_root = corpus(local_secret_cards::CORPUS_V1_3);
+    let new_root = corpus(local_secret_cards::CORPUS);
+    let names = json_files(&new_root);
+    assert_eq!(names, json_files(&old_root));
+    let read = |root: &std::path::Path, name: &str| fs::read(root.join(name)).unwrap();
+    for name in &names {
+        let vault = name.contains("-vault-");
+        assert_eq!(
+            read(&old_root, name) == read(&new_root, name),
+            vault,
+            "{name}"
+        );
+    }
+    let parse = |root: &std::path::Path, name: &str| -> Value {
+        serde_json::from_slice(&read(root, name)).unwrap()
+    };
+    for card in local_secret_cards::CARDS {
+        let name = format!("{card}-request.json");
+        let (mut old, mut new) = (parse(&old_root, &name), parse(&new_root, &name));
+        let Some(words) = new.as_object_mut().unwrap().remove("words") else {
+            assert!(card.ends_with("-vault"), "{card}");
+            continue;
+        };
+        for request in [&mut old, &mut new] {
+            without_texts(request);
+        }
+        assert_eq!(old, new, "{card}");
+        for reader in ["get-pending", "desktop-get-pending"] {
+            let served = parse(&new_root, &format!("{card}-{reader}.json"));
+            assert_eq!(served["result"]["words"], words, "{card} {reader}");
+        }
+    }
+}
+
+/// Take away what people read, so that only the meaning of a card stays.
+fn without_texts(request: &mut Value) {
+    let request = request.as_object_mut().unwrap();
+    for text in ["title", "prompt", "facts"] {
+        request.remove(text);
+    }
+    for list in ["options", "inputs"] {
+        for row in request
+            .get_mut(list)
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+        {
+            let row = row.as_object_mut().unwrap();
+            row.remove("label");
+            row.remove("detail");
+        }
     }
 }
 
@@ -187,8 +247,16 @@ fn local_secret_cards_served_v1_2_manifest_is_pinned_and_covers_exact_bytes() {
 #[test]
 fn local_secret_cards_served_v1_3_manifest_is_pinned_and_covers_exact_bytes() {
     assert_manifest(
-        local_secret_cards::CORPUS,
+        local_secret_cards::CORPUS_V1_3,
         "d5688afc1ef7291bc964ea01ae14383df910e80dc064f7ffe2206bfa2b5d58e8",
+    );
+}
+
+#[test]
+fn local_secret_cards_served_v1_4_manifest_is_pinned_and_covers_exact_bytes() {
+    assert_manifest(
+        local_secret_cards::CORPUS,
+        "28361dea42a1feaf6e88d6a9e6444c7ad7a902a4993c29d109946113969ed75d",
     );
 }
 

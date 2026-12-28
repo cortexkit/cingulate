@@ -4,6 +4,15 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- Add `local-secret-cards-served-v1.4`: the cards for local passwords, SSH keys and Git sign-ins with their clearer
+  English and the facts of every text.
+- The app contract says what to show for a changed setting whose author has no `agent_id`, and that nobody is named for
+  `files`.
+- The app contract says why an app names the computer that asks also beside a Fonso's name: that Fonso can work on
+  another computer.
+- Whether a backup is the one that you confirmed for a restore is now decided by the check that all parts of CortexKit
+  share: both have to name the same computer, or both this one (`cortexkit-restore` 0.1.8).
+
 ## 0.92.0 (ck-cingulate), 0.19.63 (cingulate-vectors)
 
 - "For an hour" on the card for a saved key or login can start with your yes instead of the question, also

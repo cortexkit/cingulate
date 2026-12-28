@@ -447,9 +447,11 @@ On any card, operator `consent.get`, `consent.list_pending` and
 token filed as [`applies_to`](consent-requester-v2.md#which-computers-a-card-applies-to-0410).
 Phone and desktop name the filing computer on every card unless `appliesTo`
 is `every_computer`, which means allowing the card changes every computer in
-the person's fleet. Since 0.72.0 it is the only value, and it never changes
-on an open card. Never infer which computers a card applies to from `scope`.
-The field is omitted when absent
+the person's fleet. Name it beside a Fonso's name, too: that Fonso can work on
+another computer than the one whose folder or command the card is about, and the
+card's texts name at most the Fonso's computer. Since 0.72.0 `every_computer` is
+the only value, and it never changes on an open card. Never infer which computers
+a card applies to from `scope`. The field is omitted when absent
 and changes no default, settlement, expiry or presence rule. See the
 [served samples](../../test-vectors/consent-card-applies-to-v1/README.md).
 
@@ -2536,13 +2538,18 @@ serve these fields. They need no client feature. Look for them beside
 - `changedBy` has rows `{module_id, path, project_id?, authors?, others?}`. Match
   a row to a change by those first three fields, not by its position. If a change
   has no row, say nothing about who made it. Never say “you” or “nobody”.
+  Only rows of `configPlan.changes` can have one. Nobody is named for `files`, a
+  safety level or the other parts of a plan, and a card with only `files` has no
+  `changedBy`.
 - Each author has `{agent_id?, by, worker?, description?}`. A Fonso is a named AI
   agent. Use the name the app knows for the id, or say “a Fonso” if it has no name
-  for that id. The service doesn't look up names.
+  for that id or the author comes without one. The service doesn't look up names.
 - For `by: "command"`, say the file changed while a command of that Fonso ran.
   Don't say the Fonso changed it. Treat a `by` word you don't know the same way.
 - Show a `description` as a quote from the Fonso, not as the app's account.
-  `others: true` means somebody or something else changed the file, too.
+  `others: true` means somebody or something else changed the file, too. Without
+  `authors` beside it, that is all that is known: “Somebody or something else
+  changed it.”
 - If `answerNote` is present, show the served `options[].label` texts and this
   sentence instead of the app's own words about what a no does. The option ids,
   effects and default don't change. Without the note, the labels are the usual
