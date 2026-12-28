@@ -408,3 +408,72 @@ async fn a_right_of_its_own_is_removed_without_the_bots_other_rights_and_with_th
         assert_eq!(shown(&list().await), shown(&left), "{removed}");
     }
 }
+
+const LINKED_ROWS: &str =
+    include_str!("../../../ck-cingulate/tests/fixtures/claustrum-github-links-v1/cases.json");
+
+#[tokio::test]
+async fn the_vaults_links_are_served_and_a_removal_names_what_ended_with_it() {
+    for (before, removal, others) in [
+        ("before-main", ("revoke-main", "after-main"), 3),
+        ("before-extra", ("revoke-extra", "after-extra"), 0),
+    ] {
+        let vault = VaultWithABot::new(LINKED_ROWS, before, removal);
+        let fixture = DurableFixture::open_with_machine(vault.clone(), false, Some(LOCAL)).await;
+        let call = |method, params| {
+            let handler = &fixture.handler;
+            async move { permissions::call(handler, &permissions::phone(), method, params).await }
+        };
+        let links = |rows: &[Value]| -> Vec<Value> {
+            rows.iter()
+                .map(|row| json!([row["id"], row.get("ends_with_row"), row["service"]]))
+                .collect()
+        };
+        for (list, linked) in [(before, 3), (removal.1, if others == 0 { 2 } else { 0 })] {
+            let page = call(LIST_ALL, json!({})).await.unwrap();
+            let served = page["modules"][0]["grants"].as_array().unwrap();
+            assert_eq!(links(served), links(&vault.rows(list)), "{list}");
+            let with_link = served
+                .iter()
+                .filter(|row| row.get("ends_with_row").is_some());
+            assert_eq!(with_link.count(), linked, "{list}");
+            if list == removal.1 {
+                break;
+            }
+            let case = &vault.cases[removal.0];
+            let pressed = &case["request"]["params"]["id"];
+            let target = json!({"module": MODULE, "id": pressed});
+            let outcome = permissions::confirmed_phone_revoke(&fixture.handler, target)
+                .await
+                .unwrap();
+            // The vault's own answer reaches the app as it is.
+            assert_eq!(outcome, case["reply"]["result"]);
+            let label = |id: &Value| {
+                let row = served.iter().find(|row| row["id"] == *id).unwrap();
+                row["scope_label"].as_str().unwrap().to_owned()
+            };
+            let history = call("consent.history", json!({})).await.unwrap();
+            let entries = history["entries"].as_array().unwrap();
+            assert_eq!(entries.len(), 1);
+            let more = if others == 0 {
+                String::new()
+            } else {
+                format!(" · and {others} more")
+            };
+            assert_eq!(
+                entries[0]["summary"],
+                format!("Revoked · {}{more}", label(pressed))
+            );
+            let ended = outcome["ended"].as_array().cloned().unwrap_or_default();
+            for (line, id) in entries[0]["details"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .skip(1)
+                .zip(&ended)
+            {
+                assert_eq!(line["value"], label(id));
+            }
+        }
+    }
+}
