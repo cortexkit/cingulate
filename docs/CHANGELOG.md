@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.94.0 (ck-cingulate), 0.19.65 (cingulate-vectors)
+
 - Apps can show on the Permissions page which permissions end together with another one, and which service or plugin a
   permission is for. After a removal on this computer the reply and the history name everything that ended with it.
   New optional members `ends_with_row`, `service` and `plugin` on a row and `ended` in a module's reply, new capability

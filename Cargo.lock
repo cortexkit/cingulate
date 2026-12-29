@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "cingulate-vectors"
-version = "0.19.64"
+version = "0.19.65"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -516,7 +516,7 @@ dependencies = [
 
 [[package]]
 name = "ck-cingulate"
-version = "0.93.0"
+version = "0.94.0"
 dependencies = [
  "async-nats",
  "async-trait",
