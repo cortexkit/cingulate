@@ -2,12 +2,13 @@
 
 Each sample shows the module's route, its calls and replies, and the next
 `consent.history` reply. Names, device fingerprints and ids are invented.
-The handler uses a fixed clock and a fresh scratch store for each case.
 
-- `plugin-off`: one Fonso loses access on all computers.
+- `plugin-off`: one Fonso loses access on all computers. The press was on the
+  computer whose history this is.
 - `duplicate-permission`: two ids gave the same access; the history shows it once.
 - `server-removed`: three Fonsos lose 70 permissions in one press; 64 are listed.
-- `ability-reduced`: two calendar picks are removed on a paired device.
+- `ability-reduced`: two calendar picks are removed from a paired device, which
+  the entry shows instead of a place.
 - `denial-removed`: the permission was a “Don't allow”.
 - `without-by`: the module didn't know which device was used.
 - `repeat`: the same report comes twice, and then the same id comes with other

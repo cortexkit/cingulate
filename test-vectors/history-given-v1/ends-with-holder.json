@@ -1,0 +1,157 @@
+{
+  "history": {
+    "call": {
+      "method": "consent.history",
+      "params": {}
+    },
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 1798355470000,
+            "answeredBy": {
+              "kind": "person"
+            },
+            "choice": {
+              "answer": "Allowed",
+              "effect": "grant",
+              "id": "allow",
+              "standing": true
+            },
+            "details": [
+              {
+                "label": "Allowed with",
+                "value": "Switching the ability on"
+              },
+              {
+                "label": "Permission",
+                "value": "Birch's worker may read garden notes"
+              },
+              {
+                "label": "Kept by",
+                "value": "Browser and Computer Use"
+              },
+              {
+                "label": "Counts on",
+                "value": "This computer"
+              }
+            ],
+            "id": "gv_report_cerebellum:worker-notes",
+            "kind": "permission_given",
+            "subject": {
+              "agentId": "agent-birch",
+              "headAgentId": "agent-birch",
+              "label": "agent-birch",
+              "viaWorker": true
+            },
+            "summary": "Allowed · Birch's worker may read garden notes",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_allowed",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "allowed_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_ability_on",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "cerebellum",
+                        "name": "Browser and Computer Use"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "counts_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_allowed",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Birch's worker may read garden notes"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "names": {},
+        "servedAtMs": 1798355500000
+      }
+    }
+  },
+  "reporter": {
+    "harness": "",
+    "principal": "reserved:cerebellum",
+    "scoped": false
+  },
+  "reports": [
+    {
+      "call": {
+        "method": "permissions.report_given",
+        "params": {
+          "given_at_ms": 1798355470000,
+          "id": "worker-notes",
+          "pressed": "ability_on",
+          "rows": [
+            {
+              "ends_with_holder": true,
+              "holder": {
+                "agent_id": "agent-birch",
+                "kind": "worker"
+              },
+              "id": "temp-notes",
+              "scope_label": "Birch's worker may read garden notes",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    }
+  ]
+}

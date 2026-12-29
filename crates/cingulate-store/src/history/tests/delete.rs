@@ -3,8 +3,50 @@ use super::*;
 const PERSON: HistoryPerson<'_> = HistoryPerson {
     surface: None,
     device: Some(PHONE),
+    place: None,
     verified: true,
 };
+
+#[test]
+fn deleting_history_removes_reported_permissions_and_denials() {
+    let f = Scratch::new();
+    for (id, deny) in [("permission", false), ("rule", true)] {
+        let mut row =
+            json!({"scope_label":"Allow Maps","holder":{"kind":"agent","agent_id":"agent-cedar"}});
+        if deny {
+            row["effect"] = json!("deny");
+        }
+        f.db()
+            .record_given_report(
+                HistoryPermission {
+                    exception: None,
+                    row: Some(&row),
+                    module: "Garden Tools",
+                    module_id: "garden",
+                    all_computers: false,
+                },
+                PermissionReport {
+                    id,
+                    pressed: "rule_added",
+                    rows: &[&row],
+                    more: 0,
+                },
+                HistoryPerson {
+                    place: Some("this_computer"),
+                    ..HistoryPerson::default()
+                },
+                1001,
+                false,
+            )
+            .unwrap();
+    }
+    assert_eq!(f.shown().len(), 2);
+    assert_eq!(f.db().delete_history(PERSON, 2000).unwrap(), 2);
+    let shown = f.shown();
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0]["summary"], "History deleted");
+    assert!(!f.rows()[0].4.to_string().contains("Allow Maps"));
+}
 
 /// A card whose text can be recognized in the file.
 fn marked(word: &str) -> Value {

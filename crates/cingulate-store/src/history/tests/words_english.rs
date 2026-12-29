@@ -61,6 +61,8 @@ fn read(
         "answer_allowed_again" => "Allowed again".into(),
         "history_revoked" => "Revoked".into(),
         "history_denial_removed" => "Removed a \"Don't allow\"".into(),
+        "history_allowed" => "Allowed".into(),
+        "history_denial_given" => "Set a \"Don't allow\"".into(),
         "history_denials_lifted" if v["count"] == 1 => "Took back a \"Don't allow\" on all computers".into(),
         "history_denials_lifted" => format!("Took back {} \"Don't allow\" rules on all computers", v["count"]),
         "a_permission_in" => format!("a permission in {}", thing(&v["module"])),
@@ -68,7 +70,8 @@ fn read(
         "you" => "You".into(),
         "everyone_in" => format!("Everyone in {}", text(v, "project")),
         "about" | "permission" | "do_not_allow_rule" | "kept_by" | "revoked_on" | "removed_on"
-        | "revoked_with" | "removed_with" | "no_longer_counts" => label(&json!({"c":code})),
+        | "revoked_with" | "removed_with" | "no_longer_counts" | "allowed_with" | "set_with"
+        | "counts_on" => label(&json!({"c":code})),
         "stopped_by_a_denial" => "Has no effect now: a \"Don't allow\" stops it.".into(),
         "revoke_only_here" => "This may also count on your other computers. This version of CortexKit can only revoke it on this computer.".into(),
         "history_permission" | "history_permissions" => permission(code, v),

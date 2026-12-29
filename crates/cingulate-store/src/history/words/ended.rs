@@ -17,21 +17,29 @@ pub(super) fn of(
     }
     let mut translated = shown.clone();
     let spoken = &said["summary"];
-    let summary = match (kind, spoken["c"].as_str()?) {
-        ("permission_removed", "history_revoked" | "history_denial_removed")
-            if spoken["v"]["filed"] == true =>
-        {
-            removal_summary(spoken, rows, parts)?
-        }
-        ("denial_lifted", "history_denials_lifted") if spoken["v"]["complete"] == true => {
-            lift_summary(&spoken["v"], names)?
-        }
-        _ => return None,
+    let code = spoken["c"].as_str()?;
+    let title = match (kind, code) {
+        ("permission_removed", "history_revoked") => Some("Revoked"),
+        ("permission_removed", "history_denial_removed") => Some("Removed a \"Don't allow\""),
+        ("permission_given", "history_allowed") => Some("Allowed"),
+        ("denial_given", "history_denial_given") => Some("Set a \"Don't allow\""),
+        _ => None,
+    };
+    let facts = &spoken["v"];
+    let summary = if let Some(title) = title {
+        (facts["filed"] == true).then_some(())?;
+        report_summary(code, title, facts, rows, parts)?
+    } else if (kind, code) == ("denial_lifted", "history_denials_lifted")
+        && facts["complete"] == true
+    {
+        lift_summary(facts, names)?
+    } else {
+        return None;
     };
     let summary = summary.apply_title(
         before.get("summary")?,
         translated.get_mut("summary")?,
-        |words| super::checked_text(words, kind == "permission_removed"),
+        |words| super::checked_text(words, kind != "denial_lifted"),
     )?;
     let details = rows
         .iter()
@@ -71,13 +79,13 @@ pub(in crate::history) fn filed_text(words: &Value, english: &str) -> Option<Val
     super::checked_text(words, true)
 }
 
-fn removal_summary(spoken: &Value, rows: &[Value], parts: &[Value]) -> Option<Spoken> {
-    let (code, title) = if spoken["c"] == "history_denial_removed" {
-        ("history_denial_removed", "Removed a \"Don't allow\"")
-    } else {
-        ("history_revoked", "Revoked")
-    };
-    let v = &spoken["v"];
+fn report_summary(
+    code: &str,
+    title: &str,
+    v: &Value,
+    rows: &[Value],
+    parts: &[Value],
+) -> Option<Spoken> {
     let what = if let Some(index) = v["detail"].as_u64() {
         let index = usize::try_from(index).ok()?;
         let english = rows.get(index)?["value"].as_str()?;

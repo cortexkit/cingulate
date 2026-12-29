@@ -4,6 +4,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The history can now show a permission you gave or a “Don't allow” you set on a module's page, even when there was no
+  question to answer. It can also say where you pressed, for example “This computer”, when the module knows the place
+  but not the device. For module developers: `permissions.report_given`, capability `history-given/v1`, and samples in
+  `history-given-v1`. Apps can show the new `denial_given` entries and `answeredBy.place`.
 - A device that you already trust can give your recovery key to a computer that you add: Credential Vault asks "Give the
   recovery key of Oak to Lake?", and only a phone that is paired with the giving computer, or Alfonso on that computer,
   gets the question, can say yes and has it in the history. No other device sees anything of it. It needs the next

@@ -88,8 +88,8 @@ pub use grant_revoke::{
 };
 pub use history::given::HistoryDenial;
 pub use history::{
-    HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPerson,
-    HistoryPosition, RemovalReport, RemovedPermission,
+    HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPermission,
+    HistoryPerson, HistoryPosition, PermissionReport,
 };
 pub use open_cards::{OpenCard, MAX_OPEN_CARDS};
 use person_notice::{enqueue_person_notice, refresh_person_notice};

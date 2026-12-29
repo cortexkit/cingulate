@@ -45,7 +45,7 @@ use phrase::{Line, Said, Summary};
 pub use read::{
     HistoryDevice, HistoryEntry, HistoryFilter, HistoryNames, HistoryPage, HistoryPosition,
 };
-pub use removal::{HistoryPerson, RemovalReport, RemovedPermission};
+pub use removal::{HistoryPermission, HistoryPerson, PermissionReport};
 
 /// The longest entry in bytes of JSON.
 const LONGEST_ENTRY: usize = 8 * 1024;
@@ -224,6 +224,9 @@ struct Choice {
     /// The person's device signed at least one permission with this answer.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     signed: bool,
+    /// A reported press left a rule standing without a signed answer from a card.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    standing: bool,
     /// Shortening the entry can leave no room for any of the refused items.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     partial: bool,
@@ -239,6 +242,8 @@ struct AnsweredBy {
     surface: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     device: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    place: Option<String>,
     /// The person confirmed "Verify it's you" for this answer.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     verified: bool,
@@ -377,6 +382,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             signed: option.is_some_and(|option| option.effect == "grant")
                 && (record.option_grant_containers.is_some()
                     || details::signed(&record.request, id)),
+            standing: false,
             partial: record.secret_use_answer.as_ref().is_some_and(|answer| {
                 answer.decision == "allow"
                     && answer.items.iter().any(|item| item.decision == "decline")
@@ -387,6 +393,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
             agent_id: None,
             surface: record.answered_surface.as_deref().map(line),
             device: record.answered_device.as_deref().map(line),
+            place: None,
             verified: record.presence.as_deref() == Some("verified"),
         },
         ..Entry::default()
@@ -471,6 +478,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             device: attempt
                 .and_then(|attempt| attempt.device.as_deref())
                 .map(line),
+            place: None,
             verified: record.presence.as_deref() == Some("verified"),
         }
     };

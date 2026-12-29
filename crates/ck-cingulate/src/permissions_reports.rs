@@ -1,12 +1,14 @@
-//! A module reports what its own switch or button already removed.
+//! A module reports what its own switch or button already changed.
 use cingulate_decode::{lowercase_hex, Refusal};
-use cingulate_store::{requester_name, HistoryPerson, RemovalReport, RemovedPermission};
+use cingulate_store::{requester_name, HistoryPermission, HistoryPerson, PermissionReport};
 use serde_json::{json, Value};
 
 use crate::{own_cards::on_own_route, Handler, Reply, Stamp};
 
-pub(super) const METHOD: &str = "permissions.report_removed";
-pub(super) const CAPABILITY: &str = "history-removals/v1";
+pub(super) const REMOVED: &str = "permissions.report_removed";
+pub(super) const GIVEN: &str = "permissions.report_given";
+pub(super) const REMOVALS_CAPABILITY: &str = "history-removals/v1";
+pub(super) const GIVEN_CAPABILITY: &str = "history-given/v1";
 
 fn invalid(field: &str) -> Refusal {
     Refusal::new("invalid_params", json!({"field": field}).to_string()).reason("param_type")
@@ -32,10 +34,10 @@ fn person(value: Option<&Value>) -> Result<HistoryPerson<'_>, Refusal> {
         return Ok(HistoryPerson::default());
     };
     only(value, &["place", "device", "verified"], "by")?;
-    // History doesn't expose the reported place, and newer reporters may know another one.
-    if value.get("place").is_some_and(|place| !place.is_string()) {
-        return Err(invalid("by.place"));
-    }
+    let place = value
+        .get("place")
+        .map(|place| place.as_str().ok_or_else(|| invalid("by.place")))
+        .transpose()?;
     let device = value
         .get("device")
         .map(|device| {
@@ -53,16 +55,19 @@ fn person(value: Option<&Value>) -> Result<HistoryPerson<'_>, Refusal> {
     Ok(HistoryPerson {
         surface: None,
         device,
+        place,
         verified,
     })
 }
 
-fn rows(params: &Value) -> Result<Vec<&Value>, Refusal> {
+fn rows(params: &Value, given: bool) -> Result<(Vec<&Value>, bool), Refusal> {
     let listed = params["rows"]
         .as_array()
         .filter(|rows| (1..=64).contains(&rows.len()))
         .ok_or_else(|| invalid("rows"))?;
     let mut distinct: Vec<&Value> = Vec::new();
+    let denial = listed[0]["effect"] == "deny";
+    let mut limited = false;
     for row in listed {
         text(row, "id")?;
         text(row, "scope_label")?;
@@ -72,6 +77,12 @@ fn rows(params: &Value) -> Result<Vec<&Value>, Refusal> {
         if row.get("effect").is_some_and(|effect| effect != "deny") {
             return Err(invalid("effect"));
         }
+        if given && (row["effect"] == "deny") != denial {
+            return Err(invalid("rows"));
+        }
+        // A row that reads like another can still have a different lifetime.
+        limited |= row.get("expires_at_ms").is_some_and(|end| !end.is_null())
+            || row["ends_with_holder"] == true;
         // Multiple stored grants can give the same person the same permission.
         if !distinct.iter().any(|first| {
             first["holder"] == row["holder"]
@@ -81,25 +92,28 @@ fn rows(params: &Value) -> Result<Vec<&Value>, Refusal> {
             distinct.push(row);
         }
     }
-    Ok(distinct)
+    Ok((distinct, limited))
 }
 
 impl Handler {
-    pub(super) async fn report_removed(&self, stamp: &Stamp, params: &Value) -> Reply {
-        if !on_own_route(stamp) || stamp.harness.starts_with("fed-") {
+    pub(super) async fn report_permission(
+        &self,
+        method: &str,
+        stamp: &Stamp,
+        params: &Value,
+    ) -> Reply {
+        if !on_own_route(stamp) {
             return Err(stamp.refuse());
         }
+        let given = method == GIVEN;
+        let time_field = if given {
+            "given_at_ms"
+        } else {
+            "removed_at_ms"
+        };
         only(
             params,
-            &[
-                "id",
-                "removed_at_ms",
-                "scope",
-                "pressed",
-                "by",
-                "rows",
-                "more",
-            ],
+            &["id", time_field, "scope", "pressed", "by", "rows", "more"],
             "params",
         )?;
         let id = text(params, "id")?;
@@ -110,10 +124,10 @@ impl Handler {
         {
             return Err(invalid("id"));
         }
-        let when = params["removed_at_ms"]
+        let when = params[time_field]
             .as_i64()
             .filter(|when| *when >= 0)
-            .ok_or_else(|| invalid("removed_at_ms"))?
+            .ok_or_else(|| invalid(time_field))?
             .min(self.inner.options.clock.now_ms());
         let all_computers = match text(params, "scope")? {
             "all_computers" => true,
@@ -125,7 +139,7 @@ impl Handler {
             return Err(invalid("pressed"));
         }
         let by = person(params.get("by"))?;
-        let rows = rows(params)?;
+        let (rows, limited) = rows(params, given)?;
         let more = params.get("more").map_or(Ok(0), |value| {
             value
                 .as_u64()
@@ -135,29 +149,34 @@ impl Handler {
         let label = stamp.label();
         let module_id = label.strip_prefix("reserved:").expect("module's own route");
         let module = requester_name(label).unwrap_or(module_id);
-        let first = rows[0];
-        let removed = RemovedPermission {
+        let permission = HistoryPermission {
             exception: None,
-            row: Some(first),
+            row: Some(rows[0]),
             module,
             module_id,
             all_computers,
         };
-        let report = RemovalReport {
+        let report = PermissionReport {
             id,
             pressed,
             rows: &rows,
             more,
         };
-        self.with_store(|store| store.record_removal_report(removed, report, by, when))
-            .await
-            .map_err(|mut error| {
-                // A report must be retried if the store could not be opened yet, too.
-                if error.code == "consent_unavailable" {
-                    error.code = crate::STORE_ERROR;
-                }
-                error
-            })?;
+        self.with_store(|store| {
+            if given {
+                store.record_given_report(permission, report, by, when, limited)
+            } else {
+                store.record_removal_report(permission, report, by, when)
+            }
+        })
+        .await
+        .map_err(|mut error| {
+            // A report must be retried if the store could not be opened yet, too.
+            if error.code == "consent_unavailable" {
+                error.code = crate::STORE_ERROR;
+            }
+            error
+        })?;
         Ok(json!({"recorded": true}))
     }
 }

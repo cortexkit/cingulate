@@ -273,7 +273,7 @@ async fn history_asks_once_for_all_names_and_never_for_status() {
         f.handler
             .with_store(|store| {
                 store.record_removed_permission(
-                    cingulate_store::RemovedPermission {
+                    cingulate_store::HistoryPermission {
                         exception: None,
                         row: Some(&row),
                         module: "aft",

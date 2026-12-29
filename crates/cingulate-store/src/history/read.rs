@@ -206,7 +206,7 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
             };
             return Some(Finished {
                 word: word.into(),
-                standing: false,
+                standing: is("standing"),
             });
         }
         ("lift", _) if kind == "denial_lifted" => ("Allowed again", false),
@@ -242,7 +242,7 @@ pub(super) fn finished(kind: &str, choice: &Value, refused: bool) -> Option<Fini
     };
     Some(Finished {
         word: if refused { "Allowed in part" } else { word }.to_owned(),
-        standing: lasts || is("signed"),
+        standing: lasts || is("signed") || is("standing"),
     })
 }
 
@@ -452,6 +452,15 @@ fn fingerprint(id: &str) -> &str {
 /// Keep the old name substitution for entries without facts, which have no way
 /// to tell a generated name slot from a literal marker in a composed sentence.
 pub(super) fn composed(entry: &mut Map<String, Value>, mut visit: impl FnMut(&mut String)) {
+    // A module's report has finished text. Only texts of signed permissions have
+    // markers that names replace; what looks like one here is ordinary text.
+    if entry
+        .get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.starts_with(super::removal::GIVEN_ID_PREFIX))
+    {
+        return;
+    }
     let kind = entry
         .get("kind")
         .and_then(Value::as_str)

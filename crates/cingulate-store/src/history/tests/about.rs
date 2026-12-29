@@ -268,11 +268,12 @@ fn an_entry_that_goes_takes_its_fonsos_with_it() {
     let person = HistoryPerson {
         surface: None,
         device: Some(PHONE),
+        place: None,
         verified: true,
     };
     f.db()
         .record_removed_permission(
-            RemovedPermission {
+            HistoryPermission {
                 exception: None,
                 row: Some(&removed),
                 module: "Service Connections",

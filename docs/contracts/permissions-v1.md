@@ -1202,6 +1202,7 @@ already asked for through `permissions.revoke`.
   permissions was also signed for other computers; otherwise use `"this_computer"`.
 - `pressed` is a word of 1–32 characters. Known words are `plugin_off`,
   `server_removed`, `server_change_accepted`, `ability_off`, `ability_reduced`,
+  `ability_changed` (0.95.0: a swap, or several abilities changed in one save),
   and `command_line`. An unknown word adds no line to the history.
 - Omit `by` or send only what you know. `place` can be `this_computer`,
   `paired_computer` or `phone`; an unknown word is ignored. `device` is the paired
@@ -1228,6 +1229,66 @@ module with that id stands for as long as Approvals keeps it; later reports get
 the same reply and add nothing. Keep at most 200 presses for 30 days while
 Approvals is unavailable, and discard them on seeing an Approvals without the
 capability. See the [samples](../../test-vectors/history-removals-v1/README.md).
+
+### `permissions.report_given` (0.95.0)
+
+When a person gives permission or sets a “Don't allow” on a module's page, the
+module can report it to Approvals. Call only if Approvals advertises
+`history-given/v1`. Use the same route, outbox, retry rules, refusals and limits
+as for `permissions.report_removed`. An id is independent of the id in a removal
+report, so both calls can use the same id for the same press.
+
+```json
+{
+  "id": "press-43",
+  "given_at_ms": 1798355417912,
+  "scope": "this_computer",
+  "pressed": "plugin_on",
+  "by": {"place": "this_computer"},
+  "rows": [{
+    "id": "mail-access",
+    "holder": {"kind": "agent", "agent_id": "agent-cedar"},
+    "scope_label": "Cedar may use Mail"
+  }]
+}
+```
+
+- `given_at_ms` is the time of the press, in Unix milliseconds. A future time
+  counts as now. Use `scope: "all_computers"` if any row also counts on other
+  computers, otherwise `"this_computer"`.
+- Send 1–64 `rows` as they stand in your list **after** the press, with their
+  `words` when available. Either all have `effect: "deny"`, or none have `effect`.
+  A mixture is refused with `invalid_params`, field `rows`: if a press sets both, send
+  two reports with ids of their own. `more` and `by` work
+  as they do for removals. When a report has both `by.place` and `by.device`, the
+  history shows the device, not the place.
+- Known `pressed` words are `plugin_on`, `server_added`, `rule_added`,
+  `ability_on`, `ability_widened`, `ability_changed` (a swap, or several abilities
+  changed in one save), and `command_line`. An unknown word adds no line.
+
+One press creates at most one report of each kind. Send `report_given` for
+every permission or “Don't allow” that is new or allows more than before. Send
+`report_removed` for what the person took away that no given row already says.
+When a “Don't allow” becomes a permission, or three choices become five, don't
+report the old row as removed. If Work was swapped for Home, report both:
+Calendar: Home was given, and Calendar: Work was removed. If one save widens the
+calendar and narrows reminders, report the calendar as given and the reminders
+as removed. Report changes made in the terminal too if your module already
+reports removals made there. With an Approvals without `history-given/v1`, keep
+reporting removals as before.
+
+Don't report an answer to a card or a permission already reported by
+`fleet.record_publish`. Don't report defaults, imports or updates that nobody
+pressed a button for. Don't report a press that changes nothing because the
+permission or rule is already there. See the
+[samples](../../test-vectors/history-given-v1/README.md).
+
+Approvals stores the texts of both reports until the person deletes the history. So
+don't name the people whose chats or email a permission lets somebody read, neither when
+it's given nor when it's removed. Give a number instead, such as "3 chats" or "1 email
+address", or say "All chats". A rule for sending email to one address keeps that address,
+as the answer to an email card does. Names of things, such as a calendar, a list or a
+plugin, can stay, too.
 
 ### Shared permissions (0.45.0)
 

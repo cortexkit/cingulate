@@ -470,7 +470,11 @@ pub(super) fn of(
     {
         return None;
     }
-    if matches!(kind, "permission_removed" | "denial_lifted") {
+    if matches!(
+        kind,
+        "permission_removed" | "denial_lifted" | "denial_given"
+    ) || (kind == "permission_given" && said["summary"]["c"] == "history_allowed")
+    {
         return ended::of(kind, before, shown, said, names);
     }
     let card = &said["card"];

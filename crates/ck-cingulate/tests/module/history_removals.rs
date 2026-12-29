@@ -1,6 +1,9 @@
 use super::*;
 use subc_protocol::scope::{ScopeKind, ScopeStamp};
 
+#[path = "history_given.rs"]
+mod history_given;
+
 const METHOD: &str = "permissions.report_removed";
 
 fn module() -> Stamp {
@@ -53,6 +56,10 @@ fn report_removed_is_advertised_as_a_module_command_only() {
 
 #[tokio::test]
 async fn report_removed_accepts_only_the_modules_own_route() {
+    accepts_only_the_modules_own_route(METHOD, report()).await;
+}
+
+async fn accepts_only_the_modules_own_route(method: &str, params: Value) {
     let f = Fixture::open(None).await;
     let session = Stamp {
         scope: Some(
@@ -82,26 +89,39 @@ async fn report_removed_accepts_only_the_modules_own_route() {
         error(
             &f.handler,
             who,
-            METHOD,
-            report(),
+            method,
+            params.clone(),
             "elicitation_requester_refused",
         )
         .await;
     }
     assert!(entries(&f, json!({})).await.is_empty());
-    send(&f, &module(), report()).await;
+    assert_eq!(
+        ok(&f.handler, &module(), method, params).await,
+        json!({"recorded":true})
+    );
     assert_eq!(entries(&f, json!({})).await.len(), 1);
 }
 
 #[tokio::test]
 async fn report_removed_uses_the_press_time_and_caps_a_future_time() {
+    uses_the_press_time_and_caps_a_future_time(METHOD, "removed_at_ms", report()).await;
+}
+
+async fn uses_the_press_time_and_caps_a_future_time(method: &str, time: &str, report: Value) {
     let f = Fixture::open(None).await;
     f.clock.set(700);
-    send(&f, &module(), report()).await;
-    let mut future = report();
+    assert_eq!(
+        ok(&f.handler, &module(), method, report.clone()).await,
+        json!({"recorded":true})
+    );
+    let mut future = report;
     future["id"] = json!("a-future-press");
-    future["removed_at_ms"] = json!(789);
-    send(&f, &module(), future).await;
+    future[time] = json!(789);
+    assert_eq!(
+        ok(&f.handler, &module(), method, future).await,
+        json!({"recorded":true})
+    );
     assert_eq!(
         entries(&f, json!({}))
             .await
@@ -352,13 +372,17 @@ async fn report_removed_shows_device_and_verification_but_not_surface_or_unknown
 
 #[tokio::test]
 async fn report_removed_rejects_bad_members_without_writing() {
+    rejects_bad_members_without_writing(METHOD, "removed_at_ms", report()).await;
+}
+
+async fn rejects_bad_members_without_writing(method: &str, time: &str, report: Value) {
     let f = Fixture::open(None).await;
     for (field, invalid_value) in [
         ("extra", json!(true)),
         ("id", json!("bad.press")),
         ("id", json!("p".repeat(65))),
         ("scope", json!("elsewhere")),
-        ("removed_at_ms", json!(-1)),
+        (time, json!(-1)),
         ("pressed", json!("a".repeat(33))),
         ("pressed", json!(null)),
         ("more", json!(0)),
@@ -368,6 +392,7 @@ async fn report_removed_rejects_bad_members_without_writing() {
         ("by", json!({"verified":false})),
         ("by", json!({"device":"not-a-fingerprint"})),
         ("by", json!({"surface":"anything"})),
+        ("by", json!({"place":false})),
         ("rows", json!([])),
         ("rows", json!(vec![row("a", "cedar", "Mail"); 65])),
         (
@@ -380,15 +405,19 @@ async fn report_removed_rejects_bad_members_without_writing() {
             json!([{"id":"a","scope_label":"Mail","holder":{},"effect":null}]),
         ),
     ] {
-        let mut params = report();
+        let mut params = report.clone();
         params[field] = invalid_value;
-        error(&f.handler, &module(), METHOD, params, "invalid_params").await;
+        error(&f.handler, &module(), method, params, "invalid_params").await;
     }
     assert!(entries(&f, json!({})).await.is_empty());
 }
 
 #[tokio::test]
 async fn report_removed_a_failed_write_has_causes_and_can_be_retried() {
+    a_failed_write_has_causes_and_can_be_retried(METHOD, report()).await;
+}
+
+async fn a_failed_write_has_causes_and_can_be_retried(method: &str, report: Value) {
     let assert_store_error = |reply| match reply {
         HandlerOutcome::ErrorWithDetail { code, detail, .. } => {
             assert_eq!(code, "elicitation_store_error");
@@ -399,7 +428,7 @@ async fn report_removed_a_failed_write_has_causes_and_can_be_retried() {
         other => panic!("expected a store error with causes, got {other:?}"),
     };
     let unopened = Fixture::unopened();
-    assert_store_error(outcome(&unopened.handler, &module(), METHOD, report()).await);
+    assert_store_error(outcome(&unopened.handler, &module(), method, report.clone()).await);
 
     let f = Fixture::open(None).await;
     let db = f.db();
@@ -408,10 +437,13 @@ async fn report_removed_a_failed_write_has_causes_and_can_be_retried() {
                       BEGIN SELECT RAISE(ABORT, 'no room for the entry'); END;",
     )
     .unwrap();
-    assert_store_error(outcome(&f.handler, &module(), METHOD, report()).await);
+    assert_store_error(outcome(&f.handler, &module(), method, report.clone()).await);
     db.execute_batch("DROP TRIGGER no_history").unwrap();
     assert!(entries(&f, json!({})).await.is_empty());
-    send(&f, &module(), report()).await;
+    assert_eq!(
+        ok(&f.handler, &module(), method, report).await,
+        json!({"recorded":true})
+    );
     assert_eq!(entries(&f, json!({})).await.len(), 1);
 }
 
@@ -430,8 +462,14 @@ async fn recorded_removal_reports_read_well_in_the_history() {
     let read: Vec<_> = entries
         .iter()
         .rev()
-        .map(|entry| {
-            assert_eq!(entry["answeredBy"], json!({"kind":"person"}));
+        .enumerate()
+        .map(|(i, entry)| {
+            let place = if i == 2 {
+                "paired_computer"
+            } else {
+                "this_computer"
+            };
+            assert_eq!(entry["answeredBy"], json!({"kind":"person","place":place}));
             // The facts of 64 rows don't fit beside their English, which stays whole.
             let summary = entry["summary"].as_str().unwrap();
             let many = summary.ends_with("and 65 more");

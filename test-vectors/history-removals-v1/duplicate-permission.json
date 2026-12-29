@@ -10,7 +10,8 @@
           {
             "answeredAtMs": 1798355470000,
             "answeredBy": {
-              "kind": "person"
+              "kind": "person",
+              "place": "this_computer"
             },
             "choice": {
               "answer": "Revoked",

@@ -367,6 +367,11 @@
       "retired": true
     },
     {
+      "code": "allowed_with",
+      "as": "label",
+      "about": "Introduces the action that gave the permission: Allowed with."
+    },
+    {
       "code": "also_in_worktrees",
       "as": "label",
       "about": "Beside the project's worktree folders, where this permission also counts."
@@ -603,14 +608,29 @@
       "about": "Beside the saved settings version that this change would restore."
     },
     {
+      "code": "by_ability_changed",
+      "as": "value",
+      "about": "The person changed the choices for abilities."
+    },
+    {
       "code": "by_ability_off",
       "as": "value",
       "about": "A permission or rule ended when the person switched off an ability."
     },
     {
+      "code": "by_ability_on",
+      "as": "value",
+      "about": "The person switched the ability on."
+    },
+    {
       "code": "by_ability_reduced",
       "as": "value",
       "about": "A permission or rule ended when the person kept fewer choices for an ability."
+    },
+    {
+      "code": "by_ability_widened",
+      "as": "value",
+      "about": "The person kept more choices for the ability."
     },
     {
       "code": "by_command_line",
@@ -623,9 +643,24 @@
       "about": "A permission or rule ended when the person switched off a plugin."
     },
     {
+      "code": "by_plugin_on",
+      "as": "value",
+      "about": "The person switched the plugin on."
+    },
+    {
+      "code": "by_rule_added",
+      "as": "value",
+      "about": "The person added the rule."
+    },
+    {
       "code": "by_server",
       "as": "value",
       "about": "A permission or rule ended when the person removed a tool server."
+    },
+    {
+      "code": "by_server_added",
+      "as": "value",
+      "about": "The person added the tool server."
     },
     {
       "code": "by_server_change",
@@ -714,6 +749,11 @@
       "code": "computers",
       "as": "label",
       "about": "Beside the names of the computers where these permissions count."
+    },
+    {
+      "code": "counts_on",
+      "as": "label",
+      "about": "Introduces the computer or computers where a permission or Don't allow rule applies: Counts on."
     },
     {
       "code": "covers",
@@ -833,6 +873,11 @@
       ]
     },
     {
+      "code": "history_allowed",
+      "as": "title",
+      "about": "Starts a history summary when a person gave a permission on a page. The text of the permission follows separately."
+    },
+    {
       "code": "history_change_files",
       "as": "title",
       "about": "A request to change files or folders in different places. count is how many.",
@@ -906,6 +951,11 @@
       "code": "history_deleted",
       "as": "title",
       "about": "The history's own record that the person deleted the history on this computer."
+    },
+    {
+      "code": "history_denial_given",
+      "as": "title",
+      "about": "Starts a history summary when a person set a Don't allow rule on a page. The text of the rule follows separately."
     },
     {
       "code": "history_denial_removed",
@@ -1659,6 +1709,11 @@
       "code": "session_permission",
       "as": "title",
       "about": "Title of the same card when a quick session asks, a chat without a Fonso."
+    },
+    {
+      "code": "set_with",
+      "as": "label",
+      "about": "Introduces the action that set the Don't allow rule: Set with."
     },
     {
       "code": "setting",

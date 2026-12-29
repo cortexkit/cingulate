@@ -65,7 +65,8 @@ pub(crate) fn visit(
             }
             if put {
                 let raw = if let Some(computer) = computer {
-                    let named = translate(&mut entry, computer);
+                    let given = id.starts_with(super::removal::GIVEN_ID_PREFIX);
+                    let named = translate(&mut entry, computer, given);
                     if private {
                         if let Some(only_for) =
                             entry.get_mut("only_for").and_then(Value::as_object_mut)
@@ -127,13 +128,16 @@ pub(crate) fn newest_name(live: &Connection, fingerprint: &str) -> Result<Option
         .optional()?)
 }
 
-fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool {
+fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>, given: bool) -> bool {
     let mut named = false;
     if let Some(Value::Object(actor)) = entry.get_mut("answered_by") {
-        if actor.get("surface").and_then(Value::as_str) == Some("operator_app")
-            && actor.get("device").is_none_or(Value::is_null)
-        {
+        let surface = actor.get("surface").and_then(Value::as_str);
+        let here = surface == Some("operator_app")
+            || (surface.is_none()
+                && actor.get("place").and_then(Value::as_str) == Some("this_computer"));
+        if here && actor.get("device").is_none_or(Value::is_null) {
             actor.remove("surface");
+            actor.remove("place");
             actor.insert("device".into(), json!(computer.device));
             named = true;
         }
@@ -163,7 +167,7 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
             ..HistoryNames::default()
         };
         words::resolve(entry, &said, &names);
-    } else {
+    } else if !given {
         let token = format!("{{computer:{}}}", computer.id);
         composed(entry, |text| {
             if text.contains(&token) {
@@ -171,12 +175,16 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
             }
         });
     }
-    if entry.get("kind").and_then(Value::as_str) == Some("permission_removed") {
+    let removed = entry.get("kind").and_then(Value::as_str) == Some("permission_removed");
+    if given || removed {
         if let Some(Value::Array(details)) = entry.get_mut("details") {
             for detail in details {
-                if (detail["label"] == "Revoked on" || detail["label"] == "Removed on")
-                    && detail["value"] == "This computer"
-                {
+                let scope = if given {
+                    detail["label"] == "Counts on"
+                } else {
+                    detail["label"] == "Revoked on" || detail["label"] == "Removed on"
+                };
+                if scope && detail["value"] == "This computer" {
                     detail["value"] = json!(computer.name);
                 }
             }
@@ -192,7 +200,10 @@ fn translate(entry: &mut Map<String, Value>, computer: &OldComputer<'_>) -> bool
         }
         if let Some(Value::Array(details)) = said.get_mut("details") {
             for detail in details {
-                if detail["l"]["c"] == "revoked_on" || detail["l"]["c"] == "removed_on" {
+                if matches!(
+                    detail["l"]["c"].as_str(),
+                    Some("revoked_on" | "removed_on" | "counts_on")
+                ) {
                     for phrase in detail
                         .get_mut("p")
                         .and_then(Value::as_array_mut)
@@ -251,7 +262,7 @@ mod tests {
             "card":{"title":{"code":"name","values":{"computer":{"id":"sample-id","name":"Filed name"}}}}
         }}).as_object().unwrap().clone();
         let card = entry["said"]["card"].clone();
-        translate(&mut entry, &computer);
+        translate(&mut entry, &computer, false);
         assert_eq!(entry["said"]["card"], card);
         assert_eq!(
             entry["said"]["summary"]["v"]["computer"]["name"],
@@ -274,7 +285,7 @@ mod tests {
                 {"c":"automation_version","v":{"version":2,"computer":{"id":computer.id}}}
             ]}]}
         }).as_object().unwrap().clone();
-        translate(&mut entry, &computer);
+        translate(&mut entry, &computer, false);
         assert_eq!(
             entry["details"][0]["value"],
             format!("Notes in {token} · Version 2 on Study")

@@ -771,9 +771,25 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "2740f9a11a13c4b217dcb135f9567c532cdb142684dfa6b94f138a96d4eb75c3",
+        "ef1d1b16f82cbfad0fb665567bfee31b5b85b7226294cfdbd075868dc5137838",
     );
     coverage(causes, 17);
+}
+
+#[test]
+fn history_report_manifests_cover_exact_bytes() {
+    let given = "history-given-v1";
+    pin(
+        given,
+        "13baaf928920fd64e01a4fb0fbeea10b3b8c9ab8ed89db8a0fd1cd9121af1c11",
+    );
+    coverage(given, 8);
+    let removed = "history-removals-v1";
+    pin(
+        removed,
+        "1f45bf9a0e7e95be0f36a0174734349259df0a9dc3f778b1228a4886806fa432",
+    );
+    coverage(removed, 9);
 }
 
 #[test]

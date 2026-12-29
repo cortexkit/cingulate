@@ -716,16 +716,16 @@ An entry has these members. One without a value is left out.
 | `id` | The id of the card or permission request, or the entry's own id if there was no request. Its content may be gone already. |
 | `answeredAtMs` | When it was answered, by this computer's clock. |
 | `kind` | The kind of answer or change. An app shows an entry of an unknown kind, too: `summary` and `choice.answer` are enough for a row. |
-| `subject` | Who asked: `agentId`, `headAgentId`, `label`, `viaWorker`, `workerTitle`, `quickSession`, `project`, and `federated` as on cards. `label` is from the time of the request and can hold an id, so prefer the name of `headAgentId` in `names`. |
+| `subject` | Who asked, or who held a permission reported by a module: `agentId`, `headAgentId`, `label`, `viaWorker`, `workerTitle`, `quickSession`, `project`, and `federated` as on cards. `label` is from the time of the entry and can hold an id, so prefer the name of `headAgentId` in `names`. |
 | `about` | `["<agent id>", …]`: the Fonsos the entry is about when they didn't ask themselves, in order and without the ones in `subject`. A permission card of the vault has the vault as its `subject` and names here whom the permission is for. It has everyone the card named, whatever was chosen. |
-| `summary` | One line that says what was asked. |
+| `summary` | One line that says what was asked or changed. |
 | `title`, `prompt`, `target`, `facts` | As on the card, with `target.id` if it had one. |
-| `details` | `[{label, value, code?}]`: what exactly was asked for, where the members above don't say it. |
+| `details` | `[{label, value, code?}]`: what exactly was asked for or changed, where the members above don't say it. |
 | `refused` | The same for what the person left out. Only when they allowed a part. |
 | `choice` | `id`, `label` (the button as it was pressed), `effect`, `answer` and `standing`. |
 | `was` (0.90.0) | On `permission_removed`: `allow` if a permission was revoked, `deny` if a "Don't allow" was removed. If several ended together, it speaks of the first one, as `summary` does. Missing if Approvals couldn't read what it was, and on older entries. |
 | `picked` | The labels that were selected on a card with lists. |
-| `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". |
+| `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". (0.95.0) A reported press can have `place` when neither `surface` nor `device` is known. |
 | `shortened` | `true` when long texts were cut. |
 | `words` | The facts for showing the entry in the person's language, if the whole entry can be shown that way. |
 
@@ -752,6 +752,10 @@ one is cut with "…", also before a count: "Revoked · Read issues in… · and
 Since 0.93.0 `words.summary` then gives the whole sentence, up to about 400
 characters. Cut it on the screen where your list needs that. Older versions left
 such an entry in English.
+
+(0.95.0) Reported permissions and “Don't allow” rules follow the words of
+reported removals. The row texts come from the module that reported the change;
+if any required words are missing or unusable, show the English entry in full.
 
 Entries stay in English if they predate 0.89.0, have shortened text or a value
 that cannot safely be shown in its form, or name an unknown computer. An entry
@@ -860,6 +864,17 @@ extra entries for the other permissions. Without `ended`, the entry is unchanged
   the answer "Revoked", or "Removed" for a denial. It says what the person asked for: a removal that still
   waits is marked on the Permissions page.
 
+(0.95.0) Entries from `permissions.report_removed` and
+`permissions.report_given` can say `answeredBy.place`: show `this_computer` as
+“This computer”, `paired_computer` as “A paired computer”, and `phone` as “A phone”.
+“This computer” means the computer whose history this is, not the one showing
+the history. The place is what the module reported, not which app was used. If
+the module reported a device, the entry has the device and not a place. If there
+is no device, surface or known place, don't show anything, not even a dash. When
+another computer restores this history, the original `this_computer` place
+becomes the device that stands for the original computer. For examples, see the
+[removal samples](../../test-vectors/history-removals-v1/README.md).
+
 ### Permissions given and denials lifted without a card (0.79.0)
 
 A person can give permission with a switch, while installing from the Catalog, or
@@ -893,6 +908,29 @@ When a `permissions.prepare` reply includes `publish_accepts: ["subject_names"]`
 an app can pass the returned `subject_names` to `fleet.record_publish` for the history.
 Local modules can also use the `fleet-record-publish-names/v1` capability. Without
 either sign, send the call without `subject_names`.
+
+#### Permissions and rules reported from a page (0.95.0)
+
+A [`permissions.report_given`](permissions-v1.md#permissionsreport_given-0950)
+call adds one history entry for the press. The entry id starts with
+`gv_report_` and includes the reporting module and the press id. It doesn't
+certify a check or change any permission: it records what the module said it
+already changed. The entry only says `verified: true` if the module reported
+that the press passed “Verify it's you”.
+
+- **`permission_given`:** `summary` is `Allowed · ` followed by the first row's
+  scope label. `choice` has id `allow`, effect `grant` and `standing: true`. Its
+  answer is “Always allowed” if none of the rows has an expiry or ends with its
+  holder, and “Allowed” otherwise. The details can have “Allowed with”, “About”,
+  “Permission”, “Kept by” and “Counts on”.
+- **`denial_given`:** `summary` starts `Set a "Don't allow" · `. `choice` has id
+  `deny`, effect `decline`, `standing: true` and answer “Not allowed”. The details
+  use “Set with” and “Don't allow” instead of “Allowed with” and “Permission”.
+  Apps that don't know the kind still show `summary` and `choice.answer`.
+- As with reported removals, several rows give a count in `summary` and a line
+  each in `details` while they fit. `subject` is the holder when known and `about`
+  lists the different Fonsos when there is no one holder. A history filtered by the
+  `agent_id` of any of them has the entry. See the [samples](../../test-vectors/history-given-v1/README.md).
 
 ### `consent.history_delete`
 

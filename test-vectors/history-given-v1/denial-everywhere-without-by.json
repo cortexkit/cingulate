@@ -1,0 +1,156 @@
+{
+  "history": {
+    "call": {
+      "method": "consent.history",
+      "params": {}
+    },
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 1798355470000,
+            "answeredBy": {
+              "kind": "person"
+            },
+            "choice": {
+              "answer": "Not allowed",
+              "effect": "decline",
+              "id": "deny",
+              "standing": true
+            },
+            "details": [
+              {
+                "label": "Set with",
+                "value": "Adding the rule"
+              },
+              {
+                "label": "Don't allow",
+                "value": "Alder may not plan routes"
+              },
+              {
+                "label": "Kept by",
+                "value": "Service Connections"
+              },
+              {
+                "label": "Counts on",
+                "value": "All computers"
+              }
+            ],
+            "id": "gv_report_plexus:stop-routing",
+            "kind": "denial_given",
+            "subject": {
+              "agentId": "agent-alder",
+              "headAgentId": "agent-alder",
+              "label": "agent-alder"
+            },
+            "summary": "Set a \"Don't allow\" · Alder may not plan routes",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_not_allowed",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "set_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_rule_added",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "do_not_allow_rule",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "plexus",
+                        "name": "Service Connections"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "counts_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "all_computers",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_denial_given",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Alder may not plan routes"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "names": {},
+        "servedAtMs": 1798355500000
+      }
+    }
+  },
+  "reporter": {
+    "harness": "",
+    "principal": "reserved:plexus",
+    "scoped": false
+  },
+  "reports": [
+    {
+      "call": {
+        "method": "permissions.report_given",
+        "params": {
+          "given_at_ms": 1798355470000,
+          "id": "stop-routing",
+          "pressed": "rule_added",
+          "rows": [
+            {
+              "effect": "deny",
+              "holder": {
+                "agent_id": "agent-alder",
+                "kind": "agent"
+              },
+              "id": "map-denial",
+              "scope_label": "Alder may not plan routes",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "all_computers"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    }
+  ]
+}

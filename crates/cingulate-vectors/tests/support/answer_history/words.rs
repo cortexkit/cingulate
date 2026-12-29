@@ -594,6 +594,7 @@ pub(super) fn filed_english(module: &str, code: &str, v: &Value) -> Option<Strin
         ("orchard-tools", "read_notes") => Some("Read the orchard notes.".into()),
         ("orchard-tools", "send_notes") => Some("Send the orchard notes.".into()),
         ("orchard-tools", "read_notes_in") => Some(read_notes_in(v["places"].as_str().unwrap())),
+        ("plexus", "may_use_map") => Some(format!("{} may use Maps", v["fonso"]["name"].as_str()?)),
         ("cingulate-grant", _) => {
             let cortexkit_causes::Text::Phrase(phrase) =
                 cortexkit_causes::Text::from_json(&json!({"module":module,"code":code,"values":v}))
@@ -768,6 +769,31 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0]["kind"], "vault_recovery_transfer");
     phrases(&entries[0]["words"], &mut found);
+    // The reports have their own corpus, checked against the real handler.
+    for file in [
+        "plugin-on.json",
+        "server-added.json",
+        "denial-here.json",
+        "denial-everywhere-without-by.json",
+        "ends-with-holder.json",
+        "calendar-swap.json",
+        "more-choices.json",
+    ] {
+        let report: Value = serde_json::from_slice(
+            &std::fs::read(crate::support::corpus("history-given-v1").join(file)).unwrap(),
+        )
+        .unwrap();
+        let entries = report["history"]["reply"]["result"]["entries"]
+            .as_array()
+            .unwrap();
+        for entry in entries
+            .iter()
+            .filter(|entry| entry["kind"] != "permission_removed")
+        {
+            completeness::words_english::assert_entry(entry, filed_english);
+            phrases(&entry["words"], &mut found);
+        }
+    }
     let previous: Value = serde_json::from_str(include_str!(
         "../../../../ck-cingulate/tests/causes-last-release.json"
     ))

@@ -5,8 +5,8 @@ use std::sync::atomic::Ordering;
 
 use cingulate_decode::{lowercase_hex, Refusal};
 use cingulate_store::{
-    DeviceName, HistoryDevice, HistoryFilter, HistoryNames, HistoryPerson, HistoryPosition,
-    RemovedPermission,
+    DeviceName, HistoryDevice, HistoryFilter, HistoryNames, HistoryPermission, HistoryPerson,
+    HistoryPosition,
 };
 use serde::Serialize;
 use serde_json::{json, Map, Value};
@@ -88,6 +88,7 @@ pub(super) fn person(stamp: &Stamp, verified: bool) -> HistoryPerson<'_> {
     HistoryPerson {
         surface: stamp.operator_app.as_ref().map(|_| "operator_app"),
         device: stamp.answering_device(),
+        place: None,
         verified,
     }
 }
@@ -328,7 +329,7 @@ impl Handler {
     pub(super) async fn record_removed_permission(
         &self,
         stamp: &Stamp,
-        removed: RemovedPermission<'_>,
+        removed: HistoryPermission<'_>,
         ended: &[&Value],
         verified: bool,
     ) {

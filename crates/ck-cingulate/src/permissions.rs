@@ -6,7 +6,7 @@ use crate::permissions_email_scope as email_scope;
 use crate::permissions_fleet::Fleet;
 use crate::permissions_list_warnings::Cause as ListFailure;
 use crate::permissions_sign as sign;
-use cingulate_store::{FleetRevokeRow, RemovedPermission};
+use cingulate_store::{FleetRevokeRow, HistoryPermission};
 use cortexkit_causes::Causes;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -1167,7 +1167,7 @@ impl Handler {
             return;
         }
         let exception = check.and_then(deny_check::unidentified);
-        let removed = RemovedPermission {
+        let removed = HistoryPermission {
             exception: exception.as_deref(),
             row,
             module,

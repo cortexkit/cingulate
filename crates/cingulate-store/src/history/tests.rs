@@ -602,7 +602,7 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
         }
         f.db()
             .record_removed_permission(
-                RemovedPermission {
+                HistoryPermission {
                     exception: None,
                     row: Some(&row),
                     module: "Agent Coordination",
@@ -645,18 +645,19 @@ fn reported_removals_keep_the_facts_behind_their_new_words() {
         ),
         ("ability_off", "Switching the ability off"),
         ("ability_reduced", "Keeping fewer choices for the ability"),
+        ("ability_changed", "Changing the choices for abilities"),
         ("command_line", "Using the command line"),
     ] {
         f.db()
             .record_removal_report(
-                RemovedPermission {
+                HistoryPermission {
                     exception: None,
                     row: Some(&deny),
                     module: "Service Connections",
                     module_id: "plexus",
                     all_computers: false,
                 },
-                RemovalReport {
+                PermissionReport {
                     id: pressed,
                     pressed,
                     rows: &[&deny, &allow],
@@ -677,6 +678,68 @@ fn reported_removals_keep_the_facts_behind_their_new_words() {
         assert_eq!(entry["details"][3]["value"], "and 2 more");
         completeness::assert_complete(entry, 0);
     }
+}
+
+#[test]
+fn reported_permissions_and_denials_can_be_read_in_english_from_their_words_alone() {
+    let f = Scratch::new();
+    for (i, pressed) in [
+        "plugin_on",
+        "server_added",
+        "rule_added",
+        "ability_on",
+        "ability_widened",
+        "ability_changed",
+        "command_line",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut first = json!({"scope_label":"Send mail", "subject_label":"Mail", "holder":{"kind":"operator"},
+            "words":{"scope_label":{"code":"send_mail"},"subject_label":"as_written"}});
+        if pressed == "rule_added" {
+            first["effect"] = json!("deny");
+        }
+        let another = json!({"scope_label":"Read notes", "holder":{"kind":"operator"},"words":{"scope_label":"as_written"}});
+        let several = pressed == "ability_changed";
+        let mut rows = vec![&first];
+        if several {
+            rows.push(&another);
+        }
+        f.db()
+            .record_given_report(
+                HistoryPermission {
+                    exception: None,
+                    row: Some(&first),
+                    module: "Garden Tools",
+                    module_id: "garden",
+                    all_computers: false,
+                },
+                PermissionReport {
+                    id: pressed,
+                    pressed,
+                    rows: &rows,
+                    more: if several { 2 } else { 0 },
+                },
+                HistoryPerson::default(),
+                1001 + i as i64,
+                pressed == "ability_on",
+            )
+            .unwrap();
+        let shown = &f.shown()[0];
+        assert_eq!(shown["id"], format!("gv_report_garden:{pressed}"));
+        assert_eq!(
+            shown["words"]["details"][0]["value"]["code"],
+            format!("by_{pressed}")
+        );
+        if several {
+            assert_eq!(shown["summary"], "Allowed · Send mail · and 3 more");
+        }
+        completeness::words_english::assert_entry(shown, |module, code, _| {
+            (module == "garden" && code == "send_mail").then(|| "Send mail".into())
+        });
+    }
+    assert_eq!(f.shown().len(), 7);
 }
 
 /// A name is shown apart from the sentence, but it can still turn the text around.

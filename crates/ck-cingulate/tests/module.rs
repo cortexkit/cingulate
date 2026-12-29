@@ -120,14 +120,14 @@ fn hello_manifest_declares_exactly_the_management_operations_for_paired_clients(
             "declared paired-client operation {name} has no title"
         );
     }
-    // The removal report has a title but is only for modules, not paired clients.
+    // Permission reports have titles but are only for modules, not paired clients.
     assert_eq!(
         manifest.operation_titles.len(),
         declarations["callosum"]["phone_operations"]
             .as_array()
             .unwrap()
             .len()
-            + 1
+            + 2
     );
 }
 
@@ -688,6 +688,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "card-check-setting/v1",
             "answer-history/v1",
             "history-removals/v1",
+            "history-given/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
             "vault-recovery-transfer/v1",
@@ -736,6 +737,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
         ("permissions.list_all", false),
         ("permissions.revoke", true),
         ("permissions.report_removed", true),
+        ("permissions.report_given", true),
         ("permissions.went_back_seen", true),
         ("permissions.prepare", false),
         ("fleet.setting_publish", true),
@@ -765,7 +767,10 @@ async fn manifest_envelope_health_and_unknown_ops() {
                 "presence_device_not_allowed"
             } else if method.starts_with("presence.") {
                 "presence_read_not_allowed"
-            } else if method == "permissions.report_removed" {
+            } else if matches!(
+                method,
+                "permissions.report_removed" | "permissions.report_given"
+            ) {
                 "elicitation_requester_refused"
             } else if method.starts_with("permissions.") {
                 "permissions_operator_required"
@@ -969,6 +974,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "card-check-setting/v1",
             "answer-history/v1",
             "history-removals/v1",
+            "history-given/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
             "vault-recovery-transfer/v1",

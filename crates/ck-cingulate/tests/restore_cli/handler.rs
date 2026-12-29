@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use cingulate_store::{
-    Confirmation, FleetRecordRef, FleetRevokeRow, RevokeConfirmation, WentBackMark, WentBackNotice,
+    Confirmation, FleetRecordRef, FleetRevokeRow, HistoryPermission, HistoryPerson,
+    PermissionReport, RevokeConfirmation, WentBackMark, WentBackNotice,
 };
 use ck_cingulate::{
     Clock, Handler, Options, PermissionsCallError, PermissionsCatalog, PermissionsRuntime, Stamp,
@@ -53,6 +54,94 @@ async fn app(handler: &Handler, method: &str, params: Value) -> Value {
             serde_json::from_slice::<Value>(&bytes).unwrap()["result"].clone()
         }
         other => panic!("{method}: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn reported_places_and_scope_only_change_on_restore_to_another_computer() {
+    let machine = "0123456789abcdef0123456789abcdef";
+    for same in [true, false] {
+        let setup = Setup::new(same);
+        let mut description = setup.handoff.clone();
+        description["computer"] = json!({"machine_id":machine,"name":"Study"});
+        setup.describe(&description);
+        let source = open(&setup.source);
+        let row = json!({"scope_label":"Allow Maps","words":{"scope_label":"as_written"},"holder":{"kind":"operator"}});
+        let permission = HistoryPermission {
+            exception: None,
+            row: Some(&row),
+            module: "Garden Tools",
+            module_id: "garden",
+            all_computers: false,
+        };
+        let rows = [&row];
+        let report = |pressed| PermissionReport {
+            id: "save",
+            pressed,
+            rows: &rows,
+            more: 0,
+        };
+        let by = HistoryPerson {
+            place: Some("this_computer"),
+            ..HistoryPerson::default()
+        };
+        source
+            .record_given_report(permission, report("plugin_on"), by, 200, false)
+            .unwrap();
+        source
+            .record_removal_report(permission, report("plugin_off"), by, 100)
+            .unwrap();
+        drop(source);
+        let placed = setup.place(0).pop().unwrap();
+        assert_eq!(placed["comes_back"][0], json!({"what":"answers","count":2}));
+
+        let handler = handler(&setup).await;
+        let reply = app(&handler, "consent.history", json!({})).await;
+        let entries = reply["entries"].as_array().unwrap();
+        assert_eq!(entries.len(), 2);
+        let db = Connection::open(&setup.live).unwrap();
+        for (one, label) in entries.iter().zip(["Counts on", "Revoked on"]) {
+            let details = one["details"].as_array().unwrap();
+            if same {
+                assert_eq!(
+                    details.last().unwrap(),
+                    &json!({"label":label,"value":"This computer"})
+                );
+                assert_eq!(
+                    one["answeredBy"],
+                    json!({"kind":"person","place":"this_computer"})
+                );
+                let words = one["words"]["details"].as_array().unwrap();
+                assert_eq!(words.last().unwrap()["value"]["code"], "this_computer");
+            } else {
+                assert_eq!(
+                    details.last().unwrap(),
+                    &json!({"label":label,"value":"Study"})
+                );
+                let by = &one["answeredBy"];
+                assert!(by.get("place").is_none());
+                assert!(by.get("surface").is_none());
+                assert!(by["device"].is_string());
+                assert_eq!(by["deviceName"], "Study");
+                assert!(one.get("words").is_none());
+                let raw: String = db
+                    .query_row(
+                        "SELECT entry_json FROM answer_history WHERE elicitation_id=?1",
+                        [one["id"].as_str().unwrap()],
+                        |row| row.get(0),
+                    )
+                    .unwrap();
+                let stored: Value = serde_json::from_str(&raw).unwrap();
+                assert_eq!(
+                    stored["said"]["details"]
+                        .as_array()
+                        .unwrap()
+                        .last()
+                        .unwrap()["p"],
+                    json!([{"c":"computer","v":{"computer":{"id":machine,"name":"Study"}}}])
+                );
+            }
+        }
     }
 }
 

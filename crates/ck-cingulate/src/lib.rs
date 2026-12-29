@@ -67,7 +67,7 @@ mod permissions_email_scope;
 mod permissions_fleet;
 mod permissions_linked_rows;
 mod permissions_list_warnings;
-mod permissions_report_removed;
+mod permissions_reports;
 mod permissions_sign;
 pub use permissions::{
     ModuleRefusal, PermissionsCallError, PermissionsCatalog, PermissionsRuntime,
@@ -102,7 +102,7 @@ pub use went_back::went_back_state_dir;
 pub const MODULE_ID: &str = "cingulate";
 const DISPLAY_NAME: &str = "Approvals";
 
-pub const OPERATIONS: [(&str, ManagementOperationKind); 32] = [
+pub const OPERATIONS: [(&str, ManagementOperationKind); 33] = [
     ("presence.report", ManagementOperationKind::Mutate),
     ("presence.get", ManagementOperationKind::Query),
     ("presence.watch", ManagementOperationKind::Query),
@@ -133,9 +133,10 @@ pub const OPERATIONS: [(&str, ManagementOperationKind); 32] = [
     ("permissions.list_all", ManagementOperationKind::Query),
     (permissions::REVOKE, ManagementOperationKind::Mutate),
     (
-        permissions_report_removed::METHOD,
+        permissions_reports::REMOVED,
         ManagementOperationKind::Mutate,
     ),
+    (permissions_reports::GIVEN, ManagementOperationKind::Mutate),
     (went_back::SEEN, ManagementOperationKind::Mutate),
     (permissions_sign::PREPARE, ManagementOperationKind::Query),
     (
@@ -555,7 +556,8 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "consent-detach-secret-use/v1".into(),
                 settings::CAPABILITY.into(),
                 history::CAPABILITY.into(),
-                permissions_report_removed::CAPABILITY.into(),
+                permissions_reports::REMOVALS_CAPABILITY.into(),
+                permissions_reports::GIVEN_CAPABILITY.into(),
                 fleet_records::PUBLISH_NAMES_CAPABILITY.into(),
                 app_features::CAPABILITY.into(),
                 recovery_transfer::CAPABILITY.into(),
@@ -593,10 +595,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
             ("presence.watch".to_owned(), OperationDelivery::WATCH),
         ]))
         .confirm_operations(Some(vec![permissions::REVOKE.into()]))
-        .operation_title(
-            permissions_report_removed::METHOD,
-            "Report revoked permissions",
-        )
+        .operation_title(permissions_reports::REMOVED, "Report revoked permissions")
+        .expect("a served operation with a valid title")
+        .operation_title(permissions_reports::GIVEN, "Report permissions given")
         .expect("a served operation with a valid title");
     PAIRED_OPERATIONS
         .iter()
@@ -2158,8 +2159,11 @@ impl Handler {
         if method == fleet_records::RECORD_PUBLISH {
             return self.fleet_record_publish(stamp, &params).await;
         }
-        if method == permissions_report_removed::METHOD {
-            return self.report_removed(stamp, &params).await;
+        if matches!(
+            method,
+            permissions_reports::REMOVED | permissions_reports::GIVEN
+        ) {
+            return self.report_permission(method, stamp, &params).await;
         }
         if method == "consent.request"
             && params.get("inputs").is_some()

@@ -10,11 +10,12 @@ use super::{
 };
 use crate::{ConsentStore, Result};
 
-/// The device a person used, and whether they passed "Verify it's you".
+/// Where a person acted, and whether they passed "Verify it's you".
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HistoryPerson<'a> {
     pub surface: Option<&'a str>,
     pub device: Option<&'a str>,
+    pub place: Option<&'a str>,
     pub verified: bool,
 }
 
@@ -25,14 +26,22 @@ impl HistoryPerson<'_> {
             agent_id: None,
             surface: self.surface.map(line),
             device: self.device.map(line),
+            place: self
+                .place
+                .filter(|place| {
+                    self.surface.is_none()
+                        && self.device.is_none()
+                        && matches!(*place, "this_computer" | "paired_computer" | "phone")
+                })
+                .map(str::to_owned),
             verified: self.verified,
         }
     }
 }
 
-/// A standing permission that a person removed.
+/// A standing permission or rule that a person changed.
 #[derive(Debug, Clone, Copy)]
-pub struct RemovedPermission<'a> {
+pub struct HistoryPermission<'a> {
     /// What could not be identified in the module's listing, if anything.
     pub exception: Option<&'a str>,
     /// The permission as the module listed it, if it could be read.
@@ -43,17 +52,23 @@ pub struct RemovedPermission<'a> {
     pub all_computers: bool,
 }
 
-/// One press reported by the module that ended the permissions.
-pub struct RemovalReport<'a> {
+/// One press reported by the module that kept the permissions.
+pub struct PermissionReport<'a> {
     pub id: &'a str,
     pub pressed: &'a str,
     pub rows: &'a [&'a Value],
     pub more: u64,
 }
 
-enum RemovalGroup<'a> {
+enum Group<'a> {
     Revoke(&'a [&'a Value]),
-    Report(RemovalReport<'a>),
+    Report(PermissionReport<'a>),
+}
+
+#[derive(Clone, Copy)]
+enum Change {
+    Removed,
+    Given { limited: bool },
 }
 
 /// The part of the details that can be dropped, apart from the place and module.
@@ -62,6 +77,7 @@ pub(super) struct Rows {
     start: usize,
     len: usize,
     more: u64,
+    count_label: (&'static str, &'static str),
 }
 
 impl Rows {
@@ -70,12 +86,12 @@ impl Rows {
         let end = self.start + self.len;
         details.splice(
             end - drop..end + usize::from(self.more != 0),
-            more_line(self.more + drop as u64),
+            more_line(self.more + drop as u64, self.count_label),
         );
     }
 }
 
-impl RemovedPermission<'_> {
+impl HistoryPermission<'_> {
     /// An installed module chooses its own label. Both the confirmation and the
     /// history need the id too, even when two modules choose the same name.
     pub fn installed_module_name(id: Option<String>, label: Option<String>) -> Option<String> {
@@ -90,80 +106,130 @@ impl RemovedPermission<'_> {
 impl ConsentStore {
     pub fn record_removed_permission(
         &self,
-        removed: RemovedPermission<'_>,
+        removed: HistoryPermission<'_>,
         by: HistoryPerson<'_>,
         now_ms: i64,
     ) -> Result<()> {
-        self.write_removal(removed, None, by, now_ms)
+        self.write_permission_change(removed, None, by, now_ms, Change::Removed)
     }
 
     pub fn record_removal_report(
         &self,
-        removed: RemovedPermission<'_>,
-        report: RemovalReport<'_>,
+        removed: HistoryPermission<'_>,
+        report: PermissionReport<'_>,
         by: HistoryPerson<'_>,
         removed_at_ms: i64,
     ) -> Result<()> {
-        self.write_removal(
+        self.write_permission_change(
             removed,
-            Some(RemovalGroup::Report(report)),
+            Some(Group::Report(report)),
             by,
             removed_at_ms,
+            Change::Removed,
+        )
+    }
+
+    pub fn record_given_report(
+        &self,
+        permission: HistoryPermission<'_>,
+        report: PermissionReport<'_>,
+        by: HistoryPerson<'_>,
+        given_at_ms: i64,
+        limited: bool,
+    ) -> Result<()> {
+        self.write_permission_change(
+            permission,
+            Some(Group::Report(report)),
+            by,
+            given_at_ms,
+            Change::Given { limited },
         )
     }
 
     /// Record the rows ended by one revoke, with the pressed row first.
     pub fn record_grouped_revoke(
         &self,
-        removed: RemovedPermission<'_>,
+        removed: HistoryPermission<'_>,
         rows: &[&Value],
         by: HistoryPerson<'_>,
         now_ms: i64,
     ) -> Result<()> {
-        self.write_removal(removed, Some(RemovalGroup::Revoke(rows)), by, now_ms)
+        self.write_permission_change(
+            removed,
+            Some(Group::Revoke(rows)),
+            by,
+            now_ms,
+            Change::Removed,
+        )
     }
 
-    fn write_removal(
+    fn write_permission_change(
         &self,
-        removed: RemovedPermission<'_>,
-        group: Option<RemovalGroup<'_>>,
+        permission: HistoryPermission<'_>,
+        group: Option<Group<'_>>,
         by: HistoryPerson<'_>,
         answered_at_ms: i64,
+        change: Change,
     ) -> Result<()> {
-        let (choice, place) = if removed.all_computers {
+        let (scope, place) = if permission.all_computers {
             ("all_computers", "All computers")
         } else {
             ("this_computer", "This computer")
         };
-        let words = Words::of(removed.row);
+        let denial = permission.row.is_some_and(|row| row["effect"] == "deny");
+        let words = Words::of(change, denial);
+        let (kind, choice, was, id_prefix) = match change {
+            Change::Removed => (
+                "permission_removed",
+                Choice {
+                    id: scope.into(),
+                    label: Some(if denial { "Removed" } else { "Revoked" }.into()),
+                    effect: Some("remove".into()),
+                    ..Choice::default()
+                },
+                permission.row.and_then(|row| match row.get("effect") {
+                    None => Some("allow"),
+                    Some(effect) => (effect == "deny").then_some("deny"),
+                }),
+                "rm_report_",
+            ),
+            Change::Given { limited } => (
+                if denial {
+                    "denial_given"
+                } else {
+                    "permission_given"
+                },
+                Choice {
+                    id: if denial { "deny" } else { "allow" }.into(),
+                    effect: Some(if denial { "decline" } else { "grant" }.into()),
+                    duration: (!denial && !limited).then(|| "permanent".into()),
+                    standing: true,
+                    ..Choice::default()
+                },
+                None,
+                GIVEN_ID_PREFIX,
+            ),
+        };
         let mut bare = Entry {
             v: 1,
-            kind: "permission_removed".into(),
-            choice: Choice {
-                id: choice.into(),
-                label: Some(words.done.into()),
-                effect: Some("remove".into()),
-                ..Choice::default()
-            },
-            was: removed.row.and_then(|row| match row.get("effect") {
-                None => Some("allow"),
-                Some(effect) => (effect == "deny").then_some("deny"),
-            }),
+            kind: kind.into(),
+            choice,
+            was,
             answered_by: by.answered_by(),
             ..Entry::default()
         };
         let single = |details: &mut Vec<Pair>| {
-            let row = removed.row?;
+            let row = permission.row?;
             let mut first = None;
             for (label, code, member) in [
                 ("About", "about", "subject_label"),
-                ("Permission", "permission", "scope_label"),
+                (words.row.0, words.row.1, "scope_label"),
             ] {
                 if let Some(text) = row_text(row, member) {
                     first = Some(details.len());
                     details.push(filed_line(
                         row,
-                        removed.module_id,
+                        permission.module_id,
                         label,
                         code,
                         member,
@@ -177,26 +243,26 @@ impl ConsentStore {
             (
                 "Kept by",
                 "kept_by",
-                Some(removed.module),
+                Some(permission.module),
                 Some(Phrase::with(
                     "module_name",
-                    json!({"module": thing(removed.module_id, Some(removed.module))}),
+                    json!({"module": thing(permission.module_id, Some(permission.module))}),
                 )),
             ),
             (
                 words.on.0,
                 words.on.1,
                 Some(place),
-                Some(Phrase::new(choice)),
+                Some(Phrase::new(scope)),
             ),
         ];
         let mut about = Vec::new();
         let mut details = Vec::new();
         let (subject, removal_rows, first_line, more) = if let Some(group) = &group {
             let (rows, extra) = match group {
-                RemovalGroup::Revoke(rows) => (*rows, 0),
-                RemovalGroup::Report(report) => {
-                    details.extend(pressed_line(report.pressed, &words));
+                Group::Revoke(rows) => (*rows, 0),
+                Group::Report(report) => {
+                    details.extend(pressed_line(report.pressed, &words, change));
                     (report.rows, report.more)
                 }
             };
@@ -225,28 +291,34 @@ impl ConsentStore {
                 let start = details.len();
                 details.extend(
                     rows.iter()
-                        .map(|row| permission_line(row, removed.module_id)),
+                        .map(|row| permission_line(row, permission.module_id)),
                 );
-                details.extend(more_line(extra));
+                details.extend(more_line(extra, words.row));
                 (
                     subject,
                     Some(Rows {
                         start,
                         len: rows.len(),
                         more: extra,
+                        count_label: words.row,
                     }),
                     Some(start),
                     rest,
                 )
             }
         } else {
-            (removed.row.and_then(holder), None, single(&mut details), 0)
+            (
+                permission.row.and_then(holder),
+                None,
+                single(&mut details),
+                0,
+            )
         };
-        let text = removed
+        let text = permission
             .exception
             .map(str::to_owned)
             .or_else(|| Some(details.get(first_line?)?.value.clone()))
-            .unwrap_or_else(|| format!("a permission in {}", removed.module));
+            .unwrap_or_else(|| format!("a permission in {}", permission.module));
         let title = words.title;
         let text = format!("{title} · {text}");
         bare.summary.text = if more == 0 {
@@ -254,14 +326,14 @@ impl ConsentStore {
         } else {
             summary::short_with_suffix(&text, &format!(" · and {more} more"))
         };
-        if removed.exception.is_none() {
+        if permission.exception.is_none() {
             // The first row can appear twice on the page, but its words are
             // stored only with its detail. The summary points to that detail.
             bare.summary.phrase = Some(Phrase::with(
                 words.summary,
                 json!({
                     "detail": first_line, "more": more,
-                    "filed": removed.row.and_then(|row| filed_words(row, removed.module_id)).is_some(),
+                    "filed": permission.row.and_then(|row| filed_words(row, permission.module_id)).is_some(),
                 }),
             ));
         }
@@ -274,9 +346,9 @@ impl ConsentStore {
         };
         let agent_id = full.subject.as_ref().and_then(|who| who.agent_id.clone());
         self.transaction(|tx| {
-            let id = if let Some(RemovalGroup::Report(report)) = group {
+            let id = if let Some(Group::Report(report)) = group {
                 // The report id cannot contain the colon that separates it from the module.
-                let id = format!("rm_report_{}:{}", removed.module_id, report.id);
+                let id = format!("{id_prefix}{}:{}", permission.module_id, report.id);
                 let exists = tx.query_row(
                     "SELECT EXISTS(SELECT 1 FROM answer_history WHERE elicitation_id=?1)",
                     [&id],
@@ -313,33 +385,46 @@ fn detail(
     Some(pair)
 }
 
-/// A permission is revoked. A "Don't allow" is a rule of the person's own, and removed.
 struct Words {
-    done: &'static str,
     title: &'static str,
     summary: &'static str,
     on: (&'static str, &'static str),
     with: (&'static str, &'static str),
+    row: (&'static str, &'static str),
 }
 
 impl Words {
-    fn of(row: Option<&Value>) -> Self {
-        if row.is_some_and(|row| row["effect"] == "deny") {
-            Self {
-                done: "Removed",
+    fn of(change: Change, denial: bool) -> Self {
+        let permission = ("Permission", "permission");
+        match (change, denial) {
+            (Change::Removed, true) => Self {
                 title: "Removed a \"Don't allow\"",
                 summary: "history_denial_removed",
                 on: ("Removed on", "removed_on"),
                 with: ("Removed with", "removed_with"),
-            }
-        } else {
-            Self {
-                done: "Revoked",
+                row: permission,
+            },
+            (Change::Removed, false) => Self {
                 title: "Revoked",
                 summary: "history_revoked",
                 on: ("Revoked on", "revoked_on"),
                 with: ("Revoked with", "revoked_with"),
-            }
+                row: permission,
+            },
+            (Change::Given { .. }, true) => Self {
+                title: "Set a \"Don't allow\"",
+                summary: "history_denial_given",
+                on: ("Counts on", "counts_on"),
+                with: ("Set with", "set_with"),
+                row: ("Don't allow", "do_not_allow_rule"),
+            },
+            (Change::Given { .. }, false) => Self {
+                title: "Allowed",
+                summary: "history_allowed",
+                on: ("Counts on", "counts_on"),
+                with: ("Allowed with", "allowed_with"),
+                row: permission,
+            },
         }
     }
 }
@@ -396,17 +481,28 @@ fn filed_line(
     pair
 }
 
-fn pressed_line(pressed: &str, words: &Words) -> Option<Pair> {
-    let (text, code) = match pressed {
-        "plugin_off" => ("Switching the plugin off", "by_plugin_off"),
-        "server_removed" => ("Removing the tool server", "by_server"),
-        "server_change_accepted" => ("Accepting a change to the tool server", "by_server_change"),
-        "ability_off" => ("Switching the ability off", "by_ability_off"),
-        "ability_reduced" => (
+fn pressed_line(pressed: &str, words: &Words, change: Change) -> Option<Pair> {
+    use Change::{Given, Removed};
+    let (text, code) = match (change, pressed) {
+        (Removed, "plugin_off") => ("Switching the plugin off", "by_plugin_off"),
+        (Removed, "server_removed") => ("Removing the tool server", "by_server"),
+        (Removed, "server_change_accepted") => {
+            ("Accepting a change to the tool server", "by_server_change")
+        }
+        (Removed, "ability_off") => ("Switching the ability off", "by_ability_off"),
+        (Removed, "ability_reduced") => (
             "Keeping fewer choices for the ability",
             "by_ability_reduced",
         ),
-        "command_line" => ("Using the command line", "by_command_line"),
+        (Given { .. }, "plugin_on") => ("Switching the plugin on", "by_plugin_on"),
+        (Given { .. }, "server_added") => ("Adding the tool server", "by_server_added"),
+        (Given { .. }, "rule_added") => ("Adding the rule", "by_rule_added"),
+        (Given { .. }, "ability_on") => ("Switching the ability on", "by_ability_on"),
+        (Given { .. }, "ability_widened") => {
+            ("Keeping more choices for the ability", "by_ability_widened")
+        }
+        (_, "ability_changed") => ("Changing the choices for abilities", "by_ability_changed"),
+        (_, "command_line") => ("Using the command line", "by_command_line"),
         _ => return None,
     };
     Some(Pair::labeled(words.with.0, words.with.1, text).with_value(Phrase::new(code)))
@@ -422,9 +518,9 @@ fn permission_line(row: &Value, module: &str) -> Pair {
     filed_line(row, module, label, code, "scope_label", text)
 }
 
-fn more_line(count: u64) -> Option<Pair> {
+fn more_line(count: u64, (label, code): (&'static str, &'static str)) -> Option<Pair> {
     (count != 0).then(|| {
-        Pair::labeled("Permission", "permission", format!("and {count} more"))
+        Pair::labeled(label, code, format!("and {count} more"))
             .with_value(Phrase::with("and_more", json!({"count": count})))
     })
 }
@@ -449,6 +545,8 @@ pub(super) fn own_id(conn: &Connection, prefix: &str, now_ms: i64) -> Result<Str
     Ok(format!("{prefix}_{now_ms}_{next}"))
 }
 
+pub(super) const GIVEN_ID_PREFIX: &str = "gv_report_";
+
 /// Who had the permission: a Fonso by its id, anybody else by the label that the
 /// Permissions page shows.
 fn holder(row: &Value) -> Option<EntrySubject> {
@@ -471,7 +569,7 @@ fn holder(row: &Value) -> Option<EntrySubject> {
     });
     let label = text(&holder["label"]);
     let label = if kind == "installed_module" {
-        RemovedPermission::installed_module_name(text(&holder["module_id"]), label)
+        HistoryPermission::installed_module_name(text(&holder["module_id"]), label)
     } else {
         label
     }

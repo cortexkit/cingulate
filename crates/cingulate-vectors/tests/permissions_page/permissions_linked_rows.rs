@@ -540,7 +540,7 @@ async fn without_ended_the_stored_entry_is_the_ordinary_removal_byte_for_byte() 
     .unwrap();
     store
         .record_removed_permission(
-            cingulate_store::RemovedPermission {
+            cingulate_store::HistoryPermission {
                 exception: None,
                 row: Some(&rows[0]),
                 module: "Ridge Vault",
@@ -550,6 +550,7 @@ async fn without_ended_the_stored_entry_is_the_ordinary_removal_byte_for_byte() 
             cingulate_store::HistoryPerson {
                 surface: None,
                 device: Some(DEVICE),
+                place: None,
                 verified: false,
             },
             now,

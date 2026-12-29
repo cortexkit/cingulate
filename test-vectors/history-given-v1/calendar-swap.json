@@ -1,0 +1,296 @@
+{
+  "history": {
+    "call": {
+      "method": "consent.history",
+      "params": {}
+    },
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 1798355470000,
+            "answeredBy": {
+              "kind": "person",
+              "place": "this_computer"
+            },
+            "choice": {
+              "answer": "Revoked",
+              "effect": "remove",
+              "id": "this_computer",
+              "label": "Revoked"
+            },
+            "details": [
+              {
+                "label": "Revoked with",
+                "value": "Changing the choices for abilities"
+              },
+              {
+                "label": "Permission",
+                "value": "Calendar: Work"
+              },
+              {
+                "label": "Kept by",
+                "value": "Browser and Computer Use"
+              },
+              {
+                "label": "Revoked on",
+                "value": "This computer"
+              }
+            ],
+            "id": "rm_report_cerebellum:save-calendar",
+            "kind": "permission_removed",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "agent-cedar"
+            },
+            "summary": "Revoked · Calendar: Work",
+            "was": "allow",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_revoked",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "revoked_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_ability_changed",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "cerebellum",
+                        "name": "Browser and Computer Use"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "revoked_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_revoked",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Calendar: Work"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "answeredAtMs": 1798355470000,
+            "answeredBy": {
+              "kind": "person",
+              "place": "this_computer"
+            },
+            "choice": {
+              "answer": "Always allowed",
+              "effect": "grant",
+              "id": "allow",
+              "standing": true
+            },
+            "details": [
+              {
+                "label": "Allowed with",
+                "value": "Changing the choices for abilities"
+              },
+              {
+                "label": "Permission",
+                "value": "Calendar: Home"
+              },
+              {
+                "label": "Kept by",
+                "value": "Browser and Computer Use"
+              },
+              {
+                "label": "Counts on",
+                "value": "This computer"
+              }
+            ],
+            "id": "gv_report_cerebellum:save-calendar",
+            "kind": "permission_given",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "agent-cedar"
+            },
+            "summary": "Allowed · Calendar: Home",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_always",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "allowed_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_ability_changed",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "cerebellum",
+                        "name": "Browser and Computer Use"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "counts_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_allowed",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Calendar: Home"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "names": {},
+        "servedAtMs": 1798355500000
+      }
+    }
+  },
+  "reporter": {
+    "harness": "",
+    "principal": "reserved:cerebellum",
+    "scoped": false
+  },
+  "reports": [
+    {
+      "call": {
+        "method": "permissions.report_given",
+        "params": {
+          "by": {
+            "place": "this_computer"
+          },
+          "given_at_ms": 1798355470000,
+          "id": "save-calendar",
+          "pressed": "ability_changed",
+          "rows": [
+            {
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "calendar",
+              "scope_label": "Calendar: Home",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    },
+    {
+      "call": {
+        "method": "permissions.report_removed",
+        "params": {
+          "by": {
+            "place": "this_computer"
+          },
+          "id": "save-calendar",
+          "pressed": "ability_changed",
+          "removed_at_ms": 1798355470000,
+          "rows": [
+            {
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "calendar",
+              "scope_label": "Calendar: Work",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    }
+  ]
+}

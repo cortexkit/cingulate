@@ -38,6 +38,9 @@ pub(super) fn label(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "removed_on" => "Removed on",
         "revoked_with" => "Revoked with",
         "removed_with" => "Removed with",
+        "allowed_with" => "Allowed with",
+        "set_with" => "Set with",
+        "counts_on" => "Counts on",
         "no_longer_counts" => "No longer counts",
         "holder_computer" => "This computer",
         "holder_project" | "holder_automation" | "holder_package" => {
@@ -83,6 +86,12 @@ pub(super) fn value(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "by_ability_off" => (code, "Switching the ability off"),
         "by_ability_reduced" => (code, "Keeping fewer choices for the ability"),
         "by_command_line" => (code, "Using the command line"),
+        "by_plugin_on" => (code, "Switching the plugin on"),
+        "by_server_added" => (code, "Adding the tool server"),
+        "by_rule_added" => (code, "Adding the rule"),
+        "by_ability_on" => (code, "Switching the ability on"),
+        "by_ability_widened" => (code, "Keeping more choices for the ability"),
+        "by_ability_changed" => (code, "Changing the choices for abilities"),
         "you" => (code, "You"),
         _ => return value_with_facts(code, v, english, known),
     };

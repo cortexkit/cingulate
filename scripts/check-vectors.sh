@@ -28,6 +28,7 @@ for example in \
   generate_grant_places_vectors \
   generate_grant_project_folders_vectors \
   generate_grant_repository_owners_vectors \
+  generate_history_given_vectors \
   generate_history_removals_vectors \
   generate_permissions_went_back_vectors; do
   echo "== $example"
