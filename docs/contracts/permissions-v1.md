@@ -691,6 +691,10 @@ and the named row must not itself carry a link. A link never crosses computers.
 Approvals drops an unproven link, an invalid `service` or `plugin`, or both
 `service` and `plugin` if both are present. It keeps the rows.
 
+An older version passes on what the module sent, and the reply of a paired computer
+doesn't say which version answered. So an app checks a link by the same rules itself
+before it shows one row under another; then the version doesn't matter to it.
+
 If an app gets no link, it MUST NOT infer anything about what else a removal
 will end. A link applies only to the list the app got from this computer, even
 when it offers a removal on all computers. See the
