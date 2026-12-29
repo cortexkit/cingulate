@@ -3,8 +3,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    card_requester_name, ids, load, ConsentStore, ElicitationRecord, Result, ScopeIdentity, State,
-    OPERATOR_DECISION, QUICK_SESSION,
+    app_features, card_requester_name, ids, load, ConsentStore, ElicitationRecord, Result,
+    ScopeIdentity, State, OPERATOR_DECISION, QUICK_SESSION,
 };
 
 // Declaration order pins the stored JSON bytes independently of map ordering.
@@ -33,10 +33,9 @@ enum PersonFields<'a> {
         subject: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         expires_at_ms: Option<i64>,
-        // Presence tells prefrontal the marker is authoritative; absence means an
-        // older Cingulate, so prefrontal must fall back to its phone-only kind list.
-        // True requires a phone push regardless of operator presence; a desktop
-        // approval may not be available.
+        // Always written: a reader takes a missing marker for an older Cingulate, which
+        // sent some kinds to the phone only. True means that a person can't allow this
+        // card in the app on this computer, so the phone rings at once.
         phone_only: bool,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         via_worker: bool,
@@ -82,6 +81,7 @@ impl ElicitationRecord {
         &'a self,
         purpose: &'a str,
         asker: Option<&ScopeIdentity>,
+        phone_only: bool,
     ) -> Option<PersonNotice<'a>> {
         let transfer = self.request.vault_recovery_transfer.as_ref();
         // Only the initial notification has device routing. The eligible apps learn
@@ -112,7 +112,7 @@ impl ElicitationRecord {
                     card_kind,
                     subject,
                     expires_at_ms: self.expires_at_ms,
-                    phone_only: self.request.notice_phone_only(),
+                    phone_only,
                     via_worker: self.subject.via_worker,
                     // The phone stays silent when it rang for one of these a
                     // short time ago. A card that asks again after an approval
@@ -207,9 +207,23 @@ fn person_notice_body(
         }
     };
     record
-        .person_notice(purpose, asker.as_ref())
+        .person_notice(purpose, asker.as_ref(), phone_only(conn, record)?)
         .map(|body| serde_json::to_string(&body).map_err(crate::Error::from))
         .transpose()
+}
+
+/// Whether only a phone can allow this card, by what the app on this computer named
+/// when it last read the cards.
+fn phone_only(conn: &Connection, record: &ElicitationRecord) -> Result<bool> {
+    if let Some(transfer) = &record.request.vault_recovery_transfer {
+        return Ok(!transfer.local_desktop);
+    }
+    match record.request.features_to_allow() {
+        Ok(None) => Ok(false),
+        Ok(Some(needed)) => Ok(!app_features::desktop_knows(conn, &needed)?),
+        // Nobody can allow what can't be read, but the person should still hear of it.
+        Err(_) => Ok(true),
+    }
 }
 
 fn insert_person_notice(
@@ -323,7 +337,7 @@ mod tests {
         );
 
         let asker = identity.asker;
-        let withdrawn = record.person_notice("withdrawn", asker.as_ref()).unwrap();
+        let withdrawn = (record.person_notice("withdrawn", asker.as_ref(), false)).unwrap();
         assert_eq!(
             serde_json::to_string(&withdrawn).unwrap(),
             format!(
@@ -333,7 +347,7 @@ mod tests {
         );
         let mut settled = record;
         settled.state = State::Answered;
-        let body = settled.person_notice("settled", asker.as_ref()).unwrap();
+        let body = (settled.person_notice("settled", asker.as_ref(), false)).unwrap();
         assert_eq!(
             serde_json::to_string(&body).unwrap(),
             format!(
@@ -523,6 +537,54 @@ mod tests {
     }
 
     #[test]
+    fn a_card_that_can_be_allowed_on_this_computer_is_announced_there_first() {
+        for kind in [
+            "sandbox_escape",
+            "config_plan",
+            "secret_use",
+            "vault_recovery_passkey",
+        ] {
+            let (request, now) = filing(kind);
+            let request = ConsentRequest::decode(request).unwrap();
+            let needed = request.features_to_allow().unwrap().unwrap();
+            assert!(!needed.is_empty(), "{kind}");
+            let phone_only = |app: Option<crate::AppFeatures>| {
+                let scratch = ScratchDir::new("cingulate-notice-where");
+                let descriptor = crate::storage_descriptor(None, scratch.path().to_str().unwrap());
+                let store = ConsentStore::open(&descriptor, now).unwrap().0;
+                if let Some(app) = app {
+                    store.keep_app_features(&app, now).unwrap();
+                }
+                store.create(&identity(), request.clone(), now).unwrap();
+                let notices = store.access_notices(now).unwrap();
+                let raw = store.access_notice_body(&notices[0]).unwrap().unwrap();
+                serde_json::from_str::<Value>(&raw).unwrap()["fields"]["phone_only"].clone()
+            };
+            let desktop = |features: &[&'static str]| {
+                let features = features.iter().copied();
+                crate::AppFeatures::new(crate::AppKind::Desktop, None, features)
+            };
+            assert_eq!(phone_only(None), true, "{kind}");
+            assert_eq!(phone_only(Some(desktop(&needed))), false, "{kind}");
+            for missing in &needed {
+                let rest: Vec<_> = needed
+                    .iter()
+                    .copied()
+                    .filter(|one| one != missing)
+                    .collect();
+                assert_eq!(phone_only(Some(desktop(&rest))), true, "{kind}: {missing}");
+            }
+            // The app on another computer says nothing about this one.
+            let elsewhere = crate::AppFeatures::new(
+                crate::AppKind::OtherComputer,
+                Some("22222222222222222222222222222222"),
+                needed.iter().copied(),
+            );
+            assert_eq!(phone_only(Some(elsewhere)), true, "{kind}");
+        }
+    }
+
+    #[test]
     fn a_card_of_every_kind_tells_the_person_and_takes_it_back() {
         for kind in cingulate_decode::CARD_KINDS {
             let (request, now) = filing(kind);
@@ -531,7 +593,8 @@ mod tests {
             let store = ConsentStore::open(&descriptor, now).unwrap().0;
             let request = ConsentRequest::decode(request).unwrap();
             assert_eq!(request.kind, kind);
-            let phone_only = request.notice_phone_only();
+            // No app has read the cards on this computer yet.
+            let phone_only = request.features_to_allow().unwrap().is_some();
             let private = request.vault_recovery_transfer.is_some();
             let mut identity = identity();
             if private {

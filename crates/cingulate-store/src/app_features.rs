@@ -159,6 +159,22 @@ impl ConsentStore {
     }
 }
 
+/// Whether the app on this computer named all these features when it last read the cards.
+pub(crate) fn desktop_knows(conn: &Connection, features: &[&str]) -> Result<bool> {
+    let named: Option<String> = conn
+        .query_row(
+            "SELECT features_json FROM app_features WHERE device=?1",
+            [THIS_COMPUTER],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(named) = named else {
+        return Ok(false);
+    };
+    let named: BTreeSet<String> = serde_json::from_str(&named)?;
+    Ok(features.iter().all(|feature| named.contains(*feature)))
+}
+
 /// Runs in every sweep. The table has one row for each app, so it needs no index.
 pub(crate) fn prune(conn: &Connection, now_ms: i64) -> Result<()> {
     conn.execute(

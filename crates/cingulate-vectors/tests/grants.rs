@@ -61,6 +61,9 @@ mod option_presence;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
+#[allow(dead_code)]
+#[path = "support/sandbox_escape.rs"]
+mod sandbox;
 #[path = "support/secret_use.rs"]
 mod secret_use;
 #[path = "support/permissions.rs"]
@@ -90,6 +93,7 @@ mod grants {
     mod grant_card;
     mod grant_card_batch_v2;
     mod grant_card_end;
+    mod notice_place;
     mod option_grant;
     mod option_presence;
 }

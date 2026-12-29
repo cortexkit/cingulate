@@ -44,7 +44,8 @@ pub const FEATURES: [&str; 2] = [SECRET, GRANTS];
 const ENTRIES: &str = "flow-install-entry-statements";
 const FLEET: &str = "flow-install-fleet-statements";
 const FLEET_CORPUS: &str = "connect-flow-v2.1";
-const FLEET_LOCAL: &str = "0000000000000000000000000000000b";
+/// The computer on which the cases with statements of a fleet vault are filed.
+pub const FLEET_LOCAL: &str = "0000000000000000000000000000000b";
 // An app that reads saved-key and connection statements but not grant entries.
 const OLD_FEATURES: [&str; 2] = [SECRET, "flow-install-entry-statements"];
 
@@ -631,7 +632,7 @@ pub async fn fixture(available: bool) -> Fixture {
     fixture_on(available, LOCAL).await
 }
 
-async fn fixture_on(available: bool, this_computer: &'static str) -> Fixture {
+pub async fn fixture_on(available: bool, this_computer: &'static str) -> Fixture {
     let f = grant_card::fixture().await;
     f.pin_store_instance(INSTANCE);
     f.handler

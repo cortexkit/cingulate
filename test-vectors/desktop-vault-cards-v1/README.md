@@ -16,8 +16,8 @@ needs no vault call.
 
 Desktop answers carry only the elicitation id, `choiceId` and
 `clientFeatures`. Cingulate refuses an answer carrying an extra member.
-Notices still say `phone_only: true`: the phone is the fallback when the
-vault will not accept an Allow from the desktop.
+The notice about such a card goes to the desktop first if the app there can allow it. The
+phone is the fallback when the vault will not accept an Allow from the desktop.
 
 Each `*-request.json` is the request envelope. Each `*-reply.json` is the
 handler's result envelope. Each `*-refusal.json` is the transport error

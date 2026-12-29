@@ -69,8 +69,13 @@ pub fn corpus(name: &str) -> PathBuf {
         .join(name)
 }
 
+/// A sample file of a set whose files don't name it.
+pub fn sample(name: &str, file: &str) -> Value {
+    serde_json::from_slice(&fs::read(corpus(name).join(file)).unwrap()).unwrap()
+}
+
 pub fn vector(name: &str, file: &str) -> Value {
-    let value: Value = serde_json::from_slice(&fs::read(corpus(name).join(file)).unwrap()).unwrap();
+    let value = sample(name, file);
     assert_eq!(value["tag"], name, "{file}");
     value
 }
@@ -459,6 +464,18 @@ impl Fixture {
             )
             .unwrap();
         serde_json::from_str(&entry).unwrap()
+    }
+
+    /// Wait until the features that an app named are kept, which happens after its reply.
+    pub async fn app_is_known(&self) {
+        for _ in 0..500 {
+            let known = "SELECT EXISTS(SELECT 1 FROM app_features)";
+            if self.sql().query_row(known, [], |row| row.get(0)).unwrap() {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        panic!("the app's features weren't kept");
     }
 
     pub fn stored_record(&self, id: &str) -> cingulate_store::ElicitationRecord {

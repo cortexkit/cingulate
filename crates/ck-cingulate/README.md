@@ -82,7 +82,8 @@ and the bind identity's session are never trusted.
 
 Plain local programs can use requester operations but cannot list or watch
 operator cards or answer them. Escalated notices carry the authoritative
-`phone_only` boolean. If an older Cingulate omits it, use the card's approval
+`phone_only` boolean: `true` if the app on this computer can't allow the card, by the
+features that it named last. If an older Cingulate omits it, use the card's approval
 rules to choose the surface, such as requiring the phone for `secret_use`.
 
 ## Package cards and paging

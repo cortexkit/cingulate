@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 use crate::{feature_declared, grant_card::Computer, requester_name, Handler, Stamp};
 
-pub const FEATURE: &str = "secret-use-envelope";
+pub use cingulate_decode::card_features::SECRET_USE_ENVELOPE as FEATURE;
 
 /// The issuing vault's route. In fleet mode it files every agent secret card
 /// with its own computer's Approvals.

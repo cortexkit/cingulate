@@ -1531,8 +1531,8 @@ On success, send `consent.answer` with only `elicitationId`, `choiceId` and
 signature or other answer member is accepted. Cingulate records the choice
 with `answeredSurface: "operator_app"`, no `answeredDevice` and no phone
 envelope binding. The answer does not itself grant anything in the vault.
-Notices still say `phone_only: true` because Cingulate cannot tell whether
-desktop approval will work. See the [served desktop samples](../../test-vectors/desktop-vault-cards-v1/).
+Since 0.95.0 the notice about such a card goes to the desktop first if the app there can
+allow it; if the vault then refuses, the card is still open on the phones. See the [served desktop samples](../../test-vectors/desktop-vault-cards-v1/).
 
 ## Vault access approvals (0.29.0)
 

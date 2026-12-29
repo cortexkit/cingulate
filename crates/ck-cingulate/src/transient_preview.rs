@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// The client feature a reader declares to see cards with a temporary preview.
-pub(crate) const FEATURE: &str = "transient-preview";
+pub(crate) use cingulate_decode::card_features::TRANSIENT_PREVIEW as FEATURE;
 /// Adds completeness and send-once markings to the operator's preview card.
 pub(crate) const ONCE_FEATURE: &str = "transient-preview-once";
 /// The operator query that returns the text and a fresh challenge.

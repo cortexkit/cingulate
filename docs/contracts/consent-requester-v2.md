@@ -1544,6 +1544,14 @@ that sends them is deployed.
   passkey cards. Every kind queues these notices; before 0.76.0 the last three
   queued none, and a start queues the missing ones for cards that still wait.
   Cards with no expiry omit `expires_at_ms`.
+- `phone_only` is always there. `false` means that the notice goes to the app on this
+  computer first, and to the phones if nobody answers there. `true` means that a person
+  can't allow the card on this computer, so the phones ring at once. Since 0.95.0 it's
+  `true` only for a card about a command, a saved secret or the settings that Alfonso on
+  this computer can't show or can only decline, by the `clientFeatures` that it named when
+  it last read the open cards, or if it has never read any. Up to 0.94.0 it was `true` for
+  every such card. A recovery-key transfer has its own rule: `true` if it isn't for this
+  computer. The place is chosen when the notice is written and doesn't change who may answer.
 - `settled.fields` contains only `outcome`: `answered` or `expired`. Withdrawal
   has no `fields` key. No notice contains requester titles, prompts, scope text,
   statements, vault bytes or choice details.

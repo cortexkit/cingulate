@@ -14,7 +14,13 @@ use std::{
 };
 
 use async_trait::async_trait;
-use cingulate_decode::{ConsentRequest, OptionGroup, Refusal, SandboxEscape, SignedBy};
+use cingulate_decode::{
+    card_features::{
+        self, CONFIG_PLAN_FILES, FLOW_ENTRY_STATEMENTS, FLOW_INSTALL_FLEET_STATEMENTS,
+        FLOW_INSTALL_GRANTS, SECRET_HOUR, SECRET_SIGN_IN,
+    },
+    ConsentRequest, OptionGroup, Refusal, SandboxEscape, SignedBy,
+};
 use cingulate_store::{
     card_requester_name, requester_name, storage_descriptor, AnswerOutcome, ConfigPlanAnswerRoute,
     ConsentStore, ElicitationRecord, PersonCheck, PresenceProof, State, StorageDescriptor,
@@ -835,7 +841,7 @@ impl Stamp {
 
     fn vault_recovery_passkey_visible(&self, params: &Value) -> bool {
         (self.is_alfonso_desktop() || self.is_paired_vault_approver())
-            && feature_declared(params, "vault-recovery-passkey")
+            && feature_declared(params, card_features::VAULT_RECOVERY_PASSKEY)
     }
 
     fn grant_card_visible(
@@ -869,16 +875,16 @@ impl Stamp {
     ) -> bool {
         if sandbox_escape {
             // Reading needs a renderer for the full command, not answer authority.
-            return feature_declared(params, "sandbox-escape-approval");
+            return feature_declared(params, card_features::SANDBOX_ESCAPE);
         }
         if config_plan {
             return self.config_plan_answer_route().is_some()
-                && feature_declared(params, "config-plan");
+                && feature_declared(params, card_features::CONFIG_PLAN);
         }
         // The same flags are available when replaying a watch after a card has been removed.
         !secret_card
             || (self.is_vault_statement_approver()
-                && feature_declared(params, "secret-use-approval"))
+                && feature_declared(params, card_features::SECRET_USE))
     }
 
     fn can_answer_card(&self, record: &ElicitationRecord, params: &Value) -> bool {
@@ -1346,9 +1352,6 @@ fn answers_every_card(member: &str) -> bool {
     )
 }
 
-const FLOW_ENTRY_STATEMENTS: &str = "flow-install-entry-statements";
-const FLOW_INSTALL_FLEET_STATEMENTS: &str = "flow-install-fleet-statements";
-
 fn flow_entry_statements_visible(request: &ConsentRequest, params: &Value) -> bool {
     feature_declared(params, FLOW_ENTRY_STATEMENTS)
         || request
@@ -1366,7 +1369,6 @@ fn has_fleet_flow_statements(request: &ConsentRequest) -> bool {
         .is_ok_and(|body| body.is_some_and(|body| body.requires_fleet_statements))
 }
 
-const FLOW_INSTALL_GRANTS: &str = "flow-install-grants";
 const GRANT_CARD_ALTERNATIVES: &str = "grant-card-alternatives";
 const GRANT_CARD_BATCH: &str = "grant-card-batch";
 
@@ -1413,9 +1415,6 @@ const OPTION_PRESENCE: &str = "option-presence";
 const SERVED_TIME_CAPABILITY: &str = "served-time/v1";
 const SERVED_TIME_FEATURE: &str = "served-time";
 
-const CONFIG_PLAN_FILES: &str = "config-plan-files";
-const SECRET_SIGN_IN: &str = "secret-sign-in";
-const SECRET_HOUR: &str = "secret-hour";
 const GRANT_HOUR: &str = "grant-hour";
 
 /// The optional parts of a card that the reading app declared it can show.
@@ -2607,7 +2606,7 @@ impl Handler {
             .as_ref()
             .ok_or_else(|| self.store_not_open("consent_unavailable"))?;
         let now = self.inner.options.clock.now_ms();
-        let secret_use = feature_declared(&params, "secret-use-approval");
+        let secret_use = feature_declared(&params, card_features::SECRET_USE);
         let shown = Shown::new(stamp, &params, option_group);
         let mut sandbox_always = None;
         let mut verified_presence = stamp.verified_phone_presence(&params);
@@ -3290,7 +3289,7 @@ impl Handler {
                             ));
                         }
                     }
-                    if feature_declared(&params, "sandbox-escape-approval") {
+                    if feature_declared(&params, card_features::SANDBOX_ESCAPE) {
                         revision.push_str(":sandbox-escape");
                         if shown.sandbox_escape_always {
                             revision.push_str(":always");
@@ -3339,14 +3338,14 @@ impl Handler {
                     if feature_declared(&params, GRANT_CARD_BATCH) {
                         revision.push_str(":grant-card-batch");
                     }
-                    if feature_declared(&params, "config-plan")
+                    if feature_declared(&params, card_features::CONFIG_PLAN)
                         && stamp.config_plan_answer_route().is_some()
                     {
                         revision.push_str(":config-plan");
                     }
                     // The same card differs for the two readers, so their cached
                     // lists must not stand in for each other.
-                    if feature_declared(&params, "config-plan")
+                    if feature_declared(&params, card_features::CONFIG_PLAN)
                         && shown.config_plan_files
                         && stamp.config_plan_answer_route().is_some()
                     {

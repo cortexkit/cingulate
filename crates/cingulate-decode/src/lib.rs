@@ -10,6 +10,7 @@ use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 mod access;
+pub mod card_features;
 mod card_picks;
 mod config_field_texts;
 mod config_plan;
@@ -1118,18 +1119,6 @@ impl ConsentRequest {
                     .flow_install
                     .as_ref()
                     .is_some_and(|body| body.contains_key("secrets")))
-    }
-
-    /// Whether notices must still reach a phone, regardless of desktop presence.
-    /// Cingulate cannot tell whether the vault will accept a desktop approval.
-    pub fn notice_phone_only(&self) -> bool {
-        self.is_secret_card()
-            || self.sandbox_escape.is_some()
-            || self.kind == "config_plan"
-            || self
-                .vault_recovery_transfer
-                .as_ref()
-                .is_some_and(|transfer| !transfer.local_desktop)
     }
 }
 

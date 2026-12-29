@@ -146,6 +146,7 @@ async fn trusted_desktop_lists_watches_gets_and_answers_vault_cards() {
         let features = json!({"clientFeatures":[feature]});
         let mut watch = Watch::open(&f.handler, &desktop, features.clone());
         assert_eq!(watch.next_value().await, json!({"type":"reread"}));
+        f.app_is_known().await;
         let id = f.request(&owner, body).await;
         let list = f.ok(&desktop, "consent.list_pending", features).await;
         assert_eq!(list["records"][0]["elicitationId"], id, "{name}");
@@ -166,7 +167,7 @@ async fn trusted_desktop_lists_watches_gets_and_answers_vault_cards() {
             .unwrap();
         let notice: Value = serde_json::from_str(&notice).unwrap();
         assert_eq!(notice["purpose"], "escalated", "{name}");
-        assert_eq!(notice["fields"]["phone_only"], true, "{name}");
+        assert_eq!(notice["fields"]["phone_only"], false, "{name}");
 
         let mut extra = answer(&id, choice, feature);
         extra["unexpected"] = json!(true);

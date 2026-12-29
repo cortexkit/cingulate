@@ -4,6 +4,11 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- While you work at the computer, a question about a command outside the sandbox, a saved key or login, or your settings
+  announces itself in Alfonso there first, like every other question. Your phones ring if nobody answers and you have
+  left. Before, only the phones rang for these, even when you could answer on the computer. They still ring at once for
+  a card that Alfonso on this computer can't show or can only decline.
+  For developers: `phone_only` in the `escalated` notice follows the features that the app on this computer named last.
 - The history can now show a permission you gave or a “Don't allow” you set on a module's page, even when there was no
   question to answer. It can also say where you pressed, for example “This computer”, when the module knows the place
   but not the device. For module developers: `permissions.report_given`, capability `history-given/v1`, and samples in
