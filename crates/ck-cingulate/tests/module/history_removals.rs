@@ -469,13 +469,13 @@ async fn recorded_removal_reports_read_well_in_the_history() {
             } else {
                 "this_computer"
             };
-            // These two were commands in the terminal that nobody was asked to verify.
-            let kind = if matches!(i, 4 | 5) {
-                "command"
-            } else {
-                "person"
+            let by = match i {
+                // Commands in the terminal that nobody was asked to verify.
+                4 | 5 => json!({"kind":"command","place":place}),
+                7 => json!({"kind":"person","place":place,"verified":true}),
+                _ => json!({"kind":"person","place":place}),
             };
-            assert_eq!(entry["answeredBy"], json!({"kind":kind,"place":place}));
+            assert_eq!(entry["answeredBy"], by);
             // The facts of 64 rows don't fit beside their English, which stays whole.
             let summary = entry["summary"].as_str().unwrap();
             let many = summary.ends_with("and 65 more");
@@ -515,6 +515,11 @@ async fn recorded_removal_reports_read_well_in_the_history() {
             (
                 "Removed a \"Don't allow\" · Cedar may not use any tool in Sites when the destination is site01.example.com · and 65 more",
                 server,
+                "This computer"
+            ),
+            (
+                "Revoked · agent_0123456789abcdef may use all tools in Notebook without asking",
+                "Using the command line",
                 "This computer"
             ),
         ]
