@@ -906,6 +906,9 @@ See the [served email-scope vectors](../../test-vectors/permissions-email-scope-
 
 ### `permissions.revoke {module, id}`
 
+Both members are those of the row in `permissions.list_all`. `module` is the module's id;
+there is no `module_id` here.
+
 Cingulate forwards `permissions.revoke {id}` to `module` and replies with
 `outcome`:
 
