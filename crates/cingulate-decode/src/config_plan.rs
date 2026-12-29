@@ -810,10 +810,10 @@ pub(super) fn normalize(mut body: Value) -> Result<Value, Refusal> {
     let mut request = json!({
         "kind":filing.kind, "config_plan":plan, "binding":filing.binding,
         "expires_in_ms":filing.expires_in_ms, "dedup_key":filing.dedup_key,
-        "title":"Settings change approval", "prompt":"Review this computer's settings changes.",
+        "title":"Settings change approval", "prompt":"Review the settings changes.",
         "options":[{"id":"approve","label":"Approve","effect":"choose"},{"id":"decline","label":"Decline","effect":"decline"}],
         "default":"decline", "on_expiry":"deny", "urgency":"normal", "material_damage":false,
-        "late_execution":"notify_only", "scope":{}, "target":{"kind":"config_plan","label":"This computer's settings"}
+        "late_execution":"notify_only", "scope":{}, "target":{"kind":"config_plan","label":"CortexKit settings"}
     });
     // A card without a list has no such member, not a null.
     if let Some(rows) = field_texts {

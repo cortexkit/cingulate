@@ -2396,7 +2396,7 @@ a press that began on the old card must not count for the new one.
 
 See the [samples](../../test-vectors/config-plan-waiting-v1/README.md) for both.
 
-The card subject and “who asks” line are **This computer's settings**, never an
+The card subject, its target and the “who asks” line are **CortexKit settings**, never an
 agent, even if the requester route carries an agent scope. The phone renders all
 recorded `old`/`new` JSON values and sources, and treats a field row's `apply` as an open string
 (known: `live`, `module_restart`, `daemon_restart`, `next_supervision`,
@@ -2416,7 +2416,7 @@ repeat key: a reader ignores it, and it is not part of the statement the device
 signs. The exact pending get result for the invented sample is:
 
 ```json
-{"answerSeq":0,"configPlan":{"apply":{"operation":"change","rollback_to":null,"modules":[],"review":null},"base_revision":"42","changes":[{"apply":"live","module_id":"example-module","new":true,"new_source":"project","old":false,"old_source":"default","path":"settings.enabled","project_id":"example-project"}],"other_sections":{"policy_changes":[{"example":true}]},"plan_digest":"fake-plan-digest"},"createdAtMs":10000,"default":"decline","elicitationId":"el_1","expiresAtMs":310000,"expiresInMs":300000,"facts":[],"kind":"config_plan","lateExecution":"notify_only","materialDamage":false,"onExpiry":"deny","options":[{"effect":"choose","id":"approve","label":"Approve"},{"effect":"decline","id":"decline","label":"Decline"}],"prompt":"Review this computer's settings changes.","requesterLabel":"reserved:callosum","requesterName":"This computer's settings","scope":{},"state":"pending","subject":{"label":"This computer's settings"},"target":{"kind":"config_plan","label":"This computer's settings"},"title":"Settings change approval","urgency":"normal"}
+{"answerSeq":0,"configPlan":{"apply":{"operation":"change","rollback_to":null,"modules":[],"review":null},"base_revision":"42","changes":[{"apply":"live","module_id":"example-module","new":true,"new_source":"project","old":false,"old_source":"default","path":"settings.enabled","project_id":"example-project"}],"other_sections":{"policy_changes":[{"example":true}]},"plan_digest":"fake-plan-digest"},"createdAtMs":10000,"default":"decline","elicitationId":"el_1","expiresAtMs":310000,"expiresInMs":300000,"facts":[],"kind":"config_plan","lateExecution":"notify_only","materialDamage":false,"onExpiry":"deny","options":[{"effect":"choose","id":"approve","label":"Approve"},{"effect":"decline","id":"decline","label":"Decline"}],"prompt":"Review the settings changes.","requesterLabel":"reserved:callosum","requesterName":"CortexKit settings","scope":{},"state":"pending","subject":{"label":"CortexKit settings"},"target":{"kind":"config_plan","label":"CortexKit settings"},"title":"Settings change approval","urgency":"normal"}
 ```
 
 All section objects and rows are closed. The decoder refuses unknown members,

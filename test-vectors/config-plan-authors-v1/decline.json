@@ -99,17 +99,17 @@
               "label": "Keep the approved ones"
             }
           ],
-          "prompt": "Review this computer's settings changes.",
+          "prompt": "Review the settings changes.",
           "requesterLabel": "reserved:callosum",
-          "requesterName": "This computer's settings",
+          "requesterName": "CortexKit settings",
           "scope": {},
           "state": "answered",
           "subject": {
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "target": {
             "kind": "config_plan",
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "title": "Settings change approval",
           "urgency": "normal"
@@ -228,14 +228,14 @@
             ],
             "id": "el_1",
             "kind": "config_plan",
-            "prompt": "Review this computer's settings changes.",
+            "prompt": "Review the settings changes.",
             "subject": {
-              "label": "This computer's settings"
+              "label": "CortexKit settings"
             },
             "summary": "Change settings of example-tools",
             "target": {
               "kind": "config_plan",
-              "label": "This computer's settings"
+              "label": "CortexKit settings"
             },
             "title": "Settings change approval",
             "words": {
@@ -397,16 +397,16 @@
             "label": "Keep the approved ones"
           }
         ],
-        "prompt": "Review this computer's settings changes.",
+        "prompt": "Review the settings changes.",
         "requester_label": "reserved:callosum",
         "scope": {},
         "state": "answered",
         "subject": {
-          "label": "This computer's settings"
+          "label": "CortexKit settings"
         },
         "target": {
           "kind": "config_plan",
-          "label": "This computer's settings"
+          "label": "CortexKit settings"
         },
         "title": "Settings change approval",
         "urgency": "normal"

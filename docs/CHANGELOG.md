@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A question about your settings no longer says "this computer" on your phone or on another computer, where that was the
+  wrong one. It says "Review the settings changes." and "CortexKit settings"; the app names the computer.
+
 ## 0.95.0 (ck-cingulate), 0.19.66 (cingulate-vectors)
 
 - While you work at the computer, a question about a command outside the sandbox, a saved key or login, or your settings

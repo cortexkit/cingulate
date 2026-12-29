@@ -62,17 +62,17 @@
           "label": "Decline"
         }
       ],
-      "prompt": "Review this computer's settings changes.",
+      "prompt": "Review the settings changes.",
       "requester_label": "reserved:callosum",
       "round": 1,
       "scope": {},
       "state": "pending",
       "subject": {
-        "label": "This computer's settings"
+        "label": "CortexKit settings"
       },
       "target": {
         "kind": "config_plan",
-        "label": "This computer's settings"
+        "label": "CortexKit settings"
       },
       "title": "Settings change approval",
       "unverified": {

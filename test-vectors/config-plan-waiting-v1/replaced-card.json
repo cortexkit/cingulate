@@ -167,17 +167,17 @@
             "label": "Decline"
           }
         ],
-        "prompt": "Review this computer's settings changes.",
+        "prompt": "Review the settings changes.",
         "requesterLabel": "reserved:callosum",
-        "requesterName": "This computer's settings",
+        "requesterName": "CortexKit settings",
         "scope": {},
         "state": "withdrawn",
         "subject": {
-          "label": "This computer's settings"
+          "label": "CortexKit settings"
         },
         "target": {
           "kind": "config_plan",
-          "label": "This computer's settings"
+          "label": "CortexKit settings"
         },
         "title": "Settings change approval",
         "urgency": "normal"
@@ -239,21 +239,21 @@
                 "label": "Decline"
               }
             ],
-            "prompt": "Review this computer's settings changes.",
+            "prompt": "Review the settings changes.",
             "replaces": [
               "el_2",
               "el_1"
             ],
             "requesterLabel": "reserved:callosum",
-            "requesterName": "This computer's settings",
+            "requesterName": "CortexKit settings",
             "scope": {},
             "state": "pending",
             "subject": {
-              "label": "This computer's settings"
+              "label": "CortexKit settings"
             },
             "target": {
               "kind": "config_plan",
-              "label": "This computer's settings"
+              "label": "CortexKit settings"
             },
             "title": "Settings change approval",
             "urgency": "normal"
@@ -311,17 +311,17 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review this computer's settings changes.",
+          "prompt": "Review the settings changes.",
           "requesterLabel": "reserved:callosum",
-          "requesterName": "This computer's settings",
+          "requesterName": "CortexKit settings",
           "scope": {},
           "state": "pending",
           "subject": {
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "target": {
             "kind": "config_plan",
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "title": "Settings change approval",
           "urgency": "normal"
@@ -379,17 +379,17 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review this computer's settings changes.",
+          "prompt": "Review the settings changes.",
           "requesterLabel": "reserved:callosum",
-          "requesterName": "This computer's settings",
+          "requesterName": "CortexKit settings",
           "scope": {},
           "state": "withdrawn",
           "subject": {
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "target": {
             "kind": "config_plan",
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "title": "Settings change approval",
           "urgency": "normal"
@@ -446,20 +446,20 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review this computer's settings changes.",
+          "prompt": "Review the settings changes.",
           "replaces": [
             "el_1"
           ],
           "requesterLabel": "reserved:callosum",
-          "requesterName": "This computer's settings",
+          "requesterName": "CortexKit settings",
           "scope": {},
           "state": "pending",
           "subject": {
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "target": {
             "kind": "config_plan",
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "title": "Settings change approval",
           "urgency": "normal"
@@ -517,20 +517,20 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review this computer's settings changes.",
+          "prompt": "Review the settings changes.",
           "replaces": [
             "el_1"
           ],
           "requesterLabel": "reserved:callosum",
-          "requesterName": "This computer's settings",
+          "requesterName": "CortexKit settings",
           "scope": {},
           "state": "withdrawn",
           "subject": {
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "target": {
             "kind": "config_plan",
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "title": "Settings change approval",
           "urgency": "normal"
@@ -587,21 +587,21 @@
               "label": "Decline"
             }
           ],
-          "prompt": "Review this computer's settings changes.",
+          "prompt": "Review the settings changes.",
           "replaces": [
             "el_2",
             "el_1"
           ],
           "requesterLabel": "reserved:callosum",
-          "requesterName": "This computer's settings",
+          "requesterName": "CortexKit settings",
           "scope": {},
           "state": "pending",
           "subject": {
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "target": {
             "kind": "config_plan",
-            "label": "This computer's settings"
+            "label": "CortexKit settings"
           },
           "title": "Settings change approval",
           "urgency": "normal"

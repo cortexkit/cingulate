@@ -211,7 +211,7 @@ async fn config_plan_requester_admission_and_scope_independence() {
     let r = f
         .ok(&filer(), "consent.get", json!({"elicitation_id":id}))
         .await;
-    assert_eq!(r["subject"], json!({"label":"This computer's settings"}));
+    assert_eq!(r["subject"], json!({"label":"CortexKit settings"}));
     assert!(f.stored_record(&id).asker.is_none());
     assert!(f.stored_record(&id).head.is_none());
     let notice: String = f
@@ -406,7 +406,7 @@ async fn config_plan_phone_opt_in_and_binding_privacy() {
     );
     let p = f.ok(&phone(), "consent.get", get(&id)).await;
     assert!(p.get("binding").is_none());
-    assert_eq!(p["requesterName"], "This computer's settings");
+    assert_eq!(p["requesterName"], "CortexKit settings");
     let p = f
         .ok(
             &phone(),
@@ -1169,10 +1169,12 @@ async fn config_plan_v3_keeps_revision_only_success_compatibility_and_refusal_co
             continue;
         }
         let mut current: Value = serde_json::from_slice(&bytes).unwrap();
-        let mut historical: Value = serde_json::from_slice(
-            &std::fs::read(support::corpus("config-plan-v3").join(&name)).unwrap(),
-        )
-        .unwrap();
+        // Up to 0.95.0 the texts said "this computer", also to a phone.
+        let historical = std::fs::read_to_string(support::corpus("config-plan-v3").join(&name))
+            .unwrap()
+            .replace("This computer's settings", "CortexKit settings")
+            .replace("Review this computer's settings", "Review the settings");
+        let mut historical: Value = serde_json::from_str(&historical).unwrap();
         current["tag"] = json!("config-plan-v3");
         remove_revision_suffix(&mut current);
         // Current escalations add phone-routing metadata absent from the frozen

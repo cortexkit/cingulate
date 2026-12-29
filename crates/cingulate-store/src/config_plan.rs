@@ -389,7 +389,7 @@ mod tests {
                         subject: Subject {
                             agent_id: None,
                             head_agent_id: String::new(),
-                            label: "This computer's settings".into(),
+                            label: "CortexKit settings".into(),
                             via_worker: false,
                             worker_title: None,
                             federated: None,
@@ -460,6 +460,31 @@ mod tests {
                 .code(),
             "elicitation_requester_refused"
         );
+    }
+
+    /// Up to 0.95.0 a card said "This computer's settings", which is wrong on every other
+    /// device. One that waits across the update takes the new texts when it's filed again.
+    #[test]
+    fn a_waiting_card_of_an_older_version_stays_and_takes_the_new_texts() {
+        let mut f = Scratch::new();
+        f.open();
+        let id = f.file_keyed(Some("plan"), |_| {});
+        let new = f.db().get(&id, 100).unwrap().unwrap();
+        f.db()
+            .transaction(|tx| {
+                let mut old = load(tx, &id)?.unwrap();
+                old.request.prompt = "Review this computer's settings changes.".into();
+                old.request.target.label = "This computer's settings".into();
+                old.subject.label = "This computer's settings".into();
+                save(tx, &old)
+            })
+            .unwrap();
+        assert_eq!(f.file_keyed(Some("plan"), |_| {}), id);
+        let card = f.db().get(&id, 100).unwrap().unwrap();
+        assert_eq!(card.request.prompt, new.request.prompt);
+        assert_eq!(card.request.target, new.request.target);
+        assert_eq!(card.subject, new.subject);
+        assert!(card.replaces.is_empty());
     }
 
     /// The texts aren't signed. New words for the same plan must not close the card

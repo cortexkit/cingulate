@@ -1097,7 +1097,8 @@ impl ConsentStore {
                     old.follow_everyday_check(self.everyday_check());
                     old.expires_at_ms = earliest(deadline, delivery);
                     // A card with a sign-in button can pass to the next agent that needs it.
-                    if old.subject.agent_id != identity.subject.agent_id {
+                    let settings = old.request.kind == "config_plan";
+                    if settings || old.subject.agent_id != identity.subject.agent_id {
                         old.subject = identity.subject.clone();
                     }
                     if let Some(name) = &identity.resolved_name {
@@ -2725,6 +2726,11 @@ fn same_content(old: &ElicitationRecord, request: &ConsentRequest, subject: &Sub
         previous.facts.clone_from(&next.facts);
         previous.sign_in.clone_from(&next.sign_in);
         previous.asked_by.clone_from(&next.asked_by);
+    }
+    // Approvals writes these two itself, so they can only differ between versions of it.
+    if previous.kind == "config_plan" && next.kind == "config_plan" {
+        previous.prompt.clone_from(&next.prompt);
+        previous.target.clone_from(&next.target);
     }
     previous == next
         && (both_sign_in

@@ -37,7 +37,7 @@ fn cards(principal: &str) -> Vec<(Stamp, Value, &'static str)> {
             let mut consent = consent;
             consent["require_presence"] = json!(true);
             vec![
-                (own(), plan, "This computer's settings"),
+                (own(), plan, "CortexKit settings"),
                 (own(), consent, "Connected Devices"),
             ]
         }

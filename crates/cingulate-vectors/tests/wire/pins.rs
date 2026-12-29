@@ -399,7 +399,7 @@ fn config_plan_local_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "config-plan-local-v1";
     pin(
         name,
-        "2032f06ec3ec2743d8d0dcabc065be0216f71f986a6b84a7ee0b9fd18ea8690a",
+        "e2fdca2fdb07b1bc84c2236e0f4fc09eae0fa6a3f84efcf91e17e9cb18881cd7",
     );
     coverage(name, 8);
 }
@@ -409,7 +409,7 @@ fn config_plan_files_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "config-plan-files-v1";
     pin(
         name,
-        "86dc655f5976d1ffb2600b58d081220f72632a4843922ad36d8b0a2192091915",
+        "ea96f3bbb8eedbf3d223082d7717f55d635e4a9a71ce2372ae7c53d3e294d06d",
     );
     coverage(name, 17);
 }
@@ -419,7 +419,7 @@ fn config_plan_waiting_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "config-plan-waiting-v1";
     pin(
         name,
-        "7dd9cddfa153e37155090576b6ee5f5106e676dc86dc2dc5155b01336cb031b1",
+        "e9a1df1e4ed3f6940bc812d05da3bf2f812124bf249f9ba0f0ff930302bfb051",
     );
     coverage(name, 4);
 }
@@ -501,7 +501,7 @@ fn desktop_paired_vault_cards_manifest_covers_exact_bytes() {
     let name = "desktop-paired-vault-cards-v1";
     pin(
         name,
-        "90d6908c0336796d4a598b8bdaf09b1405ab820edf838e82410867626a69b80a",
+        "beaf7c8ac24305ca124c1fa809c1af9d1b35287c75b7a8fe8eda435dfcb7f587",
     );
     coverage(name, 66);
 }
@@ -817,7 +817,7 @@ fn config_plan_authors_manifest_covers_exact_bytes() {
     let settings = "config-plan-authors-v1";
     pin(
         settings,
-        "6eca98fb085c112d7520477b0c4a6f504c4adde812a392d8434a555b65fbad54",
+        "e051a3048db2c40f153559f9b7fc233e95f3d2aaa240b9325abf0d36cf321df5",
     );
     coverage(settings, 10);
 }
@@ -827,7 +827,7 @@ fn config_plan_filed_manifest_covers_exact_bytes() {
     let name = "config-plan-filed-v1";
     pin(
         name,
-        "0132f2f432b2e0e7857410b3234e09e5f12ef3114f8684e14051ecaebe54c0f4",
+        "0b68a22086b58dee6cc58f1d581ee40863d661a6acebfe5d215c9b432dc4090f",
     );
     coverage(name, 8);
 }
@@ -1261,7 +1261,7 @@ fn config_plan_texts_manifest_covers_exact_bytes() {
     let name = "config-plan-texts-v1";
     pin(
         name,
-        "852f2c0b66622fe06ce43fcbc9a98fec6c93571b4360ca9ed1e8d9cae8ad8558",
+        "207e0cadfd6b9d6c2bf626b1b8e9ed86d27019a59eaebdde443068e21d72bc89",
     );
     coverage(name, 6);
 }

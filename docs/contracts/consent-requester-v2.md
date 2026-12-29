@@ -295,7 +295,7 @@ account may use the permissions it had. An older version refuses them with
   on the card or on each such option. Otherwise the filing refuses
   `elicitation_invalid_request`. The answer then has `presence: "verified"`.
 - The card has no subject agent. Apps show `requesterName: "Connected Devices"`; a
-  settings card keeps "This computer's settings".
+  settings card says "CortexKit settings" (up to 0.95.0 "This computer's settings").
 - Everything else is as for other ordinary cards: leave out `expires_in_ms` for a
   question without an end, repeat a filing under its `dedup_key`, take it back with
   `consent.withdraw`. `on_expiry` and `late_execution` are required without an end, too.

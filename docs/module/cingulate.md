@@ -26,7 +26,7 @@ These modules can ask you:
 | Agent Foundational Toolkit | Reading or changing files, running commands (including outside the sandbox) and using a saved secret. It can also show instructions when macOS blocks a folder. |
 | Service Connections | Actions through a connected service, changes to a GitHub bot's repository access, and standing access. |
 | Credential Vault | Access to the vault, making a recovery passkey file, giving a recovery key to another computer, and permission to use saved keys or other secrets. |
-| Connected Devices | Changes to a computer's CortexKit settings. These cards name "This computer's settings" as the one who asks. |
+| Connected Devices | Changes to a computer's CortexKit settings. These cards name "CortexKit settings" as the one who asks. |
 | Automations | Installing an automation or package, and what to do when an automation needs a decision. |
 | Agent Coordination | Installing an automation or package, and whether a module you installed (not one of CortexKit's own) may work in your chats. Allowing one asks you to verify it's you. |
 | Fonsos and Projects | Installing plugins and packages from the catalog. |

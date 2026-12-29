@@ -7,7 +7,7 @@ pub const VAULT: &str = "reserved:claustrum";
 /// The names that people read for the callers that may file a card, on the card
 /// (`requesterName`) and in its notice.
 pub const REQUESTER_NAMES: [(&str, &str); 12] = [
-    ("reserved:callosum", "This computer's settings"),
+    ("reserved:callosum", "CortexKit settings"),
     ("reserved:cerebellum", "Browser and Computer Use"),
     (VAULT, "Credential Vault"),
     ("reserved:plexus", "Service Connections"),
@@ -22,7 +22,8 @@ pub const REQUESTER_NAMES: [(&str, &str); 12] = [
 ];
 
 /// The name that people read for the caller that filed a card of `kind`. Settings cards
-/// come through Connected Devices, but the question is about this computer's settings.
+/// come through Connected Devices, but the question is about the settings. A phone or
+/// another computer shows the card too, so the name can't say "this computer".
 pub fn card_requester_name(principal: &str, kind: &str) -> Option<&'static str> {
     if principal == "reserved:callosum" && kind != "config_plan" {
         return Some("Connected Devices");

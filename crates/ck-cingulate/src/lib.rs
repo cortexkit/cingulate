@@ -4300,7 +4300,7 @@ mod tests {
             [
                 (
                     "reserved:callosum",
-                    Some("This computer's settings"),
+                    Some("CortexKit settings"),
                     vec!["config_plan", "consent"]
                 ),
                 (

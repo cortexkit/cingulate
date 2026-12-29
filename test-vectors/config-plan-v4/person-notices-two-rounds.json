@@ -6,7 +6,7 @@
         "card_kind": "config_plan",
         "expires_at_ms": 310000,
         "phone_only": true,
-        "subject": "This computer's settings"
+        "subject": "CortexKit settings"
       },
       "purpose": "escalated"
     },
@@ -23,7 +23,7 @@
         "card_kind": "config_plan",
         "expires_at_ms": 310000,
         "phone_only": true,
-        "subject": "This computer's settings"
+        "subject": "CortexKit settings"
       },
       "purpose": "escalated",
       "round": 1
