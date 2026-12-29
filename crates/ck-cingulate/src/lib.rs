@@ -45,6 +45,7 @@ pub mod build_info;
 pub mod card_settled;
 pub mod causes;
 mod grant_card;
+mod recovery_transfer;
 pub use grant_card::computer_name;
 mod secret_use;
 mod settings;
@@ -186,6 +187,7 @@ const REQUESTER_ADMISSIONS: &[RequesterAdmission] = &[
         kinds: &[
             "vault_access",
             "vault_recovery_passkey",
+            recovery_transfer::KIND,
             "grant",
             // Fleet statements only: a vault-filed card with any other
             // statement version is refused when its subject is built.
@@ -556,6 +558,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 permissions_report_removed::CAPABILITY.into(),
                 fleet_records::PUBLISH_NAMES_CAPABILITY.into(),
                 app_features::CAPABILITY.into(),
+                recovery_transfer::CAPABILITY.into(),
                 waiting_cards::CAPABILITY.into(),
                 // A card's `target.id` names the plugin or service for its picture.
                 "card-target-id/v1".into(),
@@ -787,6 +790,9 @@ impl Stamp {
         }
         if record.request.vault_recovery_passkey.is_some() {
             return self.vault_recovery_passkey_visible(params);
+        }
+        if record.request.vault_recovery_transfer.is_some() {
+            return self.transfer_visible(record, params);
         }
         if record
             .request
@@ -2177,7 +2183,7 @@ impl Handler {
         if method == history::HISTORY {
             // The same readers as for consent.list_pending.
             operator(stamp)?;
-            return self.history(&params).await;
+            return self.history(stamp, &params).await;
         }
         if method == history::DELETE {
             operator(stamp)?;
@@ -2251,6 +2257,11 @@ impl Handler {
             false
         };
         if method == "consent.request" {
+            if params.get("kind").and_then(Value::as_str) == Some(recovery_transfer::KIND)
+                && !recovery_transfer::filer(stamp)
+            {
+                return Err(stamp.refuse());
+            }
             if params.get("kind").and_then(Value::as_str) == Some("grant")
                 && (!stamp.admits_kind("grant") || federated::facts(stamp)?.is_some())
             {
@@ -2425,6 +2436,14 @@ impl Handler {
             | "consent.report_execution" => Some(text(&params, "elicitation_id")?),
             _ => None,
         };
+        if method == "consent.answer" {
+            if let Some(reply) = self
+                .try_answer_transfer(stamp, id.expect("answer id"), &params)
+                .await?
+            {
+                return Ok(reply);
+            }
+        }
         let choice = if method == "consent.answer" {
             Some(text(&params, "choiceId")?)
         } else {
@@ -2611,9 +2630,8 @@ impl Handler {
         // Whether a key made it that signs after a tap.
         let mut signed_with_tap = false;
         if method == "consent.answer" || (method == "consent.get" && operator_surface) {
-            if let Some(record) = store
-                .get_phone(id.expect("phone id"), now)
-                .map_err(store_error)?
+            let id = id.expect("phone id");
+            if let Some(record) = recovery_transfer::answer_record(store, id, now, stamp, &params)?
             {
                 let admitted = if method == "consent.answer" {
                     stamp.can_answer_card(&record, &params)
@@ -3067,12 +3085,16 @@ impl Handler {
         let result: Reply = (|| {
             Ok(match method {
                 "consent.get" if operator_surface => {
-                    let record = store
-                        .get_phone(id.expect("get id"), now)
-                        .map_err(store_error)?
-                        .ok_or_else(|| {
-                            Refusal::new("elicitation_not_found", "elicitation not found")
-                        })?;
+                    let record = recovery_transfer::answer_record(
+                        store,
+                        id.expect("get id"),
+                        now,
+                        stamp,
+                        &params,
+                    )?
+                    .ok_or_else(|| {
+                        Refusal::new("elicitation_not_found", "elicitation not found")
+                    })?;
                     let value = self.project_phone(
                         &record,
                         self.block_until(&record.elicitation_id),
@@ -3276,6 +3298,9 @@ impl Handler {
                     if stamp.vault_access_visible(&params) {
                         revision.push_str(":vault-access");
                     }
+                    if stamp.transfer_route(&params).is_some() {
+                        revision.push_str(":vault-recovery-transfer");
+                    }
                     if stamp.vault_recovery_passkey_visible(&params) {
                         revision.push_str(":vault-recovery-passkey");
                         // The card's sentence holds the computer's name, which may
@@ -3410,9 +3435,13 @@ impl Handler {
                     reply
                 }
                 "consent.answer" => {
-                    let record = store
-                        .get_phone(id.expect("answer id"), now)
-                        .map_err(store_error)?;
+                    let record = recovery_transfer::answer_record(
+                        store,
+                        id.expect("answer id"),
+                        now,
+                        stamp,
+                        &params,
+                    )?;
                     // A challenge replaced or dropped while a presence prompt
                     // was open no longer approves.
                     if let Some((card, refusal)) = record.as_ref().and_then(|card| {
@@ -3521,8 +3550,11 @@ impl Handler {
                         };
                         store.answer_grant_card(id.expect("answer id"), choice.expect("choice"), provenance, approval, now)
                     } else {
-                        if params.get("statement").is_some()
-                            || (!secret_use_card && params.get("signature_b64url").is_some())
+                        // An unknown card is `not_found`, whatever its answer would have
+                        // carried.
+                        if record.is_some()
+                            && (params.get("statement").is_some()
+                                || (!secret_use_card && params.get("signature_b64url").is_some()))
                         {
                             return Err(invalid(
                                 "statement and signature_b64url require config_plan",
@@ -4279,6 +4311,7 @@ mod tests {
                     vec![
                         "vault_access",
                         "vault_recovery_passkey",
+                        "vault_recovery_transfer",
                         "grant",
                         "secret_use"
                     ]

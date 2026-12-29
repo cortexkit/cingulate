@@ -4,6 +4,15 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- A device that you already trust can give your recovery key to a computer that you add: Credential Vault asks "Give the
+  recovery key of Oak to Lake?", and only a phone that is paired with the giving computer, or Alfonso on that computer,
+  gets the question, can say yes and has it in the history. No other device sees anything of it. It needs the next
+  versions of Credential Vault and of your apps.
+  For developers: the card kind `vault_recovery_transfer`, capability and app feature `vault-recovery-transfer`, the
+  members `devices` and `local_desktop` of `consent.app_features`, samples in `vault-recovery-transfer-served-v1`.
+- For app developers: an answer to a card that Approvals doesn't know, or no longer has, is `not_found` whatever it
+  carries. With `signature_b64url` or `statement` it was `elicitation_invalid_request`.
+
 ## 0.94.0 (ck-cingulate), 0.19.65 (cingulate-vectors)
 
 - Apps can show on the Permissions page which permissions end together with another one, and which service or plugin a

@@ -244,6 +244,7 @@ statement. List, watch, get and answer all enforce the feature:
 | Config plan | `config-plan`, plus `config-plan-files` to receive and approve [settings files, a safety level or replaced settings](#settings-files-safety-level-and-replaced-settings-0700) |
 | Vault access | `vault-access-approval` |
 | Vault recovery passkey | `vault-recovery-passkey` |
+| Recovery key for another computer | `vault-recovery-transfer` and `served-time` |
 
 **Name everything you can show in every `consent.list_pending` and
 `consent.watch_pending`.** Only from these two calls does Approvals learn what your app
@@ -1584,6 +1585,56 @@ Do not send the file or an envelope to Cingulate. Answers at or after the
 deadline refuse `elicitation_expired`;
 an unanswered expired card is not an Allow.
 
+
+## Recovery key for another computer (0.95.0)
+
+Approvals advertises `vault-recovery-transfer/v1` and `served-time/v1`. Send
+both `vault-recovery-transfer` and `served-time` in `clientFeatures` on list,
+watch, get, answer and history requests. Only a named production phone paired
+to the giver, or the giver's own verified local Alfonso when named, can read or
+answer this card. A paired desktop, simulator or forwarded module route cannot.
+For other apps it is absent from the list, watch (including removal items) and
+history. Shared IDs, watch positions and list revisions can have gaps for
+cards an app can't read. Never conclude anything about those cards from a gap.
+
+The card is `kind: "vault_recovery_transfer"`. `vaultRecoveryTransfer` contains
+`statement_b64url`, the original unpadded base64url of the signed statement. Read
+the statement as defined in the [vault contract](consent-requester-v2.md#recovery-key-for-another-computer-0950).
+Display the signed giver and receiver names exactly as written, beside the last
+eight hex characters of each `computer` fingerprint. If those suffixes match,
+show both complete fingerprints. Don't substitute local names. The supplied
+`words` pair the English of the card with the facts for translation.
+
+Before a yes, check the giver against the connection that delivered the card,
+and only approve for a known giver and a distinct, identifiable receiver.
+Require a fresh `servedAtMs` from the giver, never a fallback to the app clock.
+Use the registered vault approval key that requires an interactive check, not
+the everyday key that can sign on a tap. After the check, read `consent.get` again to confirm the same statement,
+still eligible and pending, before its exclusive expiry. A stale card or a
+missing connection can't produce a yes.
+
+- `choiceId: "allow"` takes `envelope_b64url` and `signature_b64url` in addition
+  to `elicitationId` and `clientFeatures`. The signature is over the original
+  canonical envelope bytes. The vault checks it; Approvals does not verify it.
+- `choiceId: "decline"` takes only the ID and features. No extra answer fields
+  are accepted for either choice. Decline is the default; expiry allows nothing.
+- A first answer returns `ok: true, alreadyAnswered: false` and `elicitation`.
+  The same choice and bytes from the same route can be repeated after the deadline
+  with `alreadyAnswered: true`. Another answer after settlement returns
+  `ok: false, code: "conflict"` with the settled card. A first late answer returns
+  `elicitation_expired`; an invalid answer while open returns `elicitation_invalid_answer`.
+- `consent.get` returns `elicitation_not_found` for an unknown or hidden card.
+  A well-formed `consent.answer` to either, signed or not, gives the ordinary
+  `ok: false, code: "not_found"` result on an operator route. A route without operator
+  access is refused just as for any other card.
+
+On a lost reply, read the card back rather than signing again. An accepted yes
+has `vaultRecoveryTransfer.envelope_sha256`, the lowercase SHA-256 of the original
+envelope bytes. Only a digest matching the app's own sent answer and the expected
+`answeredDevice` or `answeredSurface` confirms that its yes won; a decline has
+no digest. A recorded approval doesn't say that the receiver installed the key.
+No push conveys eligibility. See
+[`vault-recovery-transfer-served-v1`](../../test-vectors/vault-recovery-transfer-served-v1/README.md).
 
 ## Grant cards (0.45.0)
 

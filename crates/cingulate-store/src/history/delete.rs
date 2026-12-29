@@ -18,8 +18,32 @@ impl ConsentStore {
     /// deleted then. One entry says that the history was deleted, so that nobody
     /// can do it unnoticed.
     pub fn delete_history(&self, by: HistoryPerson<'_>, now_ms: i64) -> Result<usize> {
+        self.delete_history_for(by, now_ms, None)
+    }
+
+    pub fn delete_history_for(
+        &self,
+        by: HistoryPerson<'_>,
+        now_ms: i64,
+        route: Option<&crate::RecoveryTransferRoute>,
+    ) -> Result<usize> {
         let deleted = self.transaction(|tx| {
-            let deleted = tx.execute("DELETE FROM answer_history", [])?;
+            // Deleting history still erases the whole store's history. The reply
+            // counts only entries this route could have seen before the deletion.
+            let deleted = {
+                let mut query = tx.prepare("SELECT entry_json FROM answer_history")?;
+                let mut rows = query.query([])?;
+                let mut visible = 0;
+                while let Some(row) = rows.next()? {
+                    if row.get_ref(0)?.as_str().ok()
+                        .and_then(|raw| serde_json::from_str(raw).ok())
+                        .is_some_and(|entry| super::visible_to(&entry, route)) {
+                        visible += 1;
+                    }
+                }
+                visible
+            };
+            tx.execute("DELETE FROM answer_history", [])?;
             tx.execute("DELETE FROM answer_history_agents", [])?;
             tx.execute("DELETE FROM device_names", [])?;
             // The outcomes feed still needs the settlement position and id for

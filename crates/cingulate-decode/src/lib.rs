@@ -21,6 +21,7 @@ pub mod grant_prompt;
 pub mod hidden_characters;
 mod option_grants;
 pub mod paths;
+mod recovery_transfer;
 mod sandbox_escape;
 mod sealed_text;
 mod secret_use;
@@ -42,11 +43,12 @@ pub use config_plan_authors::{ConfigAnswerWords, ConfigAuthor, ConfigChangedBy};
 pub use flow_card_structure::{Capabilities, CapabilityRow, Comparison, ComparisonRow};
 pub use flow_secrets::{FlowGrant, FlowIdentity, FlowInstallSecrets};
 pub use grant::{
-    signed_digests, CardSignatures, GrantAlternatives, GrantBatch, GrantCardBody, GrantDuration,
-    GrantHour, GrantLocalAnswer, GrantRequest, GrantSignature, SignedBy, SignedDeny, SignedGrant,
-    SignedLift, SignedRecord, SignedThings,
+    approval_signature_bytes, signed_digests, CardSignatures, GrantAlternatives, GrantBatch,
+    GrantCardBody, GrantDuration, GrantHour, GrantLocalAnswer, GrantRequest, GrantSignature,
+    SignedBy, SignedDeny, SignedGrant, SignedLift, SignedRecord, SignedThings,
 };
 pub use option_grants::{option_signed_things, OptionGrant};
+pub use recovery_transfer::VaultRecoveryTransfer;
 pub use sandbox_escape::{
     bound_worker_title, AlwaysPrograms, CommandNote, SandboxEscape, SandboxLevel,
 };
@@ -65,7 +67,7 @@ pub const FLOW_DECISION_EFFECT: &str = "choose";
 
 /// Every kind of card that a `ConsentRequest` can be. The two permission asks
 /// have their own type, `AccessRequest`.
-pub const CARD_KINDS: [&str; 10] = [
+pub const CARD_KINDS: [&str; 11] = [
     "consent",
     "flow_install",
     "flow_decision",
@@ -74,6 +76,7 @@ pub const CARD_KINDS: [&str; 10] = [
     "sandbox_escape",
     "vault_access",
     "vault_recovery_passkey",
+    "vault_recovery_transfer",
     "config_plan",
     "grant",
 ];
@@ -270,6 +273,8 @@ pub struct ConsentRequest {
     pub vault_access: Option<VaultAccess>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vault_recovery_passkey: Option<VaultRecoveryPasskey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault_recovery_transfer: Option<VaultRecoveryTransfer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<Package>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -585,6 +590,9 @@ impl ConsentRequest {
     /// Decode a filing and return its temporary preview separately. The
     /// returned request carries its digest and completeness, never its label or text.
     pub fn decode_filing(mut body: Value) -> Result<(Self, Option<TransientPreview>), Refusal> {
+        if body.get("kind").and_then(Value::as_str) == Some("vault_recovery_transfer") {
+            return recovery_transfer::decode(body).map(|request| (request, None));
+        }
         let words = words::take(&mut body)?;
         sign_in::validate_fields(&body)?;
         let mut transient = TransientPreview::take(&mut body)?;
@@ -714,6 +722,7 @@ impl ConsentRequest {
     pub fn validate(&self) -> Result<(), Refusal> {
         self.validate_inputs()?;
         self.validate_flow_card_structure()?;
+        recovery_transfer::validate(self)?;
         if (self.kind == "grant") != self.grant.is_some() {
             return Err(Refusal::invalid("grant body requires grant kind"));
         }
@@ -1114,7 +1123,13 @@ impl ConsentRequest {
     /// Whether notices must still reach a phone, regardless of desktop presence.
     /// Cingulate cannot tell whether the vault will accept a desktop approval.
     pub fn notice_phone_only(&self) -> bool {
-        self.is_secret_card() || self.sandbox_escape.is_some() || self.kind == "config_plan"
+        self.is_secret_card()
+            || self.sandbox_escape.is_some()
+            || self.kind == "config_plan"
+            || self
+                .vault_recovery_transfer
+                .as_ref()
+                .is_some_and(|transfer| !transfer.local_desktop)
     }
 }
 

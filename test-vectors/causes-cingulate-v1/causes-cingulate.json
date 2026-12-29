@@ -696,6 +696,21 @@
       "about": "A note under the command. AFT is the part of CortexKit that runs commands (Agent Foundational Toolkit)."
     },
     {
+      "code": "computer_with_id",
+      "as": "value",
+      "about": "Show the computer name followed by its id in parentheses. id is either the full fingerprint or a suffix that already includes the ellipsis.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "name"
+        },
+        {
+          "name": "id",
+          "type": "name"
+        }
+      ]
+    },
+    {
       "code": "computers",
       "as": "label",
       "about": "Beside the names of the computers where these permissions count."
@@ -714,6 +729,11 @@
       "code": "covers_workers",
       "as": "value",
       "about": "The permission applies to the Fonso and all of its workers."
+    },
+    {
+      "code": "decline",
+      "as": "button",
+      "about": "Decline the request on the card; nothing is given."
     },
     {
       "code": "do_not_allow",
@@ -791,6 +811,26 @@
       "code": "for_an_hour",
       "as": "value",
       "about": "How long the approval lasts: one hour."
+    },
+    {
+      "code": "give_recovery_key",
+      "as": "button",
+      "about": "Give the recovery key to the computer shown on the card."
+    },
+    {
+      "code": "give_recovery_key_question",
+      "as": "sentence",
+      "about": "Ask whether to give the recovery key of sender to receiver. Both are the signed display names of computers.",
+      "values": [
+        {
+          "name": "receiver",
+          "type": "name"
+        },
+        {
+          "name": "sender",
+          "type": "name"
+        }
+      ]
     },
     {
       "code": "history_change_files",
@@ -1458,6 +1498,47 @@
       "code": "reason",
       "as": "label",
       "about": "Label of a fact: why it is asked, or what helps."
+    },
+    {
+      "code": "recovery_key_opens",
+      "as": "value",
+      "about": "Any cloud backup or copy of a vault that this key protects can be opened, including keys in that copy that the person has chosen to keep on one computer only."
+    },
+    {
+      "code": "recovery_key_stays",
+      "as": "value",
+      "about": "Removing receiver doesn't take the key back. receiver is the signed name of the receiving computer.",
+      "values": [
+        {
+          "name": "receiver",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "recovery_transfer",
+      "as": "title",
+      "about": "The title of the card asking whether to give a recovery key to another computer."
+    },
+    {
+      "code": "recovery_transfer_from",
+      "as": "label",
+      "about": "From: introduces the computer giving its recovery key."
+    },
+    {
+      "code": "recovery_transfer_later",
+      "as": "label",
+      "about": "Later: introduces a consequence that still holds after removal."
+    },
+    {
+      "code": "recovery_transfer_opens",
+      "as": "label",
+      "about": "What it opens: introduces what can be unlocked with the recovery key."
+    },
+    {
+      "code": "recovery_transfer_to",
+      "as": "label",
+      "about": "To: introduces the computer receiving the recovery key."
     },
     {
       "code": "removed_on",

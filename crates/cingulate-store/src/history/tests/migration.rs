@@ -3,6 +3,7 @@ use super::*;
 
 /// Take the store back to before migration 38.
 fn before_38(f: &Scratch) {
+    f.sql(&crate::previous_transfer_schema::undo_recovery_transfer_sql());
     f.sql(&format!(
         "DROP TABLE went_back;
          ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;

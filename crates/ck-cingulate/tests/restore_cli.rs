@@ -797,7 +797,7 @@ fn restore_keeps_newer_device_names_without_bringing_back_cards_or_app_features(
     live.execute_batch("INSERT INTO device_names VALUES('first','Here first','computer',2),('second','Here second','phone',1)").unwrap();
     source.execute_batch("INSERT INTO device_names VALUES('first','Backup first','phone',1),('second','Backup second','computer',2),('third','Backup third','app',1)").unwrap();
     source.execute_batch(
-        "INSERT INTO app_features VALUES('this_computer','desktop','[\"old-feature\"]',1);
+        "INSERT INTO app_features(device,kind,features_json,seen_at_ms) VALUES('this_computer','desktop','[\"old-feature\"]',1);
          INSERT INTO elicitation_records(elicitation_id,owner,state,settled_at_ms) VALUES('answered-card','test','answered',1);
          INSERT INTO elicitation_answers(elicitation_id,owner,settled_at_ms) VALUES('answered-card','test',1);",
     ).unwrap();

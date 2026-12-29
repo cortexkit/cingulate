@@ -35,6 +35,10 @@ mod local_secret_cards;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
+#[path = "support/recovery_transfer.rs"]
+mod recovery_transfer;
+#[path = "support/recovery_transfer_served.rs"]
+mod recovery_transfer_served;
 #[path = "support/secret_hour.rs"]
 mod secret_hour;
 #[path = "support/secret_rule_port.rs"]
@@ -70,6 +74,7 @@ mod secrets {
     mod local_secret_cards;
     mod local_secret_use;
     mod multi_host_secrets;
+    mod recovery_transfer;
     mod secret_card_day;
     mod secret_fleet_readers;
     mod secret_hour;

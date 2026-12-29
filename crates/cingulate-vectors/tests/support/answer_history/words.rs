@@ -754,6 +754,20 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
             }
         }
     }
+    // The transfer corpus carries the real history projection with a named
+    // reader and independently checks it against its generator.
+    let transfer = crate::support::vector("vault-recovery-transfer-served-v1", "phone-wins.json");
+    let entries = transfer["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case"] == "eligible-phone-history")
+        .unwrap()["reply"]["result"]["entries"]
+        .as_array()
+        .unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["kind"], "vault_recovery_transfer");
+    phrases(&entries[0]["words"], &mut found);
     let previous: Value = serde_json::from_str(include_str!(
         "../../../../ck-cingulate/tests/causes-last-release.json"
     ))

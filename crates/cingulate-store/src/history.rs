@@ -21,7 +21,7 @@ use cingulate_decode::{
     lowercase_hex, AccessRequest, Target,
 };
 use rusqlite::{functions::FunctionFlags, params, Connection};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::{unreadable, AccessRecord, ElicitationRecord, Result, State};
@@ -61,6 +61,8 @@ const LONGEST_BARE_TEXT: usize = 200;
 struct Entry {
     v: u8,
     kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    only_for: Option<OnlyFor>,
     /// One line that says what was asked, for a list of many entries.
     summary: Summary,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -96,6 +98,38 @@ struct Entry {
     card_words: Option<Value>,
     #[serde(skip)]
     removal_rows: Option<removal::Rows>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OnlyFor {
+    devices: Vec<String>,
+    local_desktop: bool,
+}
+
+fn private(entry: &serde_json::Map<String, Value>) -> bool {
+    entry.contains_key("only_for")
+        || entry.get("kind").and_then(Value::as_str) == Some("vault_recovery_transfer")
+}
+
+fn visible_to(
+    entry: &serde_json::Map<String, Value>,
+    route: Option<&crate::RecoveryTransferRoute>,
+) -> bool {
+    if !private(entry) {
+        return true;
+    }
+    let Some(only_for) = entry
+        .get("only_for")
+        .and_then(|value| OnlyFor::deserialize(value).ok())
+    else {
+        return false;
+    };
+    match route {
+        Some(crate::RecoveryTransferRoute::LocalDesktop) => only_for.local_desktop,
+        Some(crate::RecoveryTransferRoute::Phone { device }) => only_for.devices.contains(device),
+        None => false,
+    }
 }
 
 /// One line of an entry: what it is, and what it says.
@@ -325,6 +359,14 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
     let bare = Entry {
         v: 1,
         kind: record.request.kind.clone(),
+        only_for: record
+            .request
+            .vault_recovery_transfer
+            .as_ref()
+            .map(|transfer| OnlyFor {
+                devices: transfer.eligible_devices.clone(),
+                local_desktop: transfer.local_desktop,
+            }),
         summary: Summary::new(summary::short(&record.request.title), None),
         choice: Choice {
             id: line(id),

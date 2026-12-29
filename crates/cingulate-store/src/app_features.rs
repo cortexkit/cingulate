@@ -46,6 +46,7 @@ pub struct AppFeatures {
     pub kind: AppKind,
     /// The fingerprint of a paired device; `None` for the app on this computer.
     pub device: Option<String>,
+    production_phone: bool,
     features: BTreeSet<String>,
 }
 
@@ -70,7 +71,22 @@ impl AppFeatures {
         Self {
             kind,
             device: device.map(str::to_owned),
+            production_phone: false,
             features,
+        }
+    }
+
+    /// Accept the build class only from a route that has already been stamped.
+    pub fn with_phone_build(mut self, production: bool) -> Self {
+        self.production_phone = self.kind == AppKind::Phone && production;
+        self
+    }
+
+    pub fn matches_targets(&self, devices: &BTreeSet<&str>, local_desktop: bool) -> bool {
+        match (self.kind, self.device.as_deref()) {
+            (AppKind::Desktop, None) => local_desktop,
+            (AppKind::Phone, Some(device)) => self.production_phone && devices.contains(device),
+            _ => false,
         }
     }
 
@@ -85,27 +101,30 @@ impl ConsentStore {
         let device = app.device.as_deref().unwrap_or(THIS_COMPUTER);
         let kind = app.kind.as_str();
         let features = serde_json::to_string(&app.features)?;
-        let kept: Option<(String, String, i64)> = self.read(|conn| {
+        let kept: Option<(String, String, i64, bool)> = self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT kind,features_json,seen_at_ms FROM app_features WHERE device=?1",
+                    "SELECT kind,features_json,seen_at_ms,production_phone FROM app_features WHERE device=?1",
                     [device],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
                 )
                 .optional()?)
         })?;
         // The time counts in both directions, because the clock can be set back.
-        let known = kept.is_some_and(|(kept_kind, kept_features, at)| {
-            kept_kind == kind && kept_features == features && now_ms.abs_diff(at) <= REWRITE_MS
+        let known = kept.is_some_and(|(kept_kind, kept_features, at, production_phone)| {
+            kept_kind == kind
+                && kept_features == features
+                && now_ms.abs_diff(at) <= REWRITE_MS
+                && production_phone == app.production_phone
         });
         if known {
             return Ok(());
         }
         self.transaction(|tx| {
             tx.execute(
-                "INSERT OR REPLACE INTO app_features(device,kind,features_json,seen_at_ms) \
-                 VALUES (?1,?2,?3,?4)",
-                params![device, kind, features, now_ms],
+                "INSERT OR REPLACE INTO app_features(device,kind,features_json,seen_at_ms,production_phone) \
+                 VALUES (?1,?2,?3,?4,?5)",
+                params![device, kind, features, now_ms, app.production_phone],
             )?;
             Ok(())
         })
@@ -115,7 +134,7 @@ impl ConsentStore {
     pub fn app_features(&self, now_ms: i64) -> Result<Vec<AppFeatures>> {
         self.read(|conn| {
             let mut query = conn.prepare(
-                "SELECT device,kind,features_json FROM app_features WHERE seen_at_ms>?1 \
+                "SELECT device,kind,features_json,production_phone FROM app_features WHERE seen_at_ms>?1 \
                  ORDER BY seen_at_ms DESC,device",
             )?;
             let rows = query.query_map([now_ms.saturating_sub(APP_SEEN_MS)], |row| {
@@ -123,13 +142,15 @@ impl ConsentStore {
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
                     row.get::<_, String>(2)?,
+                    row.get::<_, bool>(3)?,
                 ))
             })?;
             rows.map(|row| {
-                let (device, kind, features) = row?;
+                let (device, kind, features, production_phone) = row?;
                 Ok(AppFeatures {
                     kind: serde_json::from_value(kind.into())?,
                     device: Some(device).filter(|device| device != THIS_COMPUTER),
+                    production_phone,
                     features: serde_json::from_str(&features)?,
                 })
             })

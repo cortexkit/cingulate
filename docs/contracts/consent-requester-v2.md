@@ -2045,6 +2045,77 @@ and settlement time. An Allow record alone does not make a recovery file.
 See the [app contract](consent-phone-v2.md#vault-recovery-passkey-approvals-0360)
 and the [synthetic samples](../../test-vectors/vault-recovery-passkey-synthetic-v1/README.md).
 
+## Recovery key for another computer (0.95.0)
+
+The vault on the giving computer checks for `vault-recovery-transfer/v1` and
+`served-time/v1`, then calls `consent.app_features` with `features` containing
+both `vault-recovery-transfer` and `served-time`. Set `devices` to 1–32 different
+eligible phone route fingerprints, or omit it if none. Set `local_desktop` to
+whether the giver's local Alfonso is eligible. Supplying either selector limits
+the app rows to the named production phones and/or the local Alfonso. Explicit
+`local_desktop: false` without phones returns no rows; omitting both selectors
+keeps the existing unfiltered query. Replies don't expose the fingerprints.
+Don't file unless at least one of the eligible apps has empty `lacks`.
+
+Only `reserved:claustrum` on its own route, without a session or carried agent,
+may file `consent.request` with this closed body:
+
+```json
+{
+  "kind": "vault_recovery_transfer",
+  "dedup_key": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "vault_recovery_transfer": {
+    "statement_b64url": "<canonical statement, unpadded base64url>",
+    "eligible_devices": ["631968a1641a33ad3b7d67095a32da5e"],
+    "local_desktop": false
+  }
+}
+```
+
+The eligibility members are required: 0–32 strictly ascending unique 32-hex
+lowercase phone route fingerprints and a boolean. At least one target is
+required. The statement is `ck-vault-recovery-transfer-statement/v1` with exactly
+`request_id`, `sender`, `receiver`, `fleet_id`, `recovery_key_id`,
+`receive_key_sha256`, `request_sha256`, `issued_at_ms`, and `expires_at_ms` beside
+`v`. Each party contains its authenticated `fed-computer:` fingerprint in
+`computer`, its separate `machine_id`, and its cleaned, signed `name`. Both
+machine IDs and both computer fingerprints must differ. The exact restrictions
+and canonical examples are in
+[`vault-recovery-transfer-statements-v1`](../../test-vectors/vault-recovery-transfer-statements-v1/README.md).
+
+`dedup_key` must equal `request_id`. Use only the absolute end in the statement,
+never `expires_in_ms`. A new filing refuses a passed end or an issue time more
+than 120,000 ms ahead. Refiling returns the original ID, even after settlement;
+changing the statement, devices or local flag refuses with `elicitation_request_conflict`.
+This applies while the original is retained; ordinary retention and Delete History
+take precedence.
+
+`consent.get`, `consent.await` and `consent.answers` on the vault's own route,
+including `all_scopes` reads, carry the winning `envelope_b64url` and
+`signature_b64url` unchanged. The daemon-stamped `answered_route` is
+`{"kind":"local_desktop"}` or `{"kind":"phone","device":"<32 hex>","build":"production"}`.
+A decline has `answered_route` but no envelope or signature. The vault verifies
+the signature, route, proof of current eligible registration or pairing, live
+request, statement, system check and deadline itself. No Approvals reply alone
+authorizes release. Approvals never receives key material.
+
+The opening notice to Agent Coordination names only Credential Vault in its
+text, and carries the deadline, `fields.devices` (including an empty array), and
+`fields.local_desktop` to route the notification. Older versions can ignore the routing
+fields. The card is absent from `consent.outcomes`. If Approvals is downgraded
+to 0.94.0, it cannot show or approve the card as an ordinary one; the old history
+can reveal its entry, and the old watch, outcomes or expiry can expose an ID or
+tombstone without the card's contents.
+
+While the older version runs, its owner can't read or withdraw such a card either:
+`consent.get` and `consent.withdraw` answer `elicitation_not_found`, `consent.await`
+`elicitation_not_owner`, and `consent.answers` moves its `cursor` past an answered one
+without naming it. The card and its answer are kept: after the update they're there
+again, an unanswered one still open until its deadline. A read from the moved cursor
+doesn't find the answer then; `consent.get` and `consent.await` by id do. So the owner
+MUST NOT read these errors as an answer or an end before the statement's own deadline,
+and repeats a withdrawal that failed.
+
 ## Grant cards (0.45.0)
 
 `catalog.list` advertises `grant-card/v1`. The local `reserved:claustrum`,

@@ -93,11 +93,13 @@ pub(super) fn person(stamp: &Stamp, verified: bool) -> HistoryPerson<'_> {
 }
 
 impl Handler {
-    pub(super) async fn history(&self, params: &Value) -> Reply {
+    pub(super) async fn history(&self, stamp: &Stamp, params: &Value) -> Reply {
         let query = Query::parse(params)?;
+        let route = stamp.transfer_route(params);
         let (page, generation) = self
             .with_store(|store| {
-                let page = store.history(query.filter, query.before, query.limit)?;
+                let page =
+                    store.history_for(query.filter, query.before, query.limit, route.as_ref())?;
                 Ok((page, self.inner.history_generation.load(Ordering::Relaxed)))
             })
             .await?;
@@ -372,9 +374,11 @@ impl Handler {
             .with_causes(crate::causes::not_verified()));
         }
         let now_ms = self.inner.options.clock.now_ms();
+        let route = stamp.transfer_route(params);
         let (deleted, generation) = self
             .with_store(|store| {
-                let deleted = store.delete_history(person(stamp, true), now_ms)?;
+                let deleted =
+                    store.delete_history_for(person(stamp, true), now_ms, route.as_ref())?;
                 let previous = self
                     .inner
                     .history_generation
@@ -459,13 +463,16 @@ mod tests {
         for at in 1..=16 {
             insert(at, 1);
         }
-        let page = handler.history(&json!({"limit":16})).await.unwrap();
+        let page = handler
+            .history(&Stamp::default(), &json!({"limit":16}))
+            .await
+            .unwrap();
         let entries = page["entries"].as_array().unwrap();
         assert!(entries.iter().all(|entry| entry["words"].is_object()));
         assert!(entries.len() < 16, "English alone would fit all 16 entries");
         assert!(json_bytes(&page) <= MAX_REPLY_BYTES);
         let rest = handler
-            .history(&json!({"before":page["next_before"]}))
+            .history(&Stamp::default(), &json!({"before":page["next_before"]}))
             .await
             .unwrap();
         assert_eq!(
@@ -475,7 +482,10 @@ mod tests {
         assert!(rest.get("next_before").is_none());
 
         insert(17, 21);
-        let page = handler.history(&json!({})).await.unwrap();
+        let page = handler
+            .history(&Stamp::default(), &json!({}))
+            .await
+            .unwrap();
         assert_eq!(page["entries"].as_array().unwrap().len(), 1);
         assert_eq!(page["entries"][0]["id"], "el_17");
         assert!(page["entries"][0]["words"].is_object());
@@ -543,7 +553,10 @@ mod tests {
             runtime.resume.notify_one();
         });
         assert!(reply.unwrap().contains_key(&old));
-        let page = handler.history(&json!({})).await.unwrap();
+        let page = handler
+            .history(&Stamp::default(), &json!({}))
+            .await
+            .unwrap();
         assert_eq!(page["entries"][0]["answeredBy"]["deviceName"], "Phone");
         let names = handler
             .with_store(|store| store.device_names([old.as_str(), current.as_str()]))
@@ -637,7 +650,10 @@ mod tests {
         .expect("both names are kept without anybody reading the history");
 
         runtime.0.store(true, Ordering::Relaxed);
-        let page = handler.history(&json!({})).await.unwrap();
+        let page = handler
+            .history(&Stamp::default(), &json!({}))
+            .await
+            .unwrap();
         let entry = &page["entries"][0];
         assert_eq!(entry["summary"], "Allowed on Study");
         assert_eq!(entry["details"][0]["value"], "Used by sudo on Study");

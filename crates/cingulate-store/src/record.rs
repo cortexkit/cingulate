@@ -116,6 +116,10 @@ pub struct ElicitationRecord {
     /// Only the module that filed the card can read the signed local decision.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grant_local_answer: Option<cingulate_decode::GrantLocalAnswer>,
+    /// How a recovery transfer was answered. On the wire the vault gets its parts under
+    /// their own names, and apps only the digest of the envelope.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery_transfer_answer: Option<crate::StoredRecoveryTransferAnswer>,
     pub elicitation_id: String,
     pub request: ConsentRequest,
     pub created_at_ms: i64,
@@ -260,6 +264,7 @@ impl ElicitationRecord {
         object.remove("request");
         object.remove("requester");
         object.remove("grantLocalAnswer");
+        object.remove("recoveryTransferAnswer");
         object.remove("answeredUptimeMs");
         object.remove("detached");
         object.remove("sessionEnded");
@@ -298,6 +303,13 @@ impl ElicitationRecord {
                 // Apps read who asks from `subject`, as on every card.
                 "asked_by" if phone => {}
                 "preview_digest" if phone => {}
+                "vault_recovery_transfer" if phone => {
+                    let mut transfer = json!({"statement_b64url": value["statement_b64url"]});
+                    if let Some(digest) = self.recovery_transfer_envelope_sha256() {
+                        transfer["envelope_sha256"] = json!(digest);
+                    }
+                    object.insert("vaultRecoveryTransfer".into(), transfer);
+                }
                 "answer_words" => {
                     object.insert("answerNote".into(), value["note"].clone());
                 }
@@ -455,6 +467,7 @@ impl ElicitationRecord {
         if let Some(binding) = &self.request.binding {
             value["binding"] = binding.clone();
         }
+        crate::recovery_transfer::requester_answer(self, &mut value);
         value
     }
 
@@ -556,6 +569,9 @@ impl ElicitationRecord {
     /// requester's route. The vault files on a route of its own, which belongs to
     /// no chat, and names the one that asked in its statement.
     pub(crate) fn late_answer_chat(&self) -> Option<ScopeIdentity> {
+        if self.request.vault_recovery_transfer.is_some() {
+            return None;
+        }
         if self.asker.is_some() {
             return self.asker.clone();
         }

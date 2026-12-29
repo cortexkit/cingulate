@@ -40,8 +40,12 @@ mod grant_revoke;
 mod history;
 mod open_cards;
 mod option_grants;
+mod recovery_transfer;
 pub use card_settled::{
     CardSettled, CardSettledCounts, CARD_SETTLED_PENDING_CAP, CARD_SETTLED_READERS,
+};
+pub use recovery_transfer::{
+    RecoveryTransferRoute, StoredAnswer as StoredRecoveryTransferAnswer, TransferChoice,
 };
 mod numbers;
 pub use numbers::NumberFloor;
@@ -56,6 +60,9 @@ pub use principal::{
 };
 #[cfg(test)]
 mod growth_tests;
+#[cfg(test)]
+#[path = "../tests/support/previous_transfer_schema.rs"]
+mod previous_transfer_schema;
 mod record;
 pub mod restore;
 #[cfg(test)]
@@ -109,7 +116,7 @@ pub const MIGRATION_NAMESPACE: &str = "cingulate";
 /// How many change-log rows the store keeps for consent.watch_pending. A watch
 /// cursor older than the retained rows cannot be replayed and gets a reread.
 pub const CHANGE_LOG_ROWS: i64 = 4096;
-pub const MIGRATIONS: [Migration; 45] = [
+pub const MIGRATIONS: [Migration; 46] = [
     Migration {
         version: 1,
         statements: include_str!("../migrations/001_elicitation.sql"),
@@ -289,6 +296,10 @@ pub const MIGRATIONS: [Migration; 45] = [
     Migration {
         version: 45,
         statements: include_str!("../migrations/045_went_back.sql"),
+    },
+    Migration {
+        version: 46,
+        statements: include_str!("../migrations/046_recovery_transfer.sql"),
     },
 ];
 
@@ -559,6 +570,7 @@ pub struct Change {
     pub sandbox_escape: bool,
     pub vault_access: bool,
     pub vault_recovery_passkey: bool,
+    pub vault_recovery_transfer: bool,
     pub grant_card: bool,
     /// Version 2 grant-card visibility, retained after payload pruning.
     pub grant_card_groups: bool,
@@ -808,6 +820,7 @@ impl ConsentStore {
                  MAX(sandbox_escape) AS sandbox_escape,\
                  MAX(vault_access) AS vault_access,\
                  MAX(vault_recovery_passkey) AS vault_recovery_passkey,\
+                 MAX(vault_recovery_transfer) AS vault_recovery_transfer,\
                  MAX(grant_card) AS grant_card,\
                  MAX(grant_card_groups) AS grant_card_groups,\
                  MAX(grant_card_secrets) AS grant_card_secrets,\
@@ -831,6 +844,7 @@ impl ConsentStore {
                         sandbox_escape: row.get("sandbox_escape")?,
                         vault_access: row.get("vault_access")?,
                         vault_recovery_passkey: row.get("vault_recovery_passkey")?,
+                        vault_recovery_transfer: row.get("vault_recovery_transfer")?,
                         grant_card: row.get("grant_card")?,
                         grant_card_groups: row.get("grant_card_groups")?,
                         grant_card_secrets: row.get("grant_card_secrets")?,
@@ -924,7 +938,14 @@ impl ConsentStore {
         self.transaction(|tx| {
             let flow_secrets = request.flow_install_secrets().map_err(Error::Refused)?;
             let mut dedup_key = request.dedup_key.clone();
-            let statement_expiry = if let Some(body) = &request.vault_access {
+            let statement_expiry = if let Some(body) = &request.vault_recovery_transfer {
+                match recovery_transfer::filing(tx, identity, &request, body, now_ms)? {
+                    recovery_transfer::Filing::Repeat(record) => return Ok(CreateResult {
+                        record: *record, created: false, settlements: vec![],
+                    }),
+                    recovery_transfer::Filing::Deadline(end) => Some(end),
+                }
+            } else if let Some(body) = &request.vault_access {
                 let (expiry, digest) = body.deadline_and_digest().map_err(Error::Refused)?;
                 // Use the ordinary owner-scoped pending match, but never let a
                 // caller choose the key or refresh the vault's absolute expiry.
@@ -972,6 +993,7 @@ impl ConsentStore {
                     match request.kind.as_str() {
                         "vault_access" => "vault_access.expires_at_ms has passed",
                         "vault_recovery_passkey" => "vault_recovery_passkey.expires_at_ms has passed",
+                        "vault_recovery_transfer" => "vault_recovery_transfer.expires_at_ms has passed",
                         _ => "secret use request has expired",
                     },
                 ));
@@ -1017,6 +1039,9 @@ impl ConsentStore {
                         ));
                     }
                 }
+            }
+            if request.vault_recovery_transfer.is_none() {
+                recovery_transfer::guard_key(tx, &identity.owner, dedup_key.as_deref())?;
             }
             let matched: Option<String> = match &dedup_key {
                 Some(key) => tx
@@ -1145,6 +1170,7 @@ impl ConsentStore {
                 option_grant_containers: None,
                 signed_option_label: false,
                 grant_local_answer: None,
+                recovery_transfer_answer: None,
                 statement: None,
                 signature_b64url: None,
                 unverified: None,
@@ -1169,8 +1195,8 @@ impl ConsentStore {
             // Columns for removed kinds keep their defaults in the schema.
             tx.execute(
                 "INSERT INTO elicitation_records \
-                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,config_plan,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch,flow_install_fleet_statements,option_grants) \
-                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)",
+                  (elicitation_id,owner,dedup_key,record_json,state,expires_at_ms,secret_use,config_plan,sandbox_escape,vault_access,vault_recovery_passkey,grant_card,grant_card_groups,flow_entry_statements,transient_preview,grant_card_secrets,flow_install_grants,secret_use_envelope,grant_card_alternatives,grant_card_batch,flow_install_fleet_statements,option_grants,vault_recovery_transfer) \
+                  VALUES (?1,?2,?3,?4,'pending',?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)",
                 params![
                     record.elicitation_id,
                     identity.owner,
@@ -1193,6 +1219,7 @@ impl ConsentStore {
                          record.request.grant.as_ref().is_some_and(|body| body.batch()),
                          flow_secrets.as_ref().is_some_and(|body| body.requires_fleet_statements),
                     record.request.has_option_grants(),
+                    record.request.vault_recovery_transfer.is_some(),
                 ],
             )?;
             if let Some(body) = &record.request.secret_use {
@@ -1560,7 +1587,8 @@ impl ConsentStore {
     ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
         self.transaction(|tx| {
-            let Some(mut record) = load_for_apps(tx, id, now_ms)? else {
+            let Some(mut record) = load_for_apps(tx, id, now_ms)?
+                .filter(|record| record.request.vault_recovery_transfer.is_none()) else {
                 return Ok(Mutation {
                     value: AnswerOutcome::NotFound,
                     settlements: vec![],
@@ -2285,7 +2313,7 @@ const MODULE_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json
 const OUTCOMES_FEED: &str = "SELECT r.elicitation_id,a.settled_at_ms,r.record_json,a.cursor \
      FROM elicitation_answers a JOIN elicitation_records r USING(elicitation_id) \
      WHERE a.cursor>?1 AND r.sandbox_escape=0 AND r.vault_access=0 \
-     AND r.vault_recovery_passkey=0 AND r.grant_card=0 ORDER BY a.cursor";
+     AND r.vault_recovery_passkey=0 AND r.grant_card=0 AND r.vault_recovery_transfer=0 ORDER BY a.cursor";
 // The plus sign keeps SQLite from the index of all cards of an owner, which also holds
 // the closed ones.
 const OPEN_CARDS_OF_OWNER: &str = "SELECT COUNT(*) FROM elicitation_records \

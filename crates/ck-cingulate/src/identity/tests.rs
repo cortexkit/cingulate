@@ -288,7 +288,11 @@ async fn history_asks_once_for_all_names_and_never_for_status() {
             .unwrap();
     }
     for calls in 1..=2 {
-        let page = f.handler.history(&json!({})).await.unwrap();
+        let page = f
+            .handler
+            .history(&crate::Stamp::default(), &json!({}))
+            .await
+            .unwrap();
         assert_eq!(page["entries"].as_array().unwrap().len(), 11);
         assert_eq!(page["names"], json!({"agent-z":"Zinnia"}));
         assert_eq!(f.names.tokens.lock().unwrap().len(), calls);

@@ -6,7 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use cingulate_decode::Refusal;
+use cingulate_decode::{lowercase_hex, Refusal};
 use cingulate_store::{AppFeatures, AppKind, ConsentStore, MAX_FEATURE_CHARS};
 use serde_json::{json, Value};
 
@@ -41,23 +41,42 @@ pub(super) fn named(stamp: &Stamp, params: &Value) -> Option<AppFeatures> {
     let (kind, device) = stamp.app()?;
     let features = params.get("clientFeatures").and_then(Value::as_array);
     let features = features.into_iter().flatten().filter_map(Value::as_str);
-    Some(AppFeatures::new(kind, device, features))
+    Some(AppFeatures::new(kind, device, features).with_phone_build(stamp.production_peer_build))
 }
 
-/// The features in the question of a module.
-fn asked(params: &Value) -> Result<Vec<&str>, Refusal> {
+struct Targets<'a> {
+    devices: BTreeSet<&'a str>,
+    local_desktop: bool,
+}
+
+struct Asked<'a> {
+    features: Vec<&'a str>,
+    targets: Option<Targets<'a>>,
+}
+
+/// The features in the question of a module, optionally limited to named apps.
+fn asked(params: &Value) -> Result<Asked<'_>, Refusal> {
     let refuse = |message: &str| invalid(message).reason("param_type");
     let members = params
         .as_object()
         .ok_or_else(|| refuse("params must be an object"))?;
-    if members.keys().any(|member| member != "features") {
-        return Err(refuse("consent.app_features takes only features"));
+    if members
+        .keys()
+        .any(|member| !matches!(member.as_str(), "features" | "devices" | "local_desktop"))
+    {
+        return Err(refuse(
+            if members.contains_key("devices") || members.contains_key("local_desktop") {
+                "consent.app_features takes only features, devices and local_desktop"
+            } else {
+                "consent.app_features takes only features"
+            },
+        ));
     }
     let names: Option<Vec<&str>> = members
         .get("features")
         .and_then(Value::as_array)
         .and_then(|names| names.iter().map(Value::as_str).collect());
-    names
+    let features = names
         .filter(|names| {
             (1..=MAX_ASKED).contains(&names.len())
                 && names.iter().collect::<BTreeSet<_>>().len() == names.len()
@@ -66,7 +85,43 @@ fn asked(params: &Value) -> Result<Vec<&str>, Refusal> {
         })
         .ok_or_else(|| {
             refuse("features must be 1 to 32 different strings of 1 to 64 characters each")
+        })?;
+    let phones = members.get("devices");
+    let local = members.get("local_desktop");
+    let targets = if phones.is_some() || local.is_some() {
+        let local_desktop = match local {
+            Some(value) => value
+                .as_bool()
+                .ok_or_else(|| refuse("local_desktop must be a boolean"))?,
+            None => false,
+        };
+        let mut devices = BTreeSet::new();
+        if let Some(phones) = phones {
+            let invalid = || {
+                refuse("devices must be 1 to 32 different 32-character lowercase hex fingerprints")
+            };
+            let phones = phones
+                .as_array()
+                .filter(|phones| (1..=MAX_ASKED).contains(&phones.len()))
+                .ok_or_else(invalid)?;
+            for value in phones {
+                let device = value
+                    .as_str()
+                    .filter(|device| lowercase_hex(device, 32))
+                    .ok_or_else(invalid)?;
+                if !devices.insert(device) {
+                    return Err(invalid());
+                }
+            }
+        }
+        Some(Targets {
+            devices,
+            local_desktop,
         })
+    } else {
+        None
+    };
+    Ok(Asked { features, targets })
 }
 
 impl Handler {
@@ -118,7 +173,7 @@ impl Handler {
     }
 
     pub(super) async fn app_features(&self, params: &Value) -> Reply {
-        let asked = asked(params)?;
+        let Asked { features, targets } = asked(params)?;
         let now_ms = self.inner.options.clock.now_ms();
         let mut apps = self
             .with_store(|store| {
@@ -132,6 +187,9 @@ impl Handler {
             })
             .await?;
 
+        if let Some(targets) = targets {
+            apps.retain(|app| app.matches_targets(&targets.devices, targets.local_desktop));
+        }
         let devices: BTreeSet<_> = apps.iter().filter_map(|app| app.device.clone()).collect();
         let paired = if devices.is_empty() {
             None
@@ -154,7 +212,7 @@ impl Handler {
         let apps: Vec<_> = apps
             .iter()
             .map(|app| {
-                let lacks: Vec<_> = asked.iter().filter(|name| !app.has(name)).collect();
+                let lacks: Vec<_> = features.iter().filter(|name| !app.has(name)).collect();
                 let mut shown = json!({"kind": app.kind, "lacks": lacks});
                 // Only for the device that the person has to do something about.
                 if let Some(name) = name_of(app).filter(|_| !lacks.is_empty()) {

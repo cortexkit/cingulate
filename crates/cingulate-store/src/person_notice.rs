@@ -42,6 +42,10 @@ enum PersonFields<'a> {
         via_worker: bool,
         #[serde(skip_serializing_if = "<[String]>::is_empty")]
         replaces: &'a [String],
+        #[serde(skip_serializing_if = "Option::is_none")]
+        devices: Option<&'a [String]>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        local_desktop: Option<bool>,
     },
     Settled {
         outcome: &'a str,
@@ -79,6 +83,12 @@ impl ElicitationRecord {
         purpose: &'a str,
         asker: Option<&ScopeIdentity>,
     ) -> Option<PersonNotice<'a>> {
+        let transfer = self.request.vault_recovery_transfer.as_ref();
+        // Only the initial notification has device routing. The eligible apps learn
+        // about closure from their filtered watch, not a general push.
+        if transfer.is_some() && purpose != "escalated" {
+            return None;
+        }
         let card_kind = match self.request.kind.as_str() {
             kind @ ("secret_use" | "sandbox_escape" | "config_plan" | "flow_install") => kind,
             // Core pushes these notices to the phone and has a wording of its own
@@ -88,7 +98,11 @@ impl ElicitationRecord {
         };
         let fields = match purpose {
             "escalated" => {
-                let label = self.notice_subject();
+                let label = if transfer.is_some() {
+                    "Credential Vault".to_owned()
+                } else {
+                    self.notice_subject()
+                };
                 let mut subject: String = label.chars().take(200).collect();
                 if label.chars().count() > 200 {
                     subject.pop();
@@ -108,6 +122,8 @@ impl ElicitationRecord {
                     } else {
                         &[]
                     },
+                    devices: transfer.map(|transfer| transfer.eligible_devices.as_slice()),
+                    local_desktop: transfer.map(|transfer| transfer.local_desktop),
                 })
             }
             "settled" => Some(PersonFields::Settled {
@@ -494,6 +510,7 @@ mod tests {
                 ),
                 1_800_000_000_000,
             ),
+            "vault_recovery_transfer" => crate::recovery_transfer::sample_filing(),
             "grant" => (
                 sample(
                     include_str!("../../../test-vectors/bot-grants-served-v1/named-cards.json"),
@@ -515,8 +532,14 @@ mod tests {
             let request = ConsentRequest::decode(request).unwrap();
             assert_eq!(request.kind, kind);
             let phone_only = request.notice_phone_only();
+            let private = request.vault_recovery_transfer.is_some();
+            let mut identity = identity();
+            if private {
+                identity.requester = crate::principal::VAULT.into();
+                identity.owner = serde_json::json!([crate::principal::VAULT, ""]).to_string();
+            }
             let id = store
-                .create(&identity(), request, now)
+                .create(&identity, request, now)
                 .unwrap()
                 .record
                 .elicitation_id;
@@ -535,7 +558,15 @@ mod tests {
                 };
                 assert_eq!(fields["card_kind"], card_kind, "{kind}, {stage}");
                 assert_eq!(fields["phone_only"], phone_only, "{kind}, {stage}");
-                assert_eq!(fields["subject"], "ALF", "{kind}, {stage}");
+                assert_eq!(
+                    fields["subject"],
+                    if private { "Credential Vault" } else { "ALF" },
+                    "{kind}, {stage}"
+                );
+                if private {
+                    assert_eq!(fields["devices"], serde_json::json!([]));
+                    assert_eq!(fields["local_desktop"], true);
+                }
             };
             check("filed");
             // A store of a version that queued none gets it at the next start.
@@ -548,15 +579,85 @@ mod tests {
             store.backfill_person_notices().unwrap();
             check("after a start");
 
-            store.withdraw("attested-owner", &id, now).unwrap();
+            store.withdraw(&identity.owner, &id, now).unwrap();
             let purposes: Vec<_> = store
                 .access_notices(now)
                 .unwrap()
                 .into_iter()
                 .map(|notice| notice.purpose)
                 .collect();
-            assert_eq!(purposes, ["withdrawn"], "{kind}");
+            assert_eq!(
+                purposes,
+                if private { &[][..] } else { &["withdrawn"][..] },
+                "{kind}"
+            );
         }
+    }
+
+    #[test]
+    fn recovery_transfer_migration_keeps_all_previous_card_kinds_and_allows_older_writes() {
+        use crate::{can_use_newer, history, open_sqlite, MIGRATIONS, MIGRATION_NAMESPACE};
+        use rusqlite::functions::FunctionFlags;
+
+        let current_dir = ScratchDir::new("cingulate-migration-transfer-source");
+        let current = crate::storage_descriptor(None, current_dir.path().to_str().unwrap());
+        let source = ConsentStore::open(&current, 0).unwrap().0;
+        let old_dir = ScratchDir::new("cingulate-migration-transfer-old");
+        let descriptor = crate::storage_descriptor(None, old_dir.path().to_str().unwrap());
+        let old = open_sqlite(&descriptor).unwrap();
+        old.with_conn(|conn| {
+            conn.create_scalar_function(
+                "cingulate_migration14_normalize_audit",
+                1,
+                FunctionFlags::SQLITE_UTF8,
+                |context| context.get::<String>(0),
+            )?;
+            history::register_migration(conn)
+        })
+        .unwrap();
+        old.migrate(MIGRATION_NAMESPACE, &MIGRATIONS[..45]).unwrap();
+        let mut original = Vec::new();
+        for kind in cingulate_decode::CARD_KINDS
+            .into_iter()
+            .filter(|kind| *kind != "vault_recovery_transfer")
+        {
+            let (params, now) = filing(kind);
+            let request = ConsentRequest::decode(params).unwrap();
+            let record = source.create(&identity(), request, now).unwrap().record;
+            old.with_conn(|conn| {
+                conn.execute("INSERT INTO elicitation_records(elicitation_id,owner,record_json,state,expires_at_ms,vault_access,vault_recovery_passkey,secret_use,sandbox_escape,config_plan,grant_card)
+                    VALUES (?1,?2,?3,'pending',?4,?5,?6,?7,?8,?9,?10)", params![
+                        record.elicitation_id, identity().owner, serde_json::to_string(&record).unwrap(), record.expires_at_ms,
+                        kind == "vault_access", kind == "vault_recovery_passkey", record.request.is_secret_card(),
+                        kind == "sandbox_escape", kind == "config_plan", kind == "grant",
+                    ])?;
+                Ok(())
+            }).unwrap();
+            original.push(record);
+        }
+        drop(old);
+        let store = ConsentStore::open(&descriptor, 0).unwrap().0;
+        assert_eq!(store.open_cards().unwrap().len(), original.len());
+        for old in &original {
+            assert_eq!(
+                store
+                    .get_phone(&old.elicitation_id, 0)
+                    .unwrap()
+                    .unwrap()
+                    .request,
+                old.request
+            );
+        }
+        store.read(|conn| {
+            assert!(can_use_newer(conn, 45));
+            let changed: i64 = conn.query_row("SELECT count(*) FROM cingulate_changes WHERE vault_recovery_transfer<>0", [], |row| row.get(0))?;
+            assert_eq!(changed, 0);
+            // A writer of the preceding schema leaves both new marks false.
+            conn.execute("UPDATE elicitation_records SET record_json=record_json || ' ' WHERE elicitation_id=?1", [&original[0].elicitation_id])?;
+            let mark: bool = conn.query_row("SELECT vault_recovery_transfer FROM cingulate_changes ORDER BY version DESC LIMIT 1", [], |row| row.get(0))?;
+            assert!(!mark);
+            Ok(())
+        }).unwrap();
     }
 
     #[test]

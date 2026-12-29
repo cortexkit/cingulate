@@ -251,6 +251,8 @@ mod tests {
                 unreachable!()
             };
             let conn = rusqlite::Connection::open(path).unwrap();
+            conn.execute_batch(&crate::previous_transfer_schema::undo_recovery_transfer_sql())
+                .unwrap();
             conn.execute_batch(
                 "DROP TABLE went_back;
                  DELETE FROM cortexkit_schema_version WHERE namespace='cingulate' AND version=45;",

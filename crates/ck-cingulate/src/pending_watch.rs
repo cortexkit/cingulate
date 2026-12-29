@@ -317,7 +317,10 @@ impl Handler {
                     continue;
                 }
                 // `secret_use` includes all secret cards, not just the secret-use kind.
-                let visible = if change.vault_access {
+                let visible = if change.vault_recovery_transfer {
+                    self.transfer_watch_visible(stamp, params, &change.elicitation_id)
+                        .await?
+                } else if change.vault_access {
                     stamp.vault_access_visible(params)
                 } else if change.vault_recovery_passkey {
                     stamp.vault_recovery_passkey_visible(params)

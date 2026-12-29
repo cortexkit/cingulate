@@ -771,9 +771,19 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "25916c276efaf9cc2ad907871017833f0523a40686dbcb7505c6b33746474937",
+        "2740f9a11a13c4b217dcb135f9567c532cdb142684dfa6b94f138a96d4eb75c3",
     );
     coverage(causes, 17);
+}
+
+#[test]
+fn recovery_transfer_served_manifest_covers_exact_bytes() {
+    let name = "vault-recovery-transfer-served-v1";
+    pin(
+        name,
+        "b3593f565165b4ee39a8b318479fb2e333dfbfee3db33391c1798f2bb84d5ee1",
+    );
+    coverage(name, 8);
 }
 
 #[test]

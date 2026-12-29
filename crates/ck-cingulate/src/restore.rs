@@ -553,6 +553,7 @@ fn merge_answer(
         (true, false) => AnswerResult::Placed,
     };
     let sentence = match counts.answers {
+        0 if counts.changes => "Approvals' data comes back from the backup.".into(),
         0 => "The backup has no answers that aren't here already.".into(),
         1 => "One answer comes back into the history.".into(),
         n => format!("{n} answers come back into the history."),

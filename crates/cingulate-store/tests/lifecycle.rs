@@ -17,6 +17,8 @@ use cingulate_store::{
 use rusqlite::{params, types::ValueRef, Connection, OptionalExtension};
 use serde_json::{json, Value};
 
+#[path = "support/previous_transfer_schema.rs"]
+mod previous_transfer_schema;
 #[path = "support/store.rs"]
 mod store;
 use store::{request, Scratch};
@@ -2010,6 +2012,8 @@ fn pending_revision_migrates_existing_cards_without_rewriting_them() {
 }
 
 fn revert_answer_migration(conn: &Connection) {
+    conn.execute_batch(&previous_transfer_schema::undo_recovery_transfer_sql())
+        .unwrap();
     conn.execute_batch(
         "DROP TABLE went_back;
          ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;
@@ -2212,6 +2216,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
         option_grant_containers: None,
         signed_option_label: false,
         grant_local_answer: None,
+        recovery_transfer_answer: None,
         answer_seq: None,
         statement: None,
         signature_b64url: None,
@@ -2238,7 +2243,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let mut before = rows(&scratch.sql(), "elicitation_records");
     for row in &mut before {
         // The later kind-visibility columns default to false for consent.
-        row.extend((0..18).map(|_| json!(0)));
+        row.extend((0..19).map(|_| json!(0)));
     }
     let (store, settlements) = scratch.open(100);
     assert!(settlements.is_empty());
@@ -2576,7 +2581,7 @@ fn optional_expiry_migration_preserves_all_existing_rows_and_cursors() {
         row.push(Value::Null);
     }
     for row in &mut before.records {
-        row.extend((0..18).map(|_| json!(0)));
+        row.extend((0..19).map(|_| json!(0)));
     }
     let notices = rows(&scratch.sql(), "access_notices");
     let (store, events) = scratch.open(102);

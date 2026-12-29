@@ -298,6 +298,7 @@ fn an_entry_that_goes_takes_its_fonsos_with_it() {
 
 /// Take the store back to before migration 43.
 fn before_43(f: &Scratch) {
+    f.sql(&crate::previous_transfer_schema::undo_recovery_transfer_sql());
     f.sql(&format!(
         "DROP TABLE went_back;
          ALTER TABLE grant_card_outbox DROP COLUMN answered_sha256;

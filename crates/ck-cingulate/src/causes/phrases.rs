@@ -31,6 +31,20 @@ const WHILE_WORKER: &str = "Start with the time limit: this permission ends when
 const WHILE_OLD: &str = "Allows it until this worker has finished its task, not longer.";
 
 pub(super) const PHRASES: &[Phrase] = &[
+    Phrase::new("recovery_transfer", "title", "The title of the card asking whether to give a recovery key to another computer."),
+    Phrase::new("give_recovery_key_question", "sentence", "Ask whether to give the recovery key of sender to receiver. Both are the signed display names of computers.")
+        .with_values(&[name("sender"), name("receiver")]),
+    Phrase::new("recovery_transfer_from", "label", "From: introduces the computer giving its recovery key."),
+    Phrase::new("recovery_transfer_to", "label", "To: introduces the computer receiving the recovery key."),
+    Phrase::new("recovery_transfer_opens", "label", "What it opens: introduces what can be unlocked with the recovery key."),
+    Phrase::new("recovery_transfer_later", "label", "Later: introduces a consequence that still holds after removal."),
+    Phrase::new("computer_with_id", "value", "Show the computer name followed by its id in parentheses. id is either the full fingerprint or a suffix that already includes the ellipsis.")
+        .with_values(&[name("computer"), name("id")]),
+    Phrase::new("recovery_key_opens", "value", "Any cloud backup or copy of a vault that this key protects can be opened, including keys in that copy that the person has chosen to keep on one computer only."),
+    Phrase::new("recovery_key_stays", "value", "Removing receiver doesn't take the key back. receiver is the signed name of the receiving computer.")
+        .with_values(&[name("receiver")]),
+    Phrase::new("give_recovery_key", "button", "Give the recovery key to the computer shown on the card."),
+    Phrase::new("decline", "button", "Decline the request on the card; nothing is given."),
     Phrase::new("history_revoked", "title", "Starts a history summary when a person revoked a permission. The text of the permission follows separately."),
     Phrase::new("history_denial_removed", "title", "Starts a history summary when a person removed a local Don't allow rule."),
     Phrase::new("history_denials_lifted", "title", "Starts a history summary when a person took back one or more Don't allow rules everywhere. Use the singular form when count is one.")

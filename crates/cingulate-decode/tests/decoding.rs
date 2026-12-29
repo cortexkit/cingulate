@@ -905,6 +905,7 @@ fn a_new_card_member_needs_a_decision_about_old_apps() {
             secret_use: _,
             vault_access: _,
             vault_recovery_passkey: _,
+            vault_recovery_transfer: _,
             // Served only with a client feature.
             preview_digest: _,
             // Never served to an app.

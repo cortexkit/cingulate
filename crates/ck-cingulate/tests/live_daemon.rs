@@ -751,6 +751,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "history-removals/v1",
             "fleet-record-publish-names/v1",
             "consent-app-features/v1",
+            "vault-recovery-transfer/v1",
             "consent-open-cards/v1",
             "card-target-id/v1",
             "permissions-sign/v1",

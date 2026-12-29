@@ -92,6 +92,16 @@ impl ConsentStore {
         before: Option<HistoryPosition>,
         limit: usize,
     ) -> Result<HistoryPage> {
+        self.history_for(filter, before, limit, None)
+    }
+
+    pub fn history_for(
+        &self,
+        filter: HistoryFilter<'_>,
+        before: Option<HistoryPosition>,
+        limit: usize,
+        route: Option<&crate::RecoveryTransferRoute>,
+    ) -> Result<HistoryPage> {
         let before = before.unwrap_or(HistoryPosition::NEWEST);
         let (sql, values) = select(&filter, &before);
         self.read(|conn| {
@@ -114,6 +124,10 @@ impl ConsentStore {
                     report_unreadable(&id);
                     continue;
                 };
+                if !super::visible_to(&stored, route) {
+                    continue;
+                }
+                stored.remove("only_for");
                 if page.entries.len() == limit {
                     page.more = true;
                     break;

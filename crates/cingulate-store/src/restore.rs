@@ -86,7 +86,7 @@ impl<'a> Backup<'a> {
         let mut counts = Counts {
             answers,
             answers_here,
-            changes: answers > 0 || device_names,
+            changes: answers > 0 || device_names || imported.private_changes,
             ..Counts::default()
         };
         match origin {

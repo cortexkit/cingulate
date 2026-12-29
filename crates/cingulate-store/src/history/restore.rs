@@ -14,6 +14,7 @@ pub(crate) struct OldComputer<'a> {
 pub(crate) struct Imported {
     pub count: u64,
     pub named_computer: bool,
+    pub private_changes: bool,
 }
 
 pub(crate) fn visit(
@@ -42,6 +43,7 @@ pub(crate) fn visit(
         let Ok(mut entry) = serde_json::from_str::<Map<String, Value>>(raw) else {
             continue;
         };
+        let private = super::private(&entry);
         let id: String = row.get(1)?;
         let at: i64 = row.get(2)?;
         let agent: Option<String> = row.get(3)?;
@@ -63,7 +65,15 @@ pub(crate) fn visit(
             }
             if put {
                 let raw = if let Some(computer) = computer {
-                    imported.named_computer |= translate(&mut entry, computer);
+                    let named = translate(&mut entry, computer);
+                    if private {
+                        if let Some(only_for) =
+                            entry.get_mut("only_for").and_then(Value::as_object_mut)
+                        {
+                            only_for.insert("local_desktop".into(), json!(false));
+                        }
+                    }
+                    imported.named_computer |= named;
                     // A long name can take the entry over the limit for new ones. That
                     // harms no page, while shortening it here would lose what it says.
                     serde_json::to_string(&entry)?
@@ -85,7 +95,11 @@ pub(crate) fn visit(
                 }
             }
         }
-        imported.count += 1;
+        if private {
+            imported.private_changes = true;
+        } else {
+            imported.count += 1;
+        }
     }
     Ok(imported)
 }

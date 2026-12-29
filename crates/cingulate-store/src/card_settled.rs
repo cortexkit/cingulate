@@ -54,6 +54,15 @@ pub struct CardSettledCounts {
 }
 
 pub(crate) fn enqueue(conn: &Connection, id: &str, requester: &str, state: State) -> Result<()> {
+    let private: bool = conn.query_row(
+        "SELECT vault_recovery_transfer FROM elicitation_records WHERE elicitation_id=?1",
+        [id],
+        |row| row.get(0),
+    )?;
+    if private {
+        // A feed pointer reveals the card's id even when the feed omits the row.
+        return Ok(());
+    }
     let seq: i64 = conn.query_row(
         "SELECT cursor FROM elicitation_answers WHERE elicitation_id=?1",
         [id],

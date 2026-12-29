@@ -363,6 +363,8 @@ fn every_kind_of_card_says_what_it_asked_for() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     assert_eq!(kinds.iter().map(String::as_str).collect::<Vec<_>>(), {
         let mut all = CARD_KINDS.to_vec();
+        // Recovery transfers require a named reader; their history is tested with that route.
+        all.retain(|kind| *kind != "vault_recovery_transfer");
         all.sort_unstable();
         all
     });

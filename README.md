@@ -37,6 +37,9 @@ requesters (agents' tools, modules, the orchestrator)
   and is recognised by the daemon as the operator app. All three can also answer cards bound to a
   signed statement (secret use, flow installs carrying secrets, configuration plans), once they
   can show and sign that kind.
+- **Recovery transfers.** Only the giving computer's named production phone or
+  its named local Alfonso can read or decide a recovery-transfer card. Approvals
+  records the signed decision; the Credential Vault verifies it and handles the key.
 - **Presence.** Apps report short-lived activity through `presence/v1`, so the stack can route
   asks to the surface the user is on. Presence stays in memory and never grants consent.
 

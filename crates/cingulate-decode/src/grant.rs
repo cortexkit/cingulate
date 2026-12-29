@@ -71,14 +71,7 @@ impl GrantSignature {
             .and_then(Value::as_str)
             .filter(|s| sha256_hex(s))
             .ok_or("signer must be 64 lowercase hex characters")?;
-        let bytes = signature
-            .and_then(Value::as_str)
-            .filter(|s| s.len() <= 342) // Unpadded base64url of a 256-byte RSA signature.
-            .and_then(|s| URL_SAFE_NO_PAD.decode(s).ok())
-            .ok_or("signature_b64url must be unpadded base64url of at most 256 bytes")?;
-        if bytes.len() != 256 && !ecdsa_der_shape(&bytes) {
-            return Err("signature_b64url must decode to 256 bytes or a P-256 DER sequence");
-        }
+        let bytes = approval_signature_bytes(signature.and_then(Value::as_str))?;
         Ok(Self {
             signer: Signer::Device {
                 fingerprint: fingerprint.to_owned(),
@@ -106,6 +99,18 @@ impl GrantSignature {
 
 fn sha256_hex(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Shape only: the module that acts on the answer checks the signature itself.
+pub fn approval_signature_bytes(signature: Option<&str>) -> Result<Vec<u8>, &'static str> {
+    let bytes = signature
+        .filter(|s| s.len() <= 342) // Unpadded base64url of a 256-byte RSA signature.
+        .and_then(|s| URL_SAFE_NO_PAD.decode(s).ok())
+        .ok_or("signature_b64url must be unpadded base64url of at most 256 bytes")?;
+    if bytes.len() != 256 && !ecdsa_der_shape(&bytes) {
+        return Err("signature_b64url must decode to 256 bytes or a P-256 DER sequence");
+    }
+    Ok(bytes)
 }
 
 fn invalid_answer(message: &str) -> Refusal {
