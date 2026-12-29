@@ -1273,8 +1273,8 @@ One press creates at most one report of each kind. Send `report_given` for
 every permission or “Don't allow” that is new or allows more than before. Send
 `report_removed` for what the person took away that no given row already says.
 When a “Don't allow” becomes a permission, or three choices become five, don't
-report the old row as removed. If Work was swapped for Home, report both:
-Calendar: Home was given, and Calendar: Work was removed. If one save widens the
+report the old row as removed. If one calendar was swapped for another, report both
+with `pressed: "ability_changed"`: one was given and one was removed. If one save widens the
 calendar and narrows reminders, report the calendar as given and the reminders
 as removed. Report changes made in the terminal too if your module already
 reports removals made there. With an Approvals without `history-given/v1`, keep
@@ -1290,8 +1290,11 @@ Approvals stores the texts of both reports until the person deletes the history.
 don't name the people whose chats or email a permission lets somebody read, neither when
 it's given nor when it's removed. Give a number instead, such as "3 chats" or "1 email
 address", or say "All chats". A rule for sending email to one address keeps that address,
-as the answer to an email card does. Names of things, such as a calendar, a list or a
-plugin, can stay, too.
+as the answer to an email card does.
+
+(0.96.0) For something that a person ticks for an ability, such as a calendar, a list, a
+group or a mailbox, a `report_given` has the ability and a count, not the names:
+"Calendar: 2 calendars". The name of a plugin, a tool server or a tool can stay.
 
 ### Shared permissions (0.45.0)
 

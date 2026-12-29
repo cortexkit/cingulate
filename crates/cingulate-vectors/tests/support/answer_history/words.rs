@@ -592,6 +592,8 @@ fn phrases(value: &Value, found: &mut BTreeSet<String>) {
 pub(super) fn filed_english(module: &str, code: &str, v: &Value) -> Option<String> {
     match (module, code) {
         ("orchard-tools", "read_notes") => Some("Read the orchard notes.".into()),
+        ("cerebellum", "calendars") if v["count"] == 1 => Some("Calendar: 1 calendar".into()),
+        ("cerebellum", "calendars") => Some(format!("Calendar: {} calendars", v["count"])),
         ("orchard-tools", "send_notes") => Some("Send the orchard notes.".into()),
         ("orchard-tools", "read_notes_in") => Some(read_notes_in(v["places"].as_str().unwrap())),
         ("plexus", "may_use_map") => Some(format!("{} may use Maps", v["fonso"]["name"].as_str()?)),

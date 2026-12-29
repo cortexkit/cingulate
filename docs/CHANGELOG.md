@@ -6,6 +6,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 - A question about your settings no longer says "this computer" on your phone or on another computer, where that was the
   wrong one. It says "Review the settings changes." and "CortexKit settings"; the app names the computer.
+- For module developers: when a person gives a Fonso access to calendars, lists, groups or mailboxes, the history keeps the
+  ability and a count, not their names. The contract and `history-given-v1` say so now.
 - Approvals has CortexKit's new icon on macOS and Windows: the coloured brain on night blue.
 
 ## 0.95.0 (ck-cingulate), 0.19.66 (cingulate-vectors)

@@ -14,8 +14,9 @@ and the next history page. All names, times and ids are invented.
   for its place.
 - `ends-with-holder`: the worker can read garden notes until it finishes. The
   entry says “Allowed”, not “Always allowed”.
-- `calendar-swap`: one save gives access to Home and takes away access to Work.
+- `calendar-swap`: one save gives access to one calendar and takes away access to another.
   The reports share the press id and the id of the row, and the history shows both changes.
+  An entry about an ability has only counts, no names, so `pressed` says what happened.
 - `more-choices`: the person keeps more calendars available than before.
 
 An app that doesn't recognize `denial_given` can still show the entry's summary

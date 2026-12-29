@@ -781,7 +781,7 @@ fn history_report_manifests_cover_exact_bytes() {
     let given = "history-given-v1";
     pin(
         given,
-        "13baaf928920fd64e01a4fb0fbeea10b3b8c9ab8ed89db8a0fd1cd9121af1c11",
+        "60ef3b6561db3734fb8917c9d454f6d89718698f51781de74fd55ef569dc214a",
     );
     coverage(given, 8);
     let removed = "history-removals-v1";

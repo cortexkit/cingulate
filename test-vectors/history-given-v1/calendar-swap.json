@@ -26,7 +26,7 @@
               },
               {
                 "label": "Permission",
-                "value": "Calendar: Work"
+                "value": "Calendar: 1 calendar"
               },
               {
                 "label": "Kept by",
@@ -44,7 +44,7 @@
               "headAgentId": "agent-cedar",
               "label": "agent-cedar"
             },
-            "summary": "Revoked · Calendar: Work",
+            "summary": "Revoked · Calendar: 1 calendar",
             "was": "allow",
             "words": {
               "choice": {
@@ -69,7 +69,13 @@
                     "code": "permission",
                     "module": "cingulate"
                   },
-                  "value": "as_written"
+                  "value": {
+                    "code": "calendars",
+                    "module": "cerebellum",
+                    "values": {
+                      "count": 1
+                    }
+                  }
                 },
                 {
                   "label": {
@@ -106,7 +112,11 @@
                     "module": "cingulate"
                   },
                   {
-                    "written": "Calendar: Work"
+                    "code": "calendars",
+                    "module": "cerebellum",
+                    "values": {
+                      "count": 1
+                    }
                   }
                 ]
               }
@@ -131,7 +141,7 @@
               },
               {
                 "label": "Permission",
-                "value": "Calendar: Home"
+                "value": "Calendar: 1 calendar"
               },
               {
                 "label": "Kept by",
@@ -149,7 +159,7 @@
               "headAgentId": "agent-cedar",
               "label": "agent-cedar"
             },
-            "summary": "Allowed · Calendar: Home",
+            "summary": "Allowed · Calendar: 1 calendar",
             "words": {
               "choice": {
                 "answer": {
@@ -173,7 +183,13 @@
                     "code": "permission",
                     "module": "cingulate"
                   },
-                  "value": "as_written"
+                  "value": {
+                    "code": "calendars",
+                    "module": "cerebellum",
+                    "values": {
+                      "count": 1
+                    }
+                  }
                 },
                 {
                   "label": {
@@ -210,7 +226,11 @@
                     "module": "cingulate"
                   },
                   {
-                    "written": "Calendar: Home"
+                    "code": "calendars",
+                    "module": "cerebellum",
+                    "values": {
+                      "count": 1
+                    }
                   }
                 ]
               }
@@ -245,9 +265,14 @@
                 "kind": "agent"
               },
               "id": "calendar",
-              "scope_label": "Calendar: Home",
+              "scope_label": "Calendar: 1 calendar",
               "words": {
-                "scope_label": "as_written"
+                "scope_label": {
+                  "code": "calendars",
+                  "values": {
+                    "count": 1
+                  }
+                }
               }
             }
           ],
@@ -277,9 +302,14 @@
                 "kind": "agent"
               },
               "id": "calendar",
-              "scope_label": "Calendar: Work",
+              "scope_label": "Calendar: 1 calendar",
               "words": {
-                "scope_label": "as_written"
+                "scope_label": {
+                  "code": "calendars",
+                  "values": {
+                    "count": 1
+                  }
+                }
               }
             }
           ],

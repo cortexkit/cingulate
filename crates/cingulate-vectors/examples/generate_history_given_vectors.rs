@@ -66,26 +66,27 @@ async fn generate(readme: PathBuf) -> BTreeMap<String, Vec<u8>> {
     let mut swapped = given(
         "save-calendar",
         "ability_changed",
-        vec![row("calendar", "agent-cedar", "Calendar: Home")],
+        vec![row("calendar", "agent-cedar", "Calendar: 1 calendar")],
     );
     swapped["params"]["by"] = json!({"place":"this_computer"});
-    swapped["params"]["rows"][0]["words"] = json!({"scope_label":"as_written"});
+    let calendars = |count| json!({"scope_label":{"code":"calendars","values":{"count":count}}});
+    swapped["params"]["rows"][0]["words"] = calendars(1);
     let mut removed = json!({"method":"permissions.report_removed","params":{
         "id":"save-calendar","removed_at_ms":NOW - 30_000,"scope":"this_computer",
         "pressed":"ability_changed","by":{"place":"this_computer"},
-        "rows":[row("calendar", "agent-cedar", "Calendar: Work")]
+        "rows":[row("calendar", "agent-cedar", "Calendar: 1 calendar")]
     }});
-    removed["params"]["rows"][0]["words"] = json!({"scope_label":"as_written"});
+    removed["params"]["rows"][0]["words"] = calendars(1);
     let mut wider = given(
         "wider-calendar",
         "ability_widened",
         vec![row(
             "more-calendars",
             "agent-cedar",
-            "Calendar: Home and Work",
+            "Calendar: 2 calendars",
         )],
     );
-    wider["params"]["rows"][0]["words"] = json!({"scope_label":"as_written"});
+    wider["params"]["rows"][0]["words"] = calendars(2);
 
     for (name, calls) in [
         ("plugin-on", vec![one]),
