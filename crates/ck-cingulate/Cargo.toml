@@ -22,7 +22,7 @@ cortexkit-agent-identity = "=0.2.1"
 cortexkit-lease = "=0.1.16"
 cortexkit-log = "=0.3.11"
 cortexkit-project-identity = "=0.1.7"
-cortexkit-restore = "=0.1.8"
+cortexkit-restore = "=0.1.10"
 cortexkit-store = { version = "=0.5.15", features = ["sqlite"] }
 cortexkit-store-types = "=0.2.4"
 # The operating system's secure random source, for temporary-preview challenges and record ids.
