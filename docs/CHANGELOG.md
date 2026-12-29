@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.95.0 (ck-cingulate), 0.19.66 (cingulate-vectors)
+
 - While you work at the computer, a question about a command outside the sandbox, a saved key or login, or your settings
   announces itself in Alfonso there first, like every other question. Your phones ring if nobody answers and you have
   left. Before, only the phones rang for these, even when you could answer on the computer. They still ring at once for
