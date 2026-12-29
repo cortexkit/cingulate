@@ -88,7 +88,32 @@ async fn generate(readme: PathBuf) -> BTreeMap<String, Vec<u8>> {
     );
     wider["params"]["rows"][0]["words"] = calendars(2);
 
+    // Two commands that nobody was asked to verify, then one that was verified.
+    let command = |id: &str, scope_label: &str| {
+        let mut call = given(
+            id,
+            "command_line",
+            vec![row("orchard-key", "agent-cedar", scope_label)],
+        );
+        call["params"]["by"] = json!({"place":"this_computer"});
+        call["params"]["rows"][0]["words"] = json!({"scope_label":"as_written"});
+        call
+    };
+    let label = "Cedar may use the key “Orchard”";
+    let mut revoked = command("command-1", label);
+    revoked["method"] = json!("permissions.report_removed");
+    let params = revoked["params"].as_object_mut().unwrap();
+    let at = params.remove("given_at_ms").unwrap();
+    params.insert("removed_at_ms".into(), at);
+    let mut again = command("command-2", label);
+    again["params"]["given_at_ms"] = json!(NOW - 20_000);
+    let mut verified = command("command-3", label);
+    verified["params"]["given_at_ms"] = json!(NOW - 10_000);
+    verified["params"]["by"]["verified"] = json!(true);
+    let commands = vec![revoked, again, verified];
+
     for (name, calls) in [
+        ("commands", commands),
         ("plugin-on", vec![one]),
         ("server-added", vec![many]),
         ("denial-here", vec![here]),

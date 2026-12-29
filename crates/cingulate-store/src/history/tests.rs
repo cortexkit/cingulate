@@ -646,7 +646,7 @@ fn reported_removals_keep_the_facts_behind_their_new_words() {
         ("ability_off", "Switching the ability off"),
         ("ability_reduced", "Keeping fewer choices for the ability"),
         ("ability_changed", "Changing the choices for abilities"),
-        ("command_line", "Using the command line"),
+        ("command_line", "A command (who ran it isn't known)"),
     ] {
         f.db()
             .record_removal_report(
@@ -728,10 +728,11 @@ fn reported_permissions_and_denials_can_be_read_in_english_from_their_words_alon
             .unwrap();
         let shown = &f.shown()[0];
         assert_eq!(shown["id"], format!("gv_report_garden:{pressed}"));
-        assert_eq!(
-            shown["words"]["details"][0]["value"]["code"],
-            format!("by_{pressed}")
-        );
+        let code = match pressed {
+            "command_line" => "by_command".into(),
+            pressed => format!("by_{pressed}"),
+        };
+        assert_eq!(shown["words"]["details"][0]["value"]["code"], code);
         if several {
             assert_eq!(shown["summary"], "Allowed · Send mail · and 3 more");
         }
@@ -740,6 +741,83 @@ fn reported_permissions_and_denials_can_be_read_in_english_from_their_words_alon
         });
     }
     assert_eq!(f.shown().len(), 7);
+}
+
+#[test]
+fn a_command_that_nobody_verified_names_no_person() {
+    let f = Scratch::new();
+    let row = json!({"scope_label":"Send mail", "holder":{"kind":"agent", "agent_id":"cedar"},
+        "words":{"scope_label":"as_written"}});
+    let here = HistoryPerson {
+        place: Some("this_computer"),
+        ..HistoryPerson::default()
+    };
+    let verified = HistoryPerson {
+        verified: true,
+        ..here
+    };
+    let device = HistoryPerson {
+        device: Some("0123456789abcdef0123456789abcdef"),
+        ..here
+    };
+    let by_command = ("command", "A command (who ran it isn't known)");
+    let by_person = ("person", "Using the command line");
+    for (i, (pressed, by, (kind, with))) in [
+        ("command_line", here, by_command),
+        ("command_line", HistoryPerson::default(), by_command),
+        ("command_line", verified, by_person),
+        ("command_line", device, by_person),
+        (
+            "ability_changed",
+            here,
+            ("person", "Changing the choices for abilities"),
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let permission = HistoryPermission {
+            exception: None,
+            row: Some(&row),
+            module: "Garden Tools",
+            module_id: "garden",
+            all_computers: false,
+        };
+        let id = format!("press-{i}");
+        let rows = [&row];
+        let report = || PermissionReport {
+            id: &id,
+            pressed,
+            rows: &rows,
+            more: 0,
+        };
+        let at = 1001 + i as i64;
+        f.db()
+            .record_removal_report(permission, report(), by, at)
+            .unwrap();
+        f.db()
+            .record_given_report(permission, report(), by, at, false)
+            .unwrap();
+        for entry in &f.shown()[..2] {
+            assert_eq!(entry["answeredBy"]["kind"], kind, "{entry}");
+            assert_eq!(entry["details"][0]["value"], with, "{entry}");
+            if kind == "command" {
+                assert!(entry["answeredBy"].get("verified").is_none(), "{entry}");
+                let place = by.place.map_or(Value::Null, Into::into);
+                assert_eq!(entry["answeredBy"]["place"], place, "{entry}");
+            }
+            completeness::words_english::assert_entry(entry, |_, _, _| None);
+        }
+    }
+    // An app that asks for what persons did must not lose these entries.
+    let count = |person| {
+        let filter = HistoryFilter {
+            by_person: Some(person),
+            ..HistoryFilter::default()
+        };
+        f.db().history(filter, None, 100).unwrap().entries.len()
+    };
+    assert_eq!((count(true), count(false)), (10, 0));
 }
 
 /// A name is shown apart from the sentence, but it can still turn the text around.

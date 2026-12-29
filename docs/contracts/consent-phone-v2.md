@@ -703,7 +703,7 @@ consent.history {limit?: 1..100, before?: "<cursor>",
   restart, and when entries were deleted. Any other text is refused with
   `elicitation_invalid_request`, like every wrong parameter.
 - **Filters:** `answered_by: "fonso"` gives what Fonsos answered for their
-  workers. `agent_id` gives what was asked for one Fonso, its workers included, and
+  workers, and `"person"` everything else, entries of the kind `command` included. `agent_id` gives what was asked for one Fonso, its workers included, and
   every entry that has it in `about`.
 - **`names`:** the names of today for the agent ids in `subject`, `about` and
   `answeredBy`.
@@ -725,7 +725,7 @@ An entry has these members. One without a value is left out.
 | `choice` | `id`, `label` (the button as it was pressed), `effect`, `answer` and `standing`. |
 | `was` (0.90.0) | On `permission_removed`: `allow` if a permission was revoked, `deny` if a "Don't allow" was removed. If several ended together, it speaks of the first one, as `summary` does. Missing if Approvals couldn't read what it was, and on older entries. |
 | `picked` | The labels that were selected on a card with lists. |
-| `answeredBy` | `kind` (`person` or `fonso`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". (0.95.0) A reported press can have `place` when neither `surface` nor `device` is known. |
+| `answeredBy` | `kind` (`person`, `fonso` or, from 0.96.0, `command`), `agentId` of a Fonso, `surface` (`operator_app` on the computer itself), `device` (the fingerprint of a paired device), `deviceName`, `deviceKind`, `deviceRemoved`, and `verified: true` after "Verify it's you". (0.95.0) A reported press can have `place` when neither `surface` nor `device` is known. |
 | `shortened` | `true` when long texts were cut. |
 | `words` | The facts for showing the entry in the person's language, if the whole entry can be shown that way. |
 
@@ -874,6 +874,11 @@ is no device, surface or known place, don't show anything, not even a dash. When
 another computer restores this history, the original `this_computer` place
 becomes the device that stands for the original computer. For examples, see the
 [removal samples](../../test-vectors/history-removals-v1/README.md).
+
+(0.96.0) `answeredBy.kind` is `command` when a command changed the permission and nobody
+was asked for “Verify it's you”. The person could have run it, or a Fonso, or a script. So
+don't name a person and don't say “you”: show it as “A command on this computer”, or the
+place as above. Show an entry of a kind that you don't know as if nobody were known.
 
 ### Permissions given and denials lifted without a card (0.79.0)
 

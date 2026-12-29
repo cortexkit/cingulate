@@ -9,7 +9,7 @@ Each sample shows the module's route, its calls and replies, and the next
 - `server-removed`: three Fonsos lose 70 permissions in one press; 64 are listed.
 - `ability-reduced`: two calendar picks are removed from a paired device, which
   the entry shows instead of a place.
-- `denial-removed`: the permission was a “Don't allow”.
+- `denial-removed`: the permission was a “Don't allow”. A command ended it, and nobody knows who ran it.
 - `without-by`: the module didn't know which device was used.
 - `repeat`: the same report comes twice, and then the same id comes with other
   text. The first entry stands.

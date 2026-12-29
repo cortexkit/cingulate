@@ -761,7 +761,7 @@ fn answer_history_words_manifest_covers_exact_bytes() {
     let name = "answer-history-words-v1";
     pin(
         name,
-        "78c66eeedec8e57d6ed38b7fa9bb7c43b6b7e3b5dfe6ac07fb67c553be465652",
+        "a6db4ccfee29f4f81b9671660bf0d634d750f6308da89523c510025a8c67fcc5",
     );
     coverage(name, 7);
 }
@@ -771,7 +771,7 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "ef1d1b16f82cbfad0fb665567bfee31b5b85b7226294cfdbd075868dc5137838",
+        "60e74fbc6ecccd288d9cfc3b5c891f00d919bbc4d22323ea942329a15c9ad712",
     );
     coverage(causes, 17);
 }
@@ -781,13 +781,13 @@ fn history_report_manifests_cover_exact_bytes() {
     let given = "history-given-v1";
     pin(
         given,
-        "60ef3b6561db3734fb8917c9d454f6d89718698f51781de74fd55ef569dc214a",
+        "be7372078d85ef03bb7b16a4918f5ae9d9e1d0107954b728c98f57d2a791c6a7",
     );
-    coverage(given, 8);
+    coverage(given, 9);
     let removed = "history-removals-v1";
     pin(
         removed,
-        "1f45bf9a0e7e95be0f36a0174734349259df0a9dc3f778b1228a4886806fa432",
+        "35348f2254fda151f11d9c2b05cd96cb591752c77c4a793cc5ef4ab57f5b93ef",
     );
     coverage(removed, 9);
 }

@@ -234,7 +234,8 @@ struct Choice {
 
 #[derive(Debug, Clone, Default, Serialize)]
 struct AnsweredBy {
-    /// `person`, or `fonso` when a Fonso answered for its own worker.
+    /// `person`, `fonso` when a Fonso answered for its own worker, or `command` when a
+    /// command changed a permission and nobody knows who ran it.
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     agent_id: Option<String>,

@@ -159,6 +159,7 @@ fn value(phrase: &Value) -> Option<String> {
         "by_ability_off" => "Switching the ability off".into(),
         "by_ability_reduced" => "Keeping fewer choices for the ability".into(),
         "by_command_line" => "Using the command line".into(),
+        "by_command" => "A command (who ran it isn't known)".into(),
         "by_plugin_on" => "Switching the plugin on".into(),
         "by_server_added" => "Adding the tool server".into(),
         "by_rule_added" => "Adding the rule".into(),

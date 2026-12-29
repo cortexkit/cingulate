@@ -404,7 +404,12 @@ async fn recorded_presses_of_service_connections_show_what_was_given() {
         .zip(&calls)
         .map(|(entry, call)| {
             let by = &call["params"]["by"];
-            let mut expected = json!({"kind":"person"});
+            // Nobody was asked to verify the command in the terminal.
+            let kind = match call["params"]["pressed"].as_str() {
+                Some("command_line") => "command",
+                _ => "person",
+            };
+            let mut expected = json!({"kind":kind});
             let known = if by.get("device").is_some() {
                 "device"
             } else {
@@ -443,7 +448,7 @@ async fn recorded_presses_of_service_connections_show_what_was_given() {
                 "This computer"
             ),
             ("Set a \"Don't allow\" · Birch may not use Notes", "Not allowed", rule, "All computers"),
-            ("Allowed · Can search the web.", "Always allowed", "Using the command line", "This computer"),
+            ("Allowed · Can search the web.", "Always allowed", "A command (who ran it isn't known)", "This computer"),
         ]
     );
 }

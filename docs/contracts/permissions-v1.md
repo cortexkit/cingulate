@@ -1211,6 +1211,8 @@ already asked for through `permissions.revoke`.
   `paired_computer` or `phone`; an unknown word is ignored. `device` is the paired
   device's fingerprint from the route (32 lowercase hex digits). Send
   `verified: true` only if this press passed “Verify it's you”. Don't guess.
+  With `pressed: "command_line"` and neither `verified` nor `device`, the history
+  says that a command did it and names no person (0.96.0): anybody could have run it.
 - Send 1–64 `rows` as they stood in your list before the press. Each needs its
   `id`, `scope_label` and `holder`. Use `effect: "deny"` for a removed “Don't allow”;
   leave it out for a permission. Other row members can be present. If a permission

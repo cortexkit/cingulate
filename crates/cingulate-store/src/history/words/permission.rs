@@ -86,6 +86,7 @@ pub(super) fn value(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "by_ability_off" => (code, "Switching the ability off"),
         "by_ability_reduced" => (code, "Keeping fewer choices for the ability"),
         "by_command_line" => (code, "Using the command line"),
+        "by_command" => (code, "A command (who ran it isn't known)"),
         "by_plugin_on" => (code, "Switching the plugin on"),
         "by_server_added" => (code, "Adding the tool server"),
         "by_rule_added" => (code, "Adding the rule"),

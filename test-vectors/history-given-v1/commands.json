@@ -1,0 +1,434 @@
+{
+  "history": {
+    "call": {
+      "method": "consent.history",
+      "params": {}
+    },
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 1798355490000,
+            "answeredBy": {
+              "kind": "person",
+              "place": "this_computer",
+              "verified": true
+            },
+            "choice": {
+              "answer": "Always allowed",
+              "effect": "grant",
+              "id": "allow",
+              "standing": true
+            },
+            "details": [
+              {
+                "label": "Allowed with",
+                "value": "Using the command line"
+              },
+              {
+                "label": "Permission",
+                "value": "Cedar may use the key “Orchard”"
+              },
+              {
+                "label": "Kept by",
+                "value": "Service Connections"
+              },
+              {
+                "label": "Counts on",
+                "value": "This computer"
+              }
+            ],
+            "id": "gv_report_plexus:command-3",
+            "kind": "permission_given",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "agent-cedar"
+            },
+            "summary": "Allowed · Cedar may use the key “Orchard”",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_always",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "allowed_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_command_line",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "plexus",
+                        "name": "Service Connections"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "counts_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_allowed",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Cedar may use the key “Orchard”"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "answeredAtMs": 1798355480000,
+            "answeredBy": {
+              "kind": "command",
+              "place": "this_computer"
+            },
+            "choice": {
+              "answer": "Always allowed",
+              "effect": "grant",
+              "id": "allow",
+              "standing": true
+            },
+            "details": [
+              {
+                "label": "Allowed with",
+                "value": "A command (who ran it isn't known)"
+              },
+              {
+                "label": "Permission",
+                "value": "Cedar may use the key “Orchard”"
+              },
+              {
+                "label": "Kept by",
+                "value": "Service Connections"
+              },
+              {
+                "label": "Counts on",
+                "value": "This computer"
+              }
+            ],
+            "id": "gv_report_plexus:command-2",
+            "kind": "permission_given",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "agent-cedar"
+            },
+            "summary": "Allowed · Cedar may use the key “Orchard”",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_always",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "allowed_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_command",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "plexus",
+                        "name": "Service Connections"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "counts_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_allowed",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Cedar may use the key “Orchard”"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "answeredAtMs": 1798355470000,
+            "answeredBy": {
+              "kind": "command",
+              "place": "this_computer"
+            },
+            "choice": {
+              "answer": "Revoked",
+              "effect": "remove",
+              "id": "this_computer",
+              "label": "Revoked"
+            },
+            "details": [
+              {
+                "label": "Revoked with",
+                "value": "A command (who ran it isn't known)"
+              },
+              {
+                "label": "Permission",
+                "value": "Cedar may use the key “Orchard”"
+              },
+              {
+                "label": "Kept by",
+                "value": "Service Connections"
+              },
+              {
+                "label": "Revoked on",
+                "value": "This computer"
+              }
+            ],
+            "id": "rm_report_plexus:command-1",
+            "kind": "permission_removed",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "agent-cedar"
+            },
+            "summary": "Revoked · Cedar may use the key “Orchard”",
+            "was": "allow",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_revoked",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "revoked_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_command",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "plexus",
+                        "name": "Service Connections"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "revoked_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_revoked",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Cedar may use the key “Orchard”"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "names": {},
+        "servedAtMs": 1798355500000
+      }
+    }
+  },
+  "reporter": {
+    "harness": "",
+    "principal": "reserved:plexus",
+    "scoped": false
+  },
+  "reports": [
+    {
+      "call": {
+        "method": "permissions.report_removed",
+        "params": {
+          "by": {
+            "place": "this_computer"
+          },
+          "id": "command-1",
+          "pressed": "command_line",
+          "removed_at_ms": 1798355470000,
+          "rows": [
+            {
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "orchard-key",
+              "scope_label": "Cedar may use the key “Orchard”",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    },
+    {
+      "call": {
+        "method": "permissions.report_given",
+        "params": {
+          "by": {
+            "place": "this_computer"
+          },
+          "given_at_ms": 1798355480000,
+          "id": "command-2",
+          "pressed": "command_line",
+          "rows": [
+            {
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "orchard-key",
+              "scope_label": "Cedar may use the key “Orchard”",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    },
+    {
+      "call": {
+        "method": "permissions.report_given",
+        "params": {
+          "by": {
+            "place": "this_computer",
+            "verified": true
+          },
+          "given_at_ms": 1798355490000,
+          "id": "command-3",
+          "pressed": "command_line",
+          "rows": [
+            {
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "orchard-key",
+              "scope_label": "Cedar may use the key “Orchard”",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    }
+  ]
+}

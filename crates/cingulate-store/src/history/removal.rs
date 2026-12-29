@@ -210,12 +210,20 @@ impl ConsentStore {
                 GIVEN_ID_PREFIX,
             ),
         };
+        // A script or a Fonso can run a command just as well as a person.
+        let unknown_hand = !by.verified
+            && by.device.is_none()
+            && matches!(&group, Some(Group::Report(report)) if report.pressed == "command_line");
+        let mut answered_by = by.answered_by();
+        if unknown_hand {
+            answered_by.kind = "command";
+        }
         let mut bare = Entry {
             v: 1,
             kind: kind.into(),
             choice,
             was,
-            answered_by: by.answered_by(),
+            answered_by,
             ..Entry::default()
         };
         let single = |details: &mut Vec<Pair>| {
@@ -262,7 +270,7 @@ impl ConsentStore {
             let (rows, extra) = match group {
                 Group::Revoke(rows) => (*rows, 0),
                 Group::Report(report) => {
-                    details.extend(pressed_line(report.pressed, &words, change));
+                    details.extend(pressed_line(report.pressed, unknown_hand, &words, change));
                     (report.rows, report.more)
                 }
             };
@@ -364,6 +372,8 @@ impl ConsentStore {
             let row = Row {
                 answered_at_ms,
                 agent_id,
+                // A command of unknown origin, too: the other value means that a Fonso
+                // answered for its worker.
                 by_person: true,
                 entry_json: write(&id, Some(full), bare),
                 about,
@@ -481,7 +491,7 @@ fn filed_line(
     pair
 }
 
-fn pressed_line(pressed: &str, words: &Words, change: Change) -> Option<Pair> {
+fn pressed_line(pressed: &str, unknown_hand: bool, words: &Words, change: Change) -> Option<Pair> {
     use Change::{Given, Removed};
     let (text, code) = match (change, pressed) {
         (Removed, "plugin_off") => ("Switching the plugin off", "by_plugin_off"),
@@ -502,6 +512,7 @@ fn pressed_line(pressed: &str, words: &Words, change: Change) -> Option<Pair> {
             ("Keeping more choices for the ability", "by_ability_widened")
         }
         (_, "ability_changed") => ("Changing the choices for abilities", "by_ability_changed"),
+        (_, "command_line") if unknown_hand => ("A command (who ran it isn't known)", "by_command"),
         (_, "command_line") => ("Using the command line", "by_command_line"),
         _ => return None,
     };

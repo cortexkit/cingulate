@@ -469,7 +469,13 @@ async fn recorded_removal_reports_read_well_in_the_history() {
             } else {
                 "this_computer"
             };
-            assert_eq!(entry["answeredBy"], json!({"kind":"person","place":place}));
+            // These two were commands in the terminal that nobody was asked to verify.
+            let kind = if matches!(i, 4 | 5) {
+                "command"
+            } else {
+                "person"
+            };
+            assert_eq!(entry["answeredBy"], json!({"kind":kind,"place":place}));
             // The facts of 64 rows don't fit beside their English, which stays whole.
             let summary = entry["summary"].as_str().unwrap();
             let many = summary.ends_with("and 65 more");
@@ -488,7 +494,7 @@ async fn recorded_removal_reports_read_well_in_the_history() {
         .collect();
     let off = "Switching the plugin off";
     let server = "Removing the tool server";
-    let terminal = "Using the command line";
+    let terminal = "A command (who ran it isn't known)";
     assert_eq!(
         read,
         [

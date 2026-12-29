@@ -578,7 +578,7 @@
             {
               "answeredAtMs": 1799827206000,
               "answeredBy": {
-                "kind": "person"
+                "kind": "command"
               },
               "choice": {
                 "answer": "Removed",
@@ -589,7 +589,7 @@
               "details": [
                 {
                   "label": "Removed with",
-                  "value": "Using the command line"
+                  "value": "A command (who ran it isn't known)"
                 },
                 {
                   "label": "Permission",
@@ -625,7 +625,7 @@
                       "module": "cingulate"
                     },
                     "value": {
-                      "code": "by_command_line",
+                      "code": "by_command",
                       "module": "cingulate"
                     }
                   },

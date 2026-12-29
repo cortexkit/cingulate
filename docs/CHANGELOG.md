@@ -9,6 +9,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - For module developers: when a person gives a Fonso access to calendars, lists, groups or mailboxes, the history keeps the
   ability and a count, not their names. The contract and `history-given-v1` say so now.
 - Approvals has CortexKit's new icon on macOS and Windows: the coloured brain on night blue.
+- When a command in the terminal gave or revoked a permission and nobody was asked to verify it's them, the
+  history says that a command did it and that it isn't known who ran it, instead of naming a person.
 
 ## 0.95.0 (ck-cingulate), 0.19.66 (cingulate-vectors)
 
