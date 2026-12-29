@@ -22,6 +22,8 @@ and the [rendering rules](../../docs/contracts/consent-phone-v2.md#sandbox-escap
 | `command-note.json`: `file`, `phone-get`, `desktop-get`, `requester-get` | One program of a running command asks to leave the sandbox. The filer's own sentence reaches the apps as `commandNote`, apart from the Fonso's words in `reason`. |
 | `command-note.json`: `note-without-words-phone-get` | A note without its facts: the card has no `words` at all, so an app shows all of it in English. |
 | `command-note.json`: `with-partly-read-refused` | A card can't have both notes. |
+| `asked-each-time.json`: `file`, `phone-get`, `desktop-get`, `requester-get` | The card has no “Always allow” because a Fonso could change a program that the command may start, and the note says so. |
+| `asked-each-time.json`: `both-sentences-…` | The same for one program of a longer command. The note has two sentences, and its words join their two codes. |
 
 See the [local Desktop corpus](../sandbox-escape-desktop-v1/README.md) for
 approvals with and without the computer's check, and for refusals when a

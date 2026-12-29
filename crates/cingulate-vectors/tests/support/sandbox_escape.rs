@@ -598,6 +598,40 @@ async fn command_note_cases() -> Value {
     })
 }
 
+/// The filer leaves "Always allow" out and says why, alone and after another sentence.
+async fn asked_each_time_cases() -> Value {
+    let f = fixture().await;
+    let aft = filer("aft");
+    let why =
+        "You're asked each time, because a Fonso could change a program that this command may start.";
+    let code = json!({"code":"sandbox_escape_agent_writable"});
+    let mut one = filing("sample-asked-each-time");
+    one["sandbox_escape"]["command"] = json!("/bin/pwd");
+    one["sandbox_escape"]["command_note"] = json!({"text":why,"words":code});
+    let mut both = filing("sample-asked-each-time-one-program");
+    both["sandbox_escape"]["command"] = json!("AWS_PROFILE=staging aws s3 ls");
+    both["sandbox_escape"]["command_note"] = json!({
+        "text":format!(
+            "Only this program runs outside the sandbox. The rest of the command stays inside. {why}"
+        ),
+        "words":{"join":"sentences","of":[{"code":"only_this_program_runs_outside"},code]},
+    });
+    let mut cases = json!({});
+    for (prefix, request) in [("", one), ("both-sentences-", both)] {
+        let file = capture(&f, &aft, "consent.request", request).await;
+        let id = file["reply"]["result"]["elicitation_id"].as_str().unwrap();
+        for (name, stamp, params) in [
+            ("phone-get", production_phone(), get(id)),
+            ("desktop-get", desktop(), get(id)),
+            ("requester-get", aft.clone(), json!({"elicitation_id":id})),
+        ] {
+            cases[format!("{prefix}{name}")] = capture(&f, &stamp, "consent.get", params).await;
+        }
+        cases[format!("{prefix}file")] = file;
+    }
+    cases
+}
+
 fn bytes(value: &Value) -> Vec<u8> {
     let mut out = serde_json::to_vec_pretty(value).unwrap();
     out.push(b'\n');
@@ -612,6 +646,10 @@ pub async fn generate() -> BTreeMap<&'static str, Vec<u8>> {
         ("always.json", bytes(&always_cases().await)),
         ("partly-read.json", bytes(&partly_read_cases().await)),
         ("command-note.json", bytes(&command_note_cases().await)),
+        (
+            "asked-each-time.json",
+            bytes(&asked_each_time_cases().await),
+        ),
         (
             "development.json",
             // This sample documents the removed development route. The pinned

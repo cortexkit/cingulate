@@ -146,7 +146,19 @@ fn equal_text(words: &Value, text: &Value, source: &str) {
 }
 
 fn equal_filed_text(words: &Value, text: &Value, source: &str) {
-    let english = match str_at(words, "code") {
+    let english = filed_english(words, source);
+    assert_eq!(english, text.as_str().unwrap(), "{source}: {words}");
+}
+
+fn filed_english(words: &Value, source: &str) -> String {
+    if words["join"] == "sentences" {
+        let sentences = words["of"].as_array().unwrap().iter();
+        return sentences
+            .map(|words| filed_english(words, source))
+            .collect::<Vec<_>>()
+            .join(" ");
+    }
+    match str_at(words, "code") {
         "read_inventory" => "Read the inventory.".to_owned(),
         "list_orchard" => "List the orchard folder.".to_owned(),
         "open_system_settings" => "Open System Settings.".to_owned(),
@@ -154,10 +166,13 @@ fn equal_filed_text(words: &Value, text: &Value, source: &str) {
             "Only this program runs outside the sandbox. The rest of the command stays inside."
                 .to_owned()
         }
+        "sandbox_escape_agent_writable" => {
+            "You're asked each time, because a Fonso could change a program that this command may start."
+                .to_owned()
+        }
         "skip_report" => format!("Skip the {}.", str_at(&words["values"], "report")),
         code => panic!("unknown filed phrase {code}: {source}"),
-    };
-    assert_eq!(english, text.as_str().unwrap(), "{source}: {words}");
+    }
 }
 
 fn check_card(card: &Value, source: &str, can_have_filed_words: bool) {

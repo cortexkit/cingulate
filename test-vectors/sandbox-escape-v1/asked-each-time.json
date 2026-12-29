@@ -1,0 +1,602 @@
+{
+  "both-sentences-desktop-get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "sandbox-escape-approval"
+      ],
+      "elicitationId": "el_2"
+    },
+    "reply": {
+      "result": {
+        "commandNote": "Only this program runs outside the sandbox. The rest of the command stays inside. You're asked each time, because a Fonso could change a program that this command may start.",
+        "createdAtMs": 1800000000000,
+        "default": "decline",
+        "elicitationId": "el_2",
+        "expiresAtMs": 1800000600000,
+        "facts": [],
+        "kind": "sandbox_escape",
+        "lateExecution": "notify_only",
+        "materialDamage": false,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "run_once",
+            "label": "Run once"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't run"
+          }
+        ],
+        "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
+        "requesterLabel": "reserved:aft",
+        "requesterName": "Agent Foundational Toolkit",
+        "sandboxEscape": {
+          "background": true,
+          "call_key": "sample-asked-each-time-one-program",
+          "command": "AWS_PROFILE=staging aws s3 ls",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory report in the example folder.",
+          "shell": "/example/bin/sh"
+        },
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-lark",
+          "headAgentId": "agent-lark",
+          "label": "Lark"
+        },
+        "target": {
+          "kind": "sandbox_escape",
+          "label": "Shell command"
+        },
+        "title": "Run one command outside the sandbox?",
+        "urgency": "normal",
+        "words": {
+          "command_note": {
+            "join": "sentences",
+            "of": [
+              {
+                "code": "only_this_program_runs_outside"
+              },
+              {
+                "code": "sandbox_escape_agent_writable"
+              }
+            ]
+          },
+          "options": {
+            "decline": {
+              "label": {
+                "code": "do_not_run",
+                "module": "cingulate"
+              }
+            },
+            "run_once": {
+              "label": {
+                "code": "run_once",
+                "module": "cingulate"
+              }
+            }
+          },
+          "prompt": {
+            "code": "runs_outside_sandbox_level",
+            "module": "cingulate",
+            "values": {
+              "level": "standard"
+            }
+          },
+          "target": {
+            "label": {
+              "code": "shell_command",
+              "module": "cingulate"
+            }
+          },
+          "title": {
+            "code": "run_one_command_outside_sandbox",
+            "module": "cingulate"
+          }
+        }
+      }
+    }
+  },
+  "both-sentences-file": {
+    "method": "consent.request",
+    "params": {
+      "kind": "sandbox_escape",
+      "sandbox_escape": {
+        "background": true,
+        "call_key": "sample-asked-each-time-one-program",
+        "command": "AWS_PROFILE=staging aws s3 ls",
+        "command_note": {
+          "text": "Only this program runs outside the sandbox. The rest of the command stays inside. You're asked each time, because a Fonso could change a program that this command may start.",
+          "words": {
+            "join": "sentences",
+            "of": [
+              {
+                "code": "only_this_program_runs_outside"
+              },
+              {
+                "code": "sandbox_escape_agent_writable"
+              }
+            ]
+          }
+        },
+        "cwd": "/example/orchard",
+        "escapes_level": "standard",
+        "expires_in_ms": 600000,
+        "reason": "Show the inventory report in the example folder.",
+        "shell": "/example/bin/sh"
+      }
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_2"
+      }
+    }
+  },
+  "both-sentences-phone-get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "sandbox-escape-approval"
+      ],
+      "elicitationId": "el_2"
+    },
+    "reply": {
+      "result": {
+        "commandNote": "Only this program runs outside the sandbox. The rest of the command stays inside. You're asked each time, because a Fonso could change a program that this command may start.",
+        "createdAtMs": 1800000000000,
+        "default": "decline",
+        "elicitationId": "el_2",
+        "expiresAtMs": 1800000600000,
+        "facts": [],
+        "kind": "sandbox_escape",
+        "lateExecution": "notify_only",
+        "materialDamage": false,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "run_once",
+            "label": "Run once"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't run"
+          }
+        ],
+        "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
+        "requesterLabel": "reserved:aft",
+        "requesterName": "Agent Foundational Toolkit",
+        "requirePresence": false,
+        "sandboxEscape": {
+          "background": true,
+          "call_key": "sample-asked-each-time-one-program",
+          "command": "AWS_PROFILE=staging aws s3 ls",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory report in the example folder.",
+          "shell": "/example/bin/sh"
+        },
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-lark",
+          "headAgentId": "agent-lark",
+          "label": "Lark"
+        },
+        "target": {
+          "kind": "sandbox_escape",
+          "label": "Shell command"
+        },
+        "title": "Run one command outside the sandbox?",
+        "urgency": "normal",
+        "words": {
+          "command_note": {
+            "join": "sentences",
+            "of": [
+              {
+                "code": "only_this_program_runs_outside"
+              },
+              {
+                "code": "sandbox_escape_agent_writable"
+              }
+            ]
+          },
+          "options": {
+            "decline": {
+              "label": {
+                "code": "do_not_run",
+                "module": "cingulate"
+              }
+            },
+            "run_once": {
+              "label": {
+                "code": "run_once",
+                "module": "cingulate"
+              }
+            }
+          },
+          "prompt": {
+            "code": "runs_outside_sandbox_level",
+            "module": "cingulate",
+            "values": {
+              "level": "standard"
+            }
+          },
+          "target": {
+            "label": {
+              "code": "shell_command",
+              "module": "cingulate"
+            }
+          },
+          "title": {
+            "code": "run_one_command_outside_sandbox",
+            "module": "cingulate"
+          }
+        }
+      }
+    }
+  },
+  "both-sentences-requester-get": {
+    "method": "consent.get",
+    "params": {
+      "elicitation_id": "el_2"
+    },
+    "reply": {
+      "result": {
+        "created_at_ms": 1800000000000,
+        "default": "decline",
+        "elicitation_id": "el_2",
+        "expires_at_ms": 1800000600000,
+        "facts": [],
+        "kind": "sandbox_escape",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "run_once",
+            "label": "Run once"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't run"
+          }
+        ],
+        "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
+        "requester_label": "reserved:aft",
+        "sandbox_escape": {
+          "background": true,
+          "call_key": "sample-asked-each-time-one-program",
+          "command": "AWS_PROFILE=staging aws s3 ls",
+          "command_note": {
+            "text": "Only this program runs outside the sandbox. The rest of the command stays inside. You're asked each time, because a Fonso could change a program that this command may start.",
+            "words": {
+              "join": "sentences",
+              "of": [
+                {
+                  "code": "only_this_program_runs_outside"
+                },
+                {
+                  "code": "sandbox_escape_agent_writable"
+                }
+              ]
+            }
+          },
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory report in the example folder.",
+          "shell": "/example/bin/sh"
+        },
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "agent_id": "agent-lark",
+          "head_agent_id": "agent-lark",
+          "label": "Lark"
+        },
+        "target": {
+          "kind": "sandbox_escape",
+          "label": "Shell command"
+        },
+        "title": "Run one command outside the sandbox?",
+        "urgency": "normal"
+      }
+    }
+  },
+  "desktop-get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "sandbox-escape-approval"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "commandNote": "You're asked each time, because a Fonso could change a program that this command may start.",
+        "createdAtMs": 1800000000000,
+        "default": "decline",
+        "elicitationId": "el_1",
+        "expiresAtMs": 1800000600000,
+        "facts": [],
+        "kind": "sandbox_escape",
+        "lateExecution": "notify_only",
+        "materialDamage": false,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "run_once",
+            "label": "Run once"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't run"
+          }
+        ],
+        "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
+        "requesterLabel": "reserved:aft",
+        "requesterName": "Agent Foundational Toolkit",
+        "sandboxEscape": {
+          "background": true,
+          "call_key": "sample-asked-each-time",
+          "command": "/bin/pwd",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory report in the example folder.",
+          "shell": "/example/bin/sh"
+        },
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-lark",
+          "headAgentId": "agent-lark",
+          "label": "Lark"
+        },
+        "target": {
+          "kind": "sandbox_escape",
+          "label": "Shell command"
+        },
+        "title": "Run one command outside the sandbox?",
+        "urgency": "normal",
+        "words": {
+          "command_note": {
+            "code": "sandbox_escape_agent_writable"
+          },
+          "options": {
+            "decline": {
+              "label": {
+                "code": "do_not_run",
+                "module": "cingulate"
+              }
+            },
+            "run_once": {
+              "label": {
+                "code": "run_once",
+                "module": "cingulate"
+              }
+            }
+          },
+          "prompt": {
+            "code": "runs_outside_sandbox_level",
+            "module": "cingulate",
+            "values": {
+              "level": "standard"
+            }
+          },
+          "target": {
+            "label": {
+              "code": "shell_command",
+              "module": "cingulate"
+            }
+          },
+          "title": {
+            "code": "run_one_command_outside_sandbox",
+            "module": "cingulate"
+          }
+        }
+      }
+    }
+  },
+  "file": {
+    "method": "consent.request",
+    "params": {
+      "kind": "sandbox_escape",
+      "sandbox_escape": {
+        "background": true,
+        "call_key": "sample-asked-each-time",
+        "command": "/bin/pwd",
+        "command_note": {
+          "text": "You're asked each time, because a Fonso could change a program that this command may start.",
+          "words": {
+            "code": "sandbox_escape_agent_writable"
+          }
+        },
+        "cwd": "/example/orchard",
+        "escapes_level": "standard",
+        "expires_in_ms": 600000,
+        "reason": "Show the inventory report in the example folder.",
+        "shell": "/example/bin/sh"
+      }
+    },
+    "reply": {
+      "result": {
+        "elicitation_id": "el_1"
+      }
+    }
+  },
+  "phone-get": {
+    "method": "consent.get",
+    "params": {
+      "clientFeatures": [
+        "sandbox-escape-approval"
+      ],
+      "elicitationId": "el_1"
+    },
+    "reply": {
+      "result": {
+        "commandNote": "You're asked each time, because a Fonso could change a program that this command may start.",
+        "createdAtMs": 1800000000000,
+        "default": "decline",
+        "elicitationId": "el_1",
+        "expiresAtMs": 1800000600000,
+        "facts": [],
+        "kind": "sandbox_escape",
+        "lateExecution": "notify_only",
+        "materialDamage": false,
+        "onExpiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "run_once",
+            "label": "Run once"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't run"
+          }
+        ],
+        "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
+        "requesterLabel": "reserved:aft",
+        "requesterName": "Agent Foundational Toolkit",
+        "requirePresence": false,
+        "sandboxEscape": {
+          "background": true,
+          "call_key": "sample-asked-each-time",
+          "command": "/bin/pwd",
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory report in the example folder.",
+          "shell": "/example/bin/sh"
+        },
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "agentId": "agent-lark",
+          "headAgentId": "agent-lark",
+          "label": "Lark"
+        },
+        "target": {
+          "kind": "sandbox_escape",
+          "label": "Shell command"
+        },
+        "title": "Run one command outside the sandbox?",
+        "urgency": "normal",
+        "words": {
+          "command_note": {
+            "code": "sandbox_escape_agent_writable"
+          },
+          "options": {
+            "decline": {
+              "label": {
+                "code": "do_not_run",
+                "module": "cingulate"
+              }
+            },
+            "run_once": {
+              "label": {
+                "code": "run_once",
+                "module": "cingulate"
+              }
+            }
+          },
+          "prompt": {
+            "code": "runs_outside_sandbox_level",
+            "module": "cingulate",
+            "values": {
+              "level": "standard"
+            }
+          },
+          "target": {
+            "label": {
+              "code": "shell_command",
+              "module": "cingulate"
+            }
+          },
+          "title": {
+            "code": "run_one_command_outside_sandbox",
+            "module": "cingulate"
+          }
+        }
+      }
+    }
+  },
+  "requester-get": {
+    "method": "consent.get",
+    "params": {
+      "elicitation_id": "el_1"
+    },
+    "reply": {
+      "result": {
+        "created_at_ms": 1800000000000,
+        "default": "decline",
+        "elicitation_id": "el_1",
+        "expires_at_ms": 1800000600000,
+        "facts": [],
+        "kind": "sandbox_escape",
+        "late_execution": "notify_only",
+        "material_damage": false,
+        "on_expiry": "deny",
+        "options": [
+          {
+            "effect": "grant",
+            "id": "run_once",
+            "label": "Run once"
+          },
+          {
+            "effect": "decline",
+            "id": "decline",
+            "label": "Don't run"
+          }
+        ],
+        "prompt": "Runs outside the “Standard” sandbox, with full access to your logins and files.",
+        "requester_label": "reserved:aft",
+        "sandbox_escape": {
+          "background": true,
+          "call_key": "sample-asked-each-time",
+          "command": "/bin/pwd",
+          "command_note": {
+            "text": "You're asked each time, because a Fonso could change a program that this command may start.",
+            "words": {
+              "code": "sandbox_escape_agent_writable"
+            }
+          },
+          "cwd": "/example/orchard",
+          "escapes_level": "standard",
+          "expires_in_ms": 600000,
+          "reason": "Show the inventory report in the example folder.",
+          "shell": "/example/bin/sh"
+        },
+        "scope": {},
+        "state": "pending",
+        "subject": {
+          "agent_id": "agent-lark",
+          "head_agent_id": "agent-lark",
+          "label": "Lark"
+        },
+        "target": {
+          "kind": "sandbox_escape",
+          "label": "Shell command"
+        },
+        "title": "Run one command outside the sandbox?",
+        "urgency": "normal"
+      }
+    }
+  }
+}
