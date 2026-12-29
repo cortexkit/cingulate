@@ -41,7 +41,7 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     let manifest = include_str!("../Cargo.toml");
     for pin in [
         "subc-client-rs = { version = \"=0.52.45\", features = [\"test-support\"] }",
-        "subc-daemon = { version = \"=0.82.3\", features = [\"test-support\"] }",
+        "subc-daemon = { version = \"=0.82.5\", features = [\"test-support\"] }",
         "subc-transport = \"=0.20.5\"",
         "cortexkit-test-support = \"=0.1.21\"",
     ] {
@@ -54,8 +54,8 @@ fn current_subc_releases_are_exactly_pinned_and_locked() {
     // One version of each wire crate: the test daemon speaks the same release
     // lines as the client in the shipped program.
     assert_eq!(locked_versions("subc-protocol"), ["0.40.27"]);
-    assert_eq!(locked_versions("subc-control"), ["0.52.34"]);
-    assert_eq!(locked_versions("subc-daemon"), ["0.82.3"]);
+    assert_eq!(locked_versions("subc-control"), ["0.52.35"]);
+    assert_eq!(locked_versions("subc-daemon"), ["0.82.5"]);
     assert_eq!(locked_versions("subc-transport"), ["0.20.5"]);
     assert_eq!(locked_versions("cortexkit-test-support"), ["0.1.21"]);
 }
