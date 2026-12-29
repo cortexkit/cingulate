@@ -2100,6 +2100,8 @@ async fn tapped_permissions_of_service_connections_are_confirmed() {
         assert_eq!(shown["id"], row["id"]);
         assert_eq!(shown["waiting"], json!({"reason":"needs_check"}));
         assert_eq!(shown["scope_label"], row["scope_label"]);
+        assert_eq!(shown["plugin"]["name"], "Mail");
+        assert_eq!(shown["plugin"], row["plugin"]);
     }
 
     // Both rows have the same key, but each is a permission of its own.
