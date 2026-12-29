@@ -12,7 +12,6 @@ pub const SECRET_HOUR: &str = "secret-hour";
 pub const SECRET_SIGN_IN: &str = "secret-sign-in";
 pub const SECRET_USE: &str = "secret-use-approval";
 pub const SECRET_USE_ENVELOPE: &str = "secret-use-envelope";
-pub const TRANSIENT_PREVIEW: &str = "transient-preview";
 pub const VAULT_RECOVERY_PASSKEY: &str = "vault-recovery-passkey";
 
 impl ConsentRequest {
@@ -51,7 +50,6 @@ impl ConsentRequest {
         } else {
             return Ok(None);
         }
-        need(TRANSIENT_PREVIEW, self.preview_digest.is_some());
         Ok(Some(needed))
     }
 }
