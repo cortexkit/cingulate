@@ -1,10 +1,8 @@
 #![forbid(unsafe_code)]
 
-use std::{
-    ffi::OsStr,
-    io::{self, Write as _},
-    process::ExitCode,
-};
+use std::{ffi::OsStr, process::ExitCode};
+
+use cortexkit_cli_output::{errln, outln, write_all};
 
 mod doctor;
 mod restore;
@@ -19,16 +17,12 @@ fn main() -> ExitCode {
         return restore::run(&args.collect::<Vec<_>>());
     }
     if command.as_deref() == Some(OsStr::new("--version")) {
-        let line = format!("{}\n", ck_cingulate::build_info::version_line());
-        return match print(&line) {
-            // Whoever closed the pipe had read enough of a text for people.
-            Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
-            written => written_or_failed(written),
-        };
+        outln!("{}", ck_cingulate::build_info::version_line());
+        return ExitCode::SUCCESS;
     }
     if command.as_deref() == Some(OsStr::new("--manifest")) {
         return match serde_json::to_string(&ck_cingulate::manifest()) {
-            Ok(manifest) => written_or_failed(print(&format!("{manifest}\n"))),
+            Ok(manifest) => print_document(&format!("{manifest}\n")),
             Err(error) => {
                 eprintln!("Error serializing manifest: {error}");
                 ExitCode::FAILURE
@@ -36,7 +30,7 @@ fn main() -> ExitCode {
         };
     }
     if command.as_deref() == Some(OsStr::new("--causes")) {
-        return written_or_failed(print(&ck_cingulate::causes::list().to_json()));
+        return print_document(&ck_cingulate::causes::list().to_json());
     }
     if let Err(error) = serve() {
         eprintln!("Error: {error:?}");
@@ -45,17 +39,12 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn print(text: &str) -> io::Result<()> {
-    let mut out = io::stdout().lock();
-    out.write_all(text.as_bytes())?;
-    out.flush()
-}
-
-fn written_or_failed(written: io::Result<()>) -> ExitCode {
-    match written {
+/// Print what another program reads, and fail unless all of it was written.
+fn print_document(text: &str) -> ExitCode {
+    match write_all(text.as_bytes()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("Error: the output couldn't be written: {error}");
+            errln!("Error: the output couldn't be written: {error}");
             ExitCode::FAILURE
         }
     }
