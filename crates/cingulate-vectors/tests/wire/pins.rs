@@ -803,6 +803,16 @@ fn recovery_transfer_served_manifest_covers_exact_bytes() {
 }
 
 #[test]
+fn recovery_transfer_owner_manifest_covers_exact_bytes() {
+    let name = "vault-recovery-transfer-owner-v1";
+    pin(
+        name,
+        "f921754a73fa0991bd197fd285bacd6f753ab3abaeba20454708dab60fc24081",
+    );
+    coverage(name, 3);
+}
+
+#[test]
 fn config_plan_authors_manifest_covers_exact_bytes() {
     let settings = "config-plan-authors-v1";
     pin(

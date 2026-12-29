@@ -2088,7 +2088,9 @@ never `expires_in_ms`. A new filing refuses a passed end or an issue time more
 than 120,000 ms ahead. Refiling returns the original ID, even after settlement;
 changing the statement, devices or local flag refuses with `elicitation_request_conflict`.
 This applies while the original is retained; ordinary retention and Delete History
-take precedence.
+take precedence. After a lost reply, `consent.get` with the `dedup_key` finds the card
+too, with everything as it was filed; see the
+[vault's samples](../../test-vectors/vault-recovery-transfer-owner-v1/README.md).
 
 `consent.get`, `consent.await` and `consent.answers` on the vault's own route,
 including `all_scopes` reads, carry the winning `envelope_b64url` and

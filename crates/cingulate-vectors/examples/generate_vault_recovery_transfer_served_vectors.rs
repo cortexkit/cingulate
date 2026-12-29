@@ -4,6 +4,7 @@ mod phone;
 #[allow(dead_code)]
 #[path = "../tests/support/recovery_transfer.rs"]
 mod recovery_transfer;
+#[allow(dead_code)]
 #[path = "../tests/support/recovery_transfer_served.rs"]
 mod recovery_transfer_served;
 #[path = "../tests/support/mod.rs"]

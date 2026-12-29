@@ -13,7 +13,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   gets the question, can say yes and has it in the history. No other device sees anything of it. It needs the next
   versions of Credential Vault and of your apps.
   For developers: the card kind `vault_recovery_transfer`, capability and app feature `vault-recovery-transfer`, the
-  members `devices` and `local_desktop` of `consent.app_features`, samples in `vault-recovery-transfer-served-v1`.
+  members `devices` and `local_desktop` of `consent.app_features`, samples in `vault-recovery-transfer-served-v1`
+  and, for the vault, `vault-recovery-transfer-owner-v1`.
 - For app developers: an answer to a card that Approvals doesn't know, or no longer has, is `not_found` whatever it
   carries. With `signature_b64url` or `statement` it was `elicitation_invalid_request`.
 

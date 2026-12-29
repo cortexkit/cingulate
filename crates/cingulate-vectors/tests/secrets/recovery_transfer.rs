@@ -13,6 +13,15 @@ async fn recovery_transfer_served_cards_regenerate_byte_for_byte() {
     );
 }
 
+#[tokio::test]
+async fn recovery_transfer_owner_reads_regenerate_byte_for_byte() {
+    let files = crate::recovery_transfer_served::generate_owner().await;
+    crate::whole_corpus::check(
+        &crate::support::corpus(crate::recovery_transfer_served::OWNER_CORPUS),
+        files,
+    );
+}
+
 use crate::{
     recovery_transfer::*,
     support::{vector, worker::principal, Fixture},
@@ -569,6 +578,38 @@ async fn identical_filings_keep_the_original_card_and_modified_filings_conflict_
         }
         assert_eq!(f.rows(), before);
     }
+}
+
+#[tokio::test]
+async fn the_vault_finds_a_filing_by_its_key_when_the_reply_was_lost() {
+    let f = fixture().await;
+    let filed = filing(0, &[], true);
+    let by_key = json!({"dedup_key":filed["dedup_key"]});
+    assert_eq!(
+        code(&raw(&f, &vault(), "consent.get", by_key.clone()).await),
+        "elicitation_not_found"
+    );
+    let id = file(&f, filed.clone()).await;
+    for state in ["pending", "answered"] {
+        let found = f.ok(&vault(), "consent.get", by_key.clone()).await;
+        assert_eq!(found["elicitation_id"], id);
+        assert_eq!(found["state"], state);
+        for member in ["kind", "dedup_key", "vault_recovery_transfer"] {
+            assert_eq!(found[member], filed[member], "{state}: {member}");
+        }
+        assert_eq!(
+            found["vault_recovery_transfer"]["eligible_devices"],
+            json!([])
+        );
+        let decline = answer(&id, "decline", &FEATURES);
+        f.ok(&local(), "consent.answer", decline).await;
+    }
+    // Nobody else learns that there is one.
+    let other = bind("module", principal("plexus"), RouteBindPeer::new());
+    assert_eq!(
+        code(&raw(&f, &other, "consent.get", by_key).await),
+        "elicitation_not_found"
+    );
 }
 
 #[tokio::test]

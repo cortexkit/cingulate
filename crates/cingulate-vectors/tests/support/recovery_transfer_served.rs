@@ -12,6 +12,7 @@ use crate::{
 };
 
 pub const CORPUS: &str = "vault-recovery-transfer-served-v1";
+pub const OWNER_CORPUS: &str = "vault-recovery-transfer-owner-v1";
 
 #[derive(Default)]
 struct Tape(Vec<Value>);
@@ -385,12 +386,8 @@ async fn hidden_case(reader: Stamp, features: &[&str]) -> Tape {
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {
-    let mut files = BTreeMap::new();
-    let mut put = |name: &str, tape: Tape| {
-        let doc = json!({"tag":CORPUS,"cases":tape.0});
-        let bytes = format!("{}\n", serde_json::to_string_pretty(&doc).unwrap()).into_bytes();
-        assert!(files.insert(format!("{name}.json"), bytes).is_none());
-    };
+    let mut tapes = Vec::new();
+    let mut put = |name, tape| tapes.push((name, tape));
     put("phone-wins", phone_wins().await);
     put("local-wins", local_wins().await);
     put("no-release", close_without_release().await);
@@ -410,9 +407,61 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
         "hidden-no-served-time",
         hidden_case(phone(), &[FEATURE]).await,
     );
+    corpus_files(CORPUS, tapes)
+}
+
+/// The vault files for the app on its own computer alone, loses the reply and finds
+/// the card by its key, before and after the answer.
+async fn lost_reply(statement: usize, answered_at: i64, choice: &str) -> Tape {
+    let f = fixture().await;
+    let mut tape = Tape::default();
+    let body = filing(statement, &[], true);
+    let find = || json!({"dedup_key":body["dedup_key"]});
+    let vault = vault();
+    let missing = "find-before-the-filing";
+    tape.call(&f, missing, &vault, "consent.get", find()).await;
+    let alone = "file-for-the-local-app-alone";
+    let filed = tape
+        .call(&f, alone, &vault, "consent.request", body.clone())
+        .await;
+    let waiting = "find-while-it-waits";
+    tape.call(&f, waiting, &vault, "consent.get", find()).await;
+    let id = filed["result"]["elicitation_id"].as_str().unwrap();
+    f.clock.set(answered_at);
+    let answer = match choice {
+        "allow" => signed(id, statement),
+        _ => answer(id, choice, &FEATURES),
+    };
+    let reply = tape
+        .call(&f, "local-answer", &local(), "consent.answer", answer)
+        .await;
+    assert_eq!(reply["result"]["ok"], true, "{reply}");
+    let answered = "find-after-the-answer";
+    tape.call(&f, answered, &vault, "consent.get", find()).await;
+    tape
+}
+
+pub async fn generate_owner() -> BTreeMap<String, Vec<u8>> {
+    let tapes = vec![
+        ("lost-reply-allowed", lost_reply(1, END - 1, "allow").await),
+        (
+            "lost-reply-declined",
+            lost_reply(0, NOW + 1000, "decline").await,
+        ),
+    ];
+    corpus_files(OWNER_CORPUS, tapes)
+}
+
+fn corpus_files(name: &str, tapes: Vec<(&str, Tape)>) -> BTreeMap<String, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    for (file, tape) in tapes {
+        let doc = json!({"tag":name,"cases":tape.0});
+        let bytes = format!("{}\n", serde_json::to_string_pretty(&doc).unwrap()).into_bytes();
+        assert!(files.insert(format!("{file}.json"), bytes).is_none());
+    }
     files.insert(
         "README.md".into(),
-        fs::read(corpus(CORPUS).join("README.md")).unwrap(),
+        fs::read(corpus(name).join("README.md")).unwrap(),
     );
     let sums: String = files
         .iter()
