@@ -269,7 +269,7 @@ jobs:
           rm -f "$CERTIFICATE_PATH"
 
       - name: Generate third-party notices
-        uses: cortexkit/commons/.github/actions/third-party-notices@2821cae466d14a7bd470215ab79b33406ec1bfd3
+        uses: cortexkit/commons/.github/actions/third-party-notices@5a820206fed9f3e3822a08bcc8823418b3e9558b
         with:
           manifest-paths: crates/ck-cingulate/Cargo.toml
           target: ${{ matrix.notices_target || matrix.target }}
@@ -301,7 +301,7 @@ jobs:
       - name: Make the macOS app
         if: matrix.asset_os == 'darwin'
         id: macos-app
-        uses: cortexkit/commons/.github/actions/macos-module-app@43dd56f680310f2eef22b11b272d2497ef17caf0
+        uses: cortexkit/commons/.github/actions/macos-module-app@5a820206fed9f3e3822a08bcc8823418b3e9558b
         with:
           mode: build
           module-id: cingulate
@@ -316,7 +316,7 @@ jobs:
 
       - name: Check the finished macOS ZIP
         if: matrix.asset_os == 'darwin'
-        uses: cortexkit/commons/.github/actions/macos-module-app@43dd56f680310f2eef22b11b272d2497ef17caf0
+        uses: cortexkit/commons/.github/actions/macos-module-app@5a820206fed9f3e3822a08bcc8823418b3e9558b
         with:
           mode: check
           module-id: cingulate
@@ -369,7 +369,7 @@ jobs:
           fi
 
       - name: Check third-party notices in the release ZIP
-        uses: cortexkit/commons/.github/actions/third-party-notices@2821cae466d14a7bd470215ab79b33406ec1bfd3
+        uses: cortexkit/commons/.github/actions/third-party-notices@5a820206fed9f3e3822a08bcc8823418b3e9558b
         with:
           mode: check
           manifest-paths: crates/ck-cingulate/Cargo.toml
