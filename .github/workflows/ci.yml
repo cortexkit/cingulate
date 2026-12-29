@@ -40,12 +40,17 @@ jobs:
   # dependency comes from crates.io, and no step reads a sibling checkout.
   test:
     name: Test (${{ matrix.os }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner || 'macos-15-intel' }}
     strategy:
       # One platform failing must not hide the others' results.
       fail-fast: false
       matrix:
-        os: [ubuntu, macos, windows]
+        os: [ubuntu, macos, macos-intel, windows]
+        # The tests take twice as long on an Intel Mac as on the slowest other system.
+        # So they run there on main and for a release, and a branch doesn't wait for
+        # them. An `include` would add the job again; hence the defaults for it below
+        # and at `runs-on`.
+        exclude: ${{ fromJSON((inputs.ref || github.ref == 'refs/heads/main') && '[]' || '[{"os":"macos-intel"}]') }}
         include:
           - os: ubuntu
             runner: ubuntu-latest
@@ -89,7 +94,7 @@ jobs:
       # every system that they compile, the job "Vectors and independence" builds all
       # generators, and the few tests inside them run as part of the test programs too.
       - name: Test
-        run: cargo test --workspace ${{ matrix.targets }} --locked
+        run: cargo test --workspace ${{ matrix.targets || '--lib --bins --tests' }} --locked
 
       # Not part of the step above: the examples in READMEs and doc comments.
       - name: Test the documentation's examples

@@ -113,7 +113,7 @@ them; see [SECURITY.md](SECURITY.md).
 
 ## Install
 
-Cingulate runs as a module under the CortexKit supervisor. Release binaries for macOS (arm64),
+Cingulate runs as a module under the CortexKit supervisor. Release binaries for macOS (arm64, x64),
 Linux (x64, arm64) and Windows (x64, arm64) are published on this repository's
 [releases](https://github.com/cortexkit/cingulate/releases) page, each zip with a SHA-256
 sidecar, and are installed with:
@@ -136,7 +136,7 @@ release manifest and refuses a Core version below that minimum.
 Each release's notes and `release-manifest.json` name the minimum core. `ck-cingulate` is not
 published to crates.io, so `cargo install` does not install it.
 
-A version is built once. `gh workflow run release.yml --ref main` builds the packages of all five
+A version is built once. `gh workflow run release.yml --ref main` builds the packages of all six
 systems, tests the same commit and publishes nothing; the files are in the run's artifact
 `release-files`. After they have been installed and tested, the tag `v<version>` on that commit
 publishes exactly these files, without building again.

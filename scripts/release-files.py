@@ -20,6 +20,7 @@ from zipfile import BadZipFile, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAMS = {
     "darwin-arm64": "Approvals.app/Contents/MacOS/ck-cingulate",
+    "darwin-x64": "Approvals.app/Contents/MacOS/ck-cingulate",
     "linux-arm64": "ck-cingulate",
     "linux-x64": "ck-cingulate",
     "windows-arm64": "ck-cingulate.exe",
