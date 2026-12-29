@@ -22,6 +22,16 @@ const SPENDING: [&str; 15] = [
     include_str!("../fixtures/service-spending-words-v2/used-up.json"),
 ];
 
+const MEDIA: [&str; 7] = [
+    include_str!("../fixtures/service-media-words-v1/allowances.json"),
+    include_str!("../fixtures/service-media-words-v1/image.json"),
+    include_str!("../fixtures/service-media-words-v1/limit.json"),
+    include_str!("../fixtures/service-media-words-v1/music.json"),
+    include_str!("../fixtures/service-media-words-v1/speech.json"),
+    include_str!("../fixtures/service-media-words-v1/transcription.json"),
+    include_str!("../fixtures/service-media-words-v1/video.json"),
+];
+
 /// An app that shows everything on these cards, but can't sign a permission.
 const FEATURES: [&str; 3] = [
     "transient-preview",
@@ -49,6 +59,10 @@ fn filings() -> Vec<(Stamp, Value)> {
         assert_eq!(recorded["method"], "consent.request");
         (module("astrocyte"), recorded["params"].clone())
     });
+    let media = MEDIA.into_iter().map(|filing| {
+        let filing: Value = serde_json::from_str(filing).unwrap();
+        (module("astrocyte"), filing)
+    });
     let returned: Vec<Value> = serde_json::from_str(include_str!(
         "../fixtures/service-returned-computer-words-v1/cases.json"
     ))
@@ -71,8 +85,12 @@ fn filings() -> Vec<(Stamp, Value)> {
         };
         (filer, filing)
     });
-    let all: Vec<_> = spending.chain(returned).chain(plugins).collect();
-    assert_eq!(all.len(), 35);
+    let all: Vec<_> = spending
+        .chain(media)
+        .chain(returned)
+        .chain(plugins)
+        .collect();
+    assert_eq!(all.len(), 42);
     all
 }
 
@@ -124,5 +142,28 @@ async fn after_a_lost_reply_the_same_filing_finds_its_card_and_english_only_make
         let open = read(json!({"dedup_key": filing["dedup_key"]})).await;
         assert_eq!(open["elicitation_id"], new);
         assert_eq!(open["state"], "pending");
+    }
+}
+
+#[tokio::test]
+async fn a_media_question_without_facts_is_served_in_english_as_filed() {
+    let f = Fixture::open(None).await;
+    let filing: Value = serde_json::from_str(include_str!(
+        "../fixtures/service-media-words-v1/image-legacy.json"
+    ))
+    .unwrap();
+    let id = f
+        .request(&flow_card_requester("astrocyte", false), filing.clone())
+        .await;
+    let card = ok(
+        &f.handler,
+        &operator(),
+        "consent.get",
+        json!({"elicitationId": id, "clientFeatures": FEATURES}),
+    )
+    .await;
+    assert!(card.get("words").is_none());
+    for text in ["title", "prompt", "facts"] {
+        assert_eq!(card[text], filing[text], "{text}");
     }
 }

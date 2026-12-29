@@ -1939,6 +1939,10 @@ async fn a_shared_denial_of_service_connections_is_shown_and_lifted() {
     assert!(row(&cedar["id"]).get("line").is_none());
     assert_eq!(row(&cedar["id"])["scope_label"], cedar["scope_label"]);
     assert_eq!(row(&stopped["id"])["stopped_by"], cedar["id"]);
+    for listed in rows {
+        assert!(listed["plugin"]["id"].is_string());
+        assert_eq!(row(&listed["id"])["plugin"], listed["plugin"]);
+    }
 
     let reply = page
         .prepare("lift", std::slice::from_ref(everybody))
@@ -1990,8 +1994,10 @@ async fn permissions_that_do_not_count_yet_say_so_to_every_app() {
         assert_eq!(shown.len(), rows.len());
         for row in rows {
             let shown = shown.iter().find(|shown| shown["id"] == row["id"]).unwrap();
-            assert_eq!(shown.get("problem"), row.get("problem"), "{shown}");
-            assert_eq!(shown["scope_label"], row["scope_label"]);
+            for member in ["problem", "scope_label", "plugin"] {
+                assert_eq!(shown.get(member), row.get(member), "{shown}");
+            }
+            assert!(shown["plugin"]["id"].is_string());
         }
     }
 }
@@ -2023,7 +2029,14 @@ async fn the_words_of_a_row_reach_every_app() {
         assert_eq!(shown.len(), rows.len());
         for row in rows {
             let shown = shown.iter().find(|shown| shown["id"] == row["id"]).unwrap();
-            for member in ["words", "subject_label", "scope_label", "problem"] {
+            for member in [
+                "words",
+                "subject_label",
+                "scope_label",
+                "problem",
+                "plugin",
+                "service",
+            ] {
                 assert_eq!(shown.get(member), row.get(member), "{shown}");
             }
         }
