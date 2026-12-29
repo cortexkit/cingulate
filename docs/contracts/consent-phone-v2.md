@@ -1613,6 +1613,19 @@ the everyday key that can sign on a tap. After the check, read `consent.get` aga
 still eligible and pending, before its exclusive expiry. A stale card or a
 missing connection can't produce a yes.
 
+The envelope's `issued_at_ms` is the time of the yes by the giver's clock, taken as
+described under [the computer's time](#the-computers-time-0720) when the envelope is
+built, before the system asks the person. It must not be before the statement's
+`issued_at_ms`, must be before its `expires_at_ms`, and at most 120 seconds ahead of the
+giver when the answer arrives. There is no maximum age: a slow system prompt changes
+nothing, as long as the answer arrives before the end. Never change the time after
+signing; if the end has passed meanwhile, throw the signature away.
+
+If the giver's clock was set back after the statement was written, the time of the yes
+can lie before the statement's `issued_at_ms`. Don't sign then, and don't use the
+statement's time instead. Read the card again: a yes is possible as soon as the
+computer's time has reached it. Until then, say that the computer's clock is wrong.
+
 - `choiceId: "allow"` takes `envelope_b64url` and `signature_b64url` in addition
   to `elicitationId` and `clientFeatures`. The signature is over the original
   canonical envelope bytes. The vault checks it; Approvals does not verify it.
