@@ -1,6 +1,10 @@
 #![forbid(unsafe_code)]
 
-use std::{ffi::OsStr, process::ExitCode};
+use std::{
+    ffi::OsStr,
+    io::{self, Write as _},
+    process::ExitCode,
+};
 
 mod doctor;
 mod restore;
@@ -15,15 +19,16 @@ fn main() -> ExitCode {
         return restore::run(&args.collect::<Vec<_>>());
     }
     if command.as_deref() == Some(OsStr::new("--version")) {
-        println!("{}", ck_cingulate::build_info::version_line());
-        return ExitCode::SUCCESS;
+        let line = format!("{}\n", ck_cingulate::build_info::version_line());
+        return match print(&line) {
+            // Whoever closed the pipe had read enough of a text for people.
+            Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+            written => written_or_failed(written),
+        };
     }
     if command.as_deref() == Some(OsStr::new("--manifest")) {
         return match serde_json::to_string(&ck_cingulate::manifest()) {
-            Ok(manifest) => {
-                println!("{manifest}");
-                ExitCode::SUCCESS
-            }
+            Ok(manifest) => written_or_failed(print(&format!("{manifest}\n"))),
             Err(error) => {
                 eprintln!("Error serializing manifest: {error}");
                 ExitCode::FAILURE
@@ -31,14 +36,29 @@ fn main() -> ExitCode {
         };
     }
     if command.as_deref() == Some(OsStr::new("--causes")) {
-        print!("{}", ck_cingulate::causes::list().to_json());
-        return ExitCode::SUCCESS;
+        return written_or_failed(print(&ck_cingulate::causes::list().to_json()));
     }
     if let Err(error) = serve() {
         eprintln!("Error: {error:?}");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+fn print(text: &str) -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    out.write_all(text.as_bytes())?;
+    out.flush()
+}
+
+fn written_or_failed(written: io::Result<()>) -> ExitCode {
+    match written {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: the output couldn't be written: {error}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn logger_crates() -> cortexkit_log::Crates {
