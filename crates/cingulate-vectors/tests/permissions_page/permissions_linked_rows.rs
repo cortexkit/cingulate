@@ -381,7 +381,8 @@ async fn target_also_listed_in_ended_is_not_filtered_out() {
 
 #[tokio::test]
 async fn a_successful_revoke_without_a_live_pressed_row_has_no_ended() {
-    for read_failed in [false, true] {
+    // Without a list, a removal by `targets` stops before it asks the module.
+    for (read_failed, batch) in [(false, false), (true, false), (false, true)] {
         let rows = rows(false);
         let mut provider = provider(&rows[1..]);
         if read_failed {
@@ -389,10 +390,14 @@ async fn a_successful_revoke_without_a_live_pressed_row_has_no_ended() {
         }
         provider.revoke = Answer::Reply(json!({"outcome":"revoked","ended":REPOS}));
         let fixture = open(provider).await;
-        assert_eq!(
-            revoke(&fixture, target()).await,
-            json!({"outcome":"revoked"})
-        );
+        let result = if batch {
+            let reply = revoke(&fixture, targets("this_computer", target())).await;
+            reply["results"][0].clone()
+        } else {
+            revoke(&fixture, target()).await
+        };
+        assert_eq!(result["outcome"], "revoked", "{result}");
+        assert!(result.get("ended").is_none(), "{result}");
         assert_eq!(
             history(&fixture).await["entries"].as_array().unwrap().len(),
             1
