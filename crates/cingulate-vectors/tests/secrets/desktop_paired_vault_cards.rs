@@ -343,6 +343,28 @@ async fn record(files: &mut BTreeMap<String, Vec<u8>>, sample: Sample) {
     daemon.shutdown().await;
 }
 
+/// An app can send its whole list of features with every call, also with names that
+/// the card doesn't need or that this version doesn't know.
+#[tokio::test]
+async fn feature_names_that_a_card_does_not_need_change_nothing() {
+    let mut plain = BTreeMap::new();
+    for sample in samples() {
+        record(&mut plain, sample).await;
+    }
+    let mut more = BTreeMap::new();
+    for mut sample in samples() {
+        let features = sample.answer["clientFeatures"].as_array_mut().unwrap();
+        features.extend([json!("folder-choice"), json!("a-later-feature")]);
+        record(&mut more, sample).await;
+    }
+    for sample in samples() {
+        for step in ["get-reply", "answer-confirmed-reply"] {
+            let file = format!("{}-{step}.json", sample.name);
+            assert_eq!(more[&file], plain[&file], "{file}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn desktop_paired_vault_cards_vectors_match_real_handler() {
     let root = support::corpus(CORPUS);

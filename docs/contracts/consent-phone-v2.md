@@ -67,6 +67,13 @@ offer every choice it was served:
   digest, an ID or `expiresAtMs`, still has to agree with it where this contract says so.
 - [`words`](#the-facts-of-a-cards-texts-0890) can be ignored. The English text is complete.
 
+**You can send your whole `clientFeatures` list with every call.** Approvals ignores
+the names that a card doesn't need and those that it doesn't know. For some kinds of
+cards the other members of an answer are closed; that doesn't concern the names in this
+list. Name only what your app can do: on a card that a feature is about, its name can
+change the form of the answer. With `option-grant`, for example, an answer that gives a
+shared permission has to be signed.
+
 Four members predate this rule and go to every app. An app must know them:
 
 | Member | If an app ignores it |
