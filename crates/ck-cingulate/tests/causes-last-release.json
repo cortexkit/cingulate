@@ -633,9 +633,14 @@
       "about": "The person kept more choices for the ability."
     },
     {
+      "code": "by_command",
+      "as": "value",
+      "about": "A command on the computer gave or ended a permission or rule. Nobody was asked to verify it's them, so it could have been the person, a Fonso or a script."
+    },
+    {
       "code": "by_command_line",
       "as": "value",
-      "about": "A permission or rule ended when the person used a command in the terminal."
+      "about": "The person gave or ended a permission or rule with a command in the terminal and verified that it's them."
     },
     {
       "code": "by_plugin_off",
