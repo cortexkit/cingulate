@@ -68,6 +68,7 @@ fn read(
         "a_permission_in" => format!("a permission in {}", thing(&v["module"])),
         "every_fonso" => "Every Fonso".into(),
         "you" => "You".into(),
+        "warning" => "Warning".into(),
         "everyone_in" => format!("Everyone in {}", text(v, "project")),
         "about" | "permission" | "do_not_allow_rule" | "kept_by" | "revoked_on" | "removed_on"
         | "revoked_with" | "removed_with" | "no_longer_counts" | "allowed_with" | "set_with"

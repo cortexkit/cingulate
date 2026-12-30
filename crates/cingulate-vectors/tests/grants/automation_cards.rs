@@ -29,6 +29,7 @@ async fn an_app_gets_the_texts_of_an_automation_card_as_filed_and_answers_it() {
                     ("title", "title"),
                     ("prompt", "prompt"),
                     ("facts", "facts"),
+                    ("warnings", "warnings"),
                     ("noAnswer", "no_answer"),
                     ("flowDecision", "flow_decision"),
                 ] {
@@ -54,8 +55,12 @@ async fn an_app_gets_the_texts_of_an_automation_card_as_filed_and_answers_it() {
                 let own = json!({"elicitation_id":id});
                 let read = f.ok(&filer, "consent.get", own).await;
                 assert_eq!(read["answered_choice_id"], choice, "{name}");
-                // The history keeps every line but the hash, which tells a person nothing.
-                let mut facts = filing["facts"].as_array().unwrap().clone();
+                // The history keeps every line but the hash, which tells a person nothing. It
+                // starts with what the card warned of.
+                let mut facts: Vec<_> = (filing["warnings"].as_array().into_iter().flatten())
+                    .map(|text| json!({"label":"Warning", "value":text}))
+                    .collect();
+                facts.extend(filing["facts"].as_array().unwrap().iter().cloned());
                 facts.retain(|fact| fact["label"] != "Code hash");
                 let kept = f.history_entry(&id);
                 assert_eq!(kept["facts"], json!(facts), "{name}: history");

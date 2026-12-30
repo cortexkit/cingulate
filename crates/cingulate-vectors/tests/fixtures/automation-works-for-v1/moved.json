@@ -57,10 +57,6 @@
         "value": "1"
       },
       {
-        "label": "Came with a move",
-        "value": "This automation ran on another computer. Approving it lets it run here too."
-      },
-      {
         "label": "Sends digests to",
         "value": "Sample Agent, delivered with its next turn"
       },
@@ -125,7 +121,10 @@
       "label": "moved-room-queue v1"
     },
     "title": "New automation",
-    "urgency": "normal"
+    "urgency": "normal",
+    "warnings": [
+      "This automation ran on another computer. Approving it lets it run here too."
+    ]
   },
   "provider": "cingulate"
 }

@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The history says what a request warned you about, for example that you had removed this automation before.
+- When a command in the terminal ends permissions for several keys at once, the history names each key and counts them
+  right. Before, it showed one line without a name.
 - For developers: `own-app-keys/v1`. The key book of Connected Devices can name the Alfonso of another computer, which
   counts for shared permissions. Approvals doesn't accept its key for an answer to a card.
 

@@ -359,6 +359,9 @@
               ],
               "id": "rm_report_orchard-tools:long-1",
               "kind": "permission_removed",
+              "subject": {
+                "label": "You"
+              },
               "summary": "Revoked · Read the orchard notes in garden-01, garden-02, garden-03, garden-04, garden-05, garden-06, gard… · and 3 more",
               "was": "allow",
               "words": {
@@ -432,6 +435,12 @@
                     }
                   }
                 ],
+                "subject": {
+                  "label": {
+                    "code": "you",
+                    "module": "cingulate"
+                  }
+                },
                 "summary": {
                   "join": "dots",
                   "of": [

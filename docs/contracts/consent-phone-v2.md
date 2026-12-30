@@ -772,7 +772,7 @@ An entry has these members. One without a value is left out.
 | `subject` | Who asked, or who held a permission reported by a module: `agentId`, `headAgentId`, `label`, `viaWorker`, `workerTitle`, `quickSession`, `project`, and `federated` as on cards. `label` is from the time of the entry and can hold an id, so prefer the name of `headAgentId` in `names`. |
 | `about` | `["<agent id>", …]`: the Fonsos the entry is about when they didn't ask themselves, in order and without the ones in `subject`. A permission card of the vault has the vault as its `subject` and names here whom the permission is for. It has everyone the card named, whatever was chosen. |
 | `summary` | One line that says what was asked or changed. |
-| `title`, `prompt`, `target`, `facts` | As on the card, with `target.id` if it had one. After a lasting answer about files, `facts` always has “Covers” with what was allowed, even if only the button said it on the card (0.98.0). |
+| `title`, `prompt`, `target`, `facts` | As on the card, with `target.id` if it had one. After a lasting answer about files, `facts` always has “Covers” with what was allowed, even if only the button said it on the card (0.98.0). The card's `warnings` stand first in `facts`, each with the label “Warning” (0.99.0). |
 | `details` | `[{label, value, code?}]`: what exactly was asked for or changed, where the members above don't say it. |
 | `refused` | The same for what the person left out. Only when they allowed a part. |
 | `choice` | `id`, `label` (the button as it was pressed), `effect`, `answer` and `standing`. |

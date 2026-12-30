@@ -18,7 +18,7 @@
 //! else wrote is kept as it is and never searched for them.
 use cingulate_decode::{
     hidden_characters::{is_strict_name_hidden, replace_line_hidden, replace_sentence_hidden},
-    lowercase_hex, AccessRequest, Target,
+    AccessRequest, Target,
 };
 use rusqlite::{functions::FunctionFlags, params, Connection};
 use serde::{Deserialize, Serialize};
@@ -428,15 +428,10 @@ fn card(record: &ElicitationRecord, program_computer: Option<&str>) -> Option<Ro
             label: sentence(&record.request.target.label),
             id: record.request.target.id.as_deref().map(line),
         }),
-        facts: record
-            .request
-            .facts
-            .iter()
-            // The digest of an automation's code, which tells a person nothing.
-            .filter(|fact| !lowercase_hex(&fact.value, 64))
-            .map(|fact| Pair {
-                label: sentence(&fact.label),
-                value: sentence(&fact.value),
+        facts: card_words::rows(record)
+            .map(|(label, value, _)| Pair {
+                label: sentence(label),
+                value: sentence(value),
                 ..Pair::default()
             })
             .collect(),

@@ -20,23 +20,44 @@ pub(super) fn retained(
     if let Some(option) = option {
         card["options"] = json!([{"id": option.id, "label": record.taken_label(option)}]);
     }
-    if let Some(fact_words) = words.get("facts").and_then(Value::as_array) {
-        // History leaves out code digests, including when a digest lies in the
-        // middle of the file's facts. Keep the same indices on both sides.
-        let (facts, fact_words): (Vec<_>, Vec<_>) = request
-            .facts
-            .iter()
-            .zip(fact_words)
-            .filter(|(fact, _)| !lowercase_hex(&fact.value, 64))
-            .unzip();
-        if !facts.is_empty() {
-            card["facts"] = json!(facts);
-            let mut words = words.clone();
-            words["facts"] = json!(fact_words);
-            return project(record, card, &words);
-        }
+    let (facts, fact_words): (Vec<_>, Vec<_>) = rows(record)
+        .map(|(label, value, filed)| {
+            let words = match filed {
+                Filed::Warning(index) => json!({
+                    "label": {"module": "cingulate", "code": "warning"},
+                    "value": words["warnings"][index],
+                }),
+                Filed::Fact(index) => words["facts"][index].clone(),
+            };
+            (json!({"label": label, "value": value}), words)
+        })
+        .unzip();
+    if facts.is_empty() {
+        return project(record, card, words);
     }
-    project(record, card, words)
+    card["facts"] = json!(facts);
+    let mut words = words.clone();
+    words["facts"] = json!(fact_words);
+    project(record, card, &words)
+}
+
+/// Where a row of an entry stood on the card.
+pub(super) enum Filed {
+    Warning(usize),
+    Fact(usize),
+}
+
+/// The rows that an entry keeps as its `facts`, as label and value: first the card's
+/// warnings, because they were the reason to think twice, then its facts. The digest of
+/// an automation's code is left out, it tells a person nothing.
+pub(super) fn rows(record: &ElicitationRecord) -> impl Iterator<Item = (&str, &str, Filed)> {
+    let request = &record.request;
+    let warnings = (request.warnings.iter().flatten().enumerate())
+        .map(|(index, text)| ("Warning", text.as_str(), Filed::Warning(index)));
+    let facts = (request.facts.iter().enumerate())
+        .filter(|(_, fact)| !lowercase_hex(&fact.value, 64))
+        .map(|(index, fact)| (fact.label.as_str(), fact.value.as_str(), Filed::Fact(index)));
+    warnings.chain(facts)
 }
 
 fn project(record: &ElicitationRecord, mut card: Value, words: &Value) -> Option<Value> {

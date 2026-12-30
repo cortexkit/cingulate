@@ -61,6 +61,44 @@ fn history_keeps_only_words_for_the_texts_it_records() {
     assert_eq!(shown["words"]["facts"].as_array().unwrap().len(), 2);
 }
 
+/// The card's `warnings` stand before its `facts` in the entry, each with the words that
+/// were filed for it. The digest of the code is left out, and the words of the rows after
+/// it must not shift.
+#[test]
+fn history_shows_what_the_card_warned_of_first() {
+    let f = Scratch::new();
+    let mut body = sample("automation-file");
+    body["facts"] = json!([
+        {"label":"Code digest","value":"ab".repeat(32)}, {"label":"Site","value":"example.com"}
+    ]);
+    body["words"]["facts"] = json!([
+        {"label":{"code":"code_digest"},"value":"as_written"},
+        {"label":{"code":"site"},"value":"as_written"}
+    ]);
+    let id = f.file(body.clone());
+    let choice = body["options"][0]["id"].as_str().unwrap();
+    f.answer(&id, choice, 1001).unwrap();
+    let shown = &f.shown()[0];
+    assert_eq!(
+        shown["facts"],
+        json!([
+            {"label":"Warning","value":body["warnings"][0]},
+            {"label":"Site","value":"example.com"}
+        ])
+    );
+    let words = &shown["words"]["facts"];
+    assert_eq!(
+        words[0]["label"],
+        json!({"module":"cingulate","code":"warning"})
+    );
+    assert_eq!(
+        words[0]["value"]["code"],
+        body["words"]["warnings"][0]["code"]
+    );
+    assert_ne!(words[0]["value"]["module"], "cingulate");
+    assert_eq!(words[1]["label"]["code"], "site");
+}
+
 #[test]
 fn oversized_card_words_do_not_displace_history_phrases() {
     let f = Scratch::new();

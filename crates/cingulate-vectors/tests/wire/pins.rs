@@ -761,9 +761,9 @@ fn answer_history_words_manifest_covers_exact_bytes() {
     let name = "answer-history-words-v1";
     pin(
         name,
-        "76b7413550d4947a49160f9df0f8df139ecd9a0b4fdd67ddc079e1bfb45d8097",
+        "9c65a7e697621ebd6f0cda2349ffbc91bc36d5b1d6098bcbf324cb1ca409ae28",
     );
-    coverage(name, 7);
+    coverage(name, 8);
 }
 
 #[test]
@@ -771,7 +771,7 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "c835e2cfb00319c26a8ca2753cc2e5923c9522c10f77fe097e1da473f222277e",
+        "a6431f676479aad5a2c8ef3b2fad6354444144d12cc3eff813765feb072f126e",
     );
     coverage(causes, 17);
 }

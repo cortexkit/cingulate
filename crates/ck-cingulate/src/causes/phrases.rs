@@ -345,6 +345,11 @@ pub(super) const PHRASES: &[Phrase] = &[
         "title",
         "Title of the same card when a worker of a Fonso asks.",
     ),
+    Phrase::new(
+        "warning",
+        "label",
+        "Label of a row in the history: a sentence that the card showed as a warning before the person answered.",
+    ),
     Phrase::new("what_for", "label", "Beside the reason someone gave for asking, in their own words."),
     Phrase::new("always_programs", "label", "Beside the programs allowed to run outside the sandbox in this project."),
     Phrase::new("project", "label", "Beside the project's folder, where this permission counts."),

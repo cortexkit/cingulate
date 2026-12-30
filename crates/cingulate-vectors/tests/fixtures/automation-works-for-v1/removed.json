@@ -49,10 +49,6 @@
         "value": "2"
       },
       {
-        "label": "Removed before",
-        "value": "You removed this automation. Approving it lets it run again."
-      },
-      {
         "label": "Author",
         "value": "Sample Agent (verified)"
       }
@@ -114,7 +110,10 @@
       "label": "removed-queue v2"
     },
     "title": "Automation update",
-    "urgency": "normal"
+    "urgency": "normal",
+    "warnings": [
+      "You removed this automation. Approving it lets it run again."
+    ]
   },
   "provider": "cingulate"
 }

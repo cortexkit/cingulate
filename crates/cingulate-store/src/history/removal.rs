@@ -280,10 +280,12 @@ impl ConsentStore {
                 (first, None, single(&mut details), 0)
             } else {
                 let subject = first.filter(|first| {
-                    first.agent_id.is_some()
-                        && rows.iter().all(|row| {
-                            reported_holder(row).and_then(|who| who.agent_id) == first.agent_id
+                    rows.iter().all(|row| {
+                        reported_holder(row).is_some_and(|who| match &first.agent_id {
+                            Some(id) => who.agent_id.as_ref() == Some(id),
+                            None => who.agent_id.is_none() && who.label == first.label,
                         })
+                    })
                 });
                 if subject.is_none() {
                     for row in rows {
@@ -299,7 +301,7 @@ impl ConsentStore {
                 let start = details.len();
                 details.extend(
                     rows.iter()
-                        .map(|row| permission_line(row, permission.module_id)),
+                        .map(|row| permission_line(row, rows, permission.module_id)),
                 );
                 details.extend(more_line(extra, words.row));
                 (
@@ -519,14 +521,24 @@ fn pressed_line(pressed: &str, unknown_hand: bool, words: &Words, change: Change
     Some(Pair::labeled(words.with.0, words.with.1, text).with_value(Phrase::new(code)))
 }
 
-fn permission_line(row: &Value, module: &str) -> Pair {
+/// One of several rows. The text of a row can leave out what it's about, for example
+/// "can read this key". Where another row says the same about something else, the line
+/// names both, and the entry stays in English.
+fn permission_line(row: &Value, rows: &[&Value], module: &str) -> Pair {
     let text = row_text(row, "scope_label").unwrap_or_default();
+    let about = row_text(row, "subject_label");
     let (label, code) = if row["effect"] == "deny" {
         ("Don't allow", "do_not_allow_rule")
     } else {
         ("Permission", "permission")
     };
-    filed_line(row, module, label, code, "scope_label", text)
+    let same_text = |other: &&Value| {
+        row_text(other, "scope_label") == Some(text) && row_text(other, "subject_label") != about
+    };
+    match about.filter(|_| rows.iter().any(same_text)) {
+        Some(about) => Pair::labeled(label, code, sentence(&format!("{about}: {text}"))),
+        None => filed_line(row, module, label, code, "scope_label", text),
+    }
 }
 
 fn more_line(count: u64, (label, code): (&'static str, &'static str)) -> Option<Pair> {

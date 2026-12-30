@@ -2248,6 +2248,11 @@
       ]
     },
     {
+      "code": "warning",
+      "as": "label",
+      "about": "Label of a row in the history: a sentence that the card showed as a warning before the person answered."
+    },
+    {
       "code": "what_for",
       "as": "label",
       "about": "Beside the reason someone gave for asking, in their own words."

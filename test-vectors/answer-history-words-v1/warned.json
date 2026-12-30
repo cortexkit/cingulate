@@ -1,0 +1,95 @@
+{
+  "case": "warned",
+  "steps": [
+    {
+      "clockMs": 1799830800000,
+      "reply": {
+        "result": {
+          "entries": [
+            {
+              "answeredAtMs": 1799830800000,
+              "answeredBy": {
+                "kind": "person",
+                "surface": "operator_app"
+              },
+              "choice": {
+                "answer": "Allowed once",
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              "facts": [
+                {
+                  "label": "Warning",
+                  "value": "You removed this plan before."
+                },
+                {
+                  "label": "Site",
+                  "value": "example.com"
+                }
+              ],
+              "id": "el_1",
+              "kind": "package",
+              "prompt": "It runs again.",
+              "subject": {
+                "agentId": "agent-cedar",
+                "headAgentId": "agent-cedar",
+                "label": "Cedar"
+              },
+              "summary": "Install watering-plan v2",
+              "target": {
+                "kind": "browser",
+                "label": "Browser"
+              },
+              "title": "Update the watering plan?",
+              "words": {
+                "choice": {
+                  "answer": {
+                    "code": "answer_once",
+                    "module": "cingulate"
+                  }
+                },
+                "facts": [
+                  {
+                    "label": {
+                      "code": "warning",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  },
+                  {
+                    "label": "as_written",
+                    "value": "as_written"
+                  }
+                ],
+                "prompt": "as_written",
+                "summary": {
+                  "code": "history_install_package",
+                  "module": "cingulate",
+                  "values": {
+                    "package": "watering-plan",
+                    "version": "2"
+                  }
+                },
+                "target": {
+                  "label": "as_written"
+                },
+                "title": "as_written"
+              }
+            }
+          ],
+          "names": {
+            "agent-cedar": "Cedar"
+          },
+          "servedAtMs": 1799830800000
+        }
+      },
+      "request": {
+        "method": "consent.history",
+        "params": {}
+      },
+      "route": "phone",
+      "story": "a card with a warning"
+    }
+  ]
+}

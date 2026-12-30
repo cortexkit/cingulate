@@ -87,6 +87,7 @@ fn rows(params: &Value, given: bool) -> Result<(Vec<&Value>, bool), Refusal> {
         if !distinct.iter().any(|first| {
             first["holder"] == row["holder"]
                 && first["effect"] == row["effect"]
+                && first["subject_label"] == row["subject_label"]
                 && first["scope_label"] == row["scope_label"]
         }) {
             distinct.push(row);

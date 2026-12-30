@@ -126,6 +126,25 @@ async fn several_rows_are_counted_once_each_and_the_agent_filter_finds_every_hol
     }
 }
 
+/// One command can end permissions of several programs. Then none of them stands for all.
+#[tokio::test]
+async fn several_rows_name_a_holder_only_if_it_held_them_all() {
+    let f = Fixture::open(None).await;
+    for (i, (second, subject)) in [("garden", Some("garden")), ("orchard", None)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut params = given();
+        params["id"] = json!(format!("holders-{i}"));
+        params["rows"] = json!([("garden", "Can read Mail"), (second, "Can read Notes")].map(
+            |(name, label)| json!({"id":label,"holder":{"kind":"enrolled","name":name},"scope_label":label})
+        ));
+        give(&f, params).await;
+        let one = &entries(&f, json!({"limit":1})).await[0];
+        assert_eq!(one["subject"]["label"].as_str(), subject);
+    }
+}
+
 #[tokio::test]
 async fn a_mixture_of_permissions_and_denials_is_refused_as_rows() {
     let f = Fixture::open(None).await;
@@ -455,4 +474,110 @@ async fn recorded_presses_of_service_connections_show_what_was_given() {
             ("Allowed · Can search the web.", "Always allowed", "Using the command line", "This computer"),
         ]
     );
+}
+
+/// What Credential Vault really sends for commands in the terminal. It sends a report
+/// again until it gets an answer, so each one comes twice here.
+#[tokio::test]
+async fn recorded_terminal_commands_of_the_vault_show_what_changed() {
+    let f = Fixture::open(None).await;
+    let vault = stamp("reserved:claustrum");
+    let mut read = Vec::new();
+    for recorded in [
+        include_str!("../fixtures/service-terminal-history-v1/given-relaxed.json"),
+        include_str!("../fixtures/service-terminal-history-v1/given-verified.json"),
+        include_str!("../fixtures/service-terminal-history-v1/removed-unverified.json"),
+        include_str!("../fixtures/service-terminal-history-v1/removed-overflow.json"),
+    ] {
+        let recorded: Value = serde_json::from_str(recorded).unwrap();
+        assert_eq!(recorded["reporter"]["principal"], "reserved:claustrum");
+        let [report] = recorded["reports"].as_array().unwrap().as_slice() else {
+            panic!("{recorded}");
+        };
+        let call = &report["call"];
+        let method = call["method"].as_str().unwrap();
+        for _ in 0..2 {
+            let reply = ok(&f.handler, &vault, method, call["params"].clone()).await;
+            assert_eq!(reply, report["reply"]["result"]);
+        }
+        let entries = entries(&f, json!({})).await;
+        assert_eq!(entries.len(), read.len() + 1);
+        read.push(entries[0].clone());
+    }
+    let details = |entry: &Value| -> Vec<(String, String)> {
+        (entry["details"].as_array().unwrap().iter())
+            .map(|row| ["label", "value"].map(|key| row[key].as_str().unwrap().to_owned()))
+            .map(|[label, value]| (label, value))
+            .collect()
+    };
+    let reads = "can read the secret of this credential";
+    let one = |with: [&str; 2], about: &str, on: &str| -> Vec<(String, String)> {
+        [
+            (with[0], with[1]),
+            ("About", about),
+            ("Permission", reads),
+            ("Kept by", "Credential Vault"),
+            (on, "This computer"),
+        ]
+        .map(|(label, value)| (label.into(), value.into()))
+        .into()
+    };
+    let unknown = "A command (who ran it isn't known)";
+    for (entry, summary, holder, rows) in [
+        (
+            &read[0],
+            format!("Allowed · {reads}"),
+            "notes-reader",
+            one(
+                ["Allowed with", unknown],
+                "apikey:openai:relaxed-notes",
+                "Counts on",
+            ),
+        ),
+        (
+            &read[1],
+            format!("Allowed · {reads}"),
+            "notes-reader",
+            one(
+                ["Allowed with", "Using the command line"],
+                "apikey:openai:checked-notes",
+                "Counts on",
+            ),
+        ),
+        (
+            &read[2],
+            format!("Revoked · {reads}"),
+            "notes-reader",
+            one(
+                ["Revoked with", unknown],
+                "apikey:openai:relaxed-notes",
+                "Revoked on",
+            ),
+        ),
+    ] {
+        assert_eq!(entry["summary"], summary);
+        assert_eq!(entry["subject"]["label"], holder);
+        assert_eq!(details(entry), rows);
+    }
+
+    // One command ended the permissions of one plugin on 66 keys, and all have the
+    // same text. Each line names its key, and none is taken for a repetition.
+    let many = &read[3];
+    assert_eq!(
+        many["summary"],
+        format!("Revoked · apikey:openai:sample-47: {reads} · and 65 more")
+    );
+    assert_eq!(many["subject"]["label"], "notes-plugin");
+    let rows = details(many);
+    let (keys, rest) = rows[1..].split_at(64);
+    assert!(keys.iter().all(|(label, text)| {
+        label == "Permission"
+            && text.starts_with("apikey:openai:sample-")
+            && text.ends_with(&format!(": {reads}"))
+    }));
+    assert_eq!(
+        keys.iter().collect::<std::collections::BTreeSet<_>>().len(),
+        64
+    );
+    assert_eq!(rest[0], ("Permission".into(), "and 2 more".into()));
 }

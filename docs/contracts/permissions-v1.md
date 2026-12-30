@@ -1219,9 +1219,14 @@ already asked for through `permissions.revoke`.
   wasn't listed, use the same form with a stable id and the words your page shows.
   Long labels aren't refused: the history cuts what doesn't fit. Only the whole
   call has a limit, 1,310,720 bytes.
-  Rows with the same holder, effect and scope label are shown once, even if their
-  ids differ. If some permissions aren't in `rows`, give their count in `more`,
+  Rows with the same holder, effect, subject label and scope label are shown once, even
+  if their ids differ. If some permissions aren't in `rows`, give their count in `more`,
   a positive integer.
+- **Write each `scope_label` so that it says by itself what it's about,** as in "Can use
+  Notes.": the line that the history shows for the whole press has no other text of the
+  row. It may differ from the text in your list, where the subject label stands right above it.
+  If several rows have the same `scope_label` and different subject labels, the
+  history puts the subject label before each one, and the entry stays in English (0.99.0).
 
 A reported row can include the same `words` as a listed row. Only the words of
 texts shown in the history are retained. Unusable words do not refuse the report.

@@ -1007,10 +1007,6 @@
             "value": "1"
           },
           {
-            "label": "Came with a move",
-            "value": "This automation ran on another computer. Approving it lets it run here too."
-          },
-          {
             "label": "Sends digests to",
             "value": "Sample Agent, delivered with its next turn"
           },
@@ -1081,7 +1077,10 @@
           "label": "moved-room-queue v1"
         },
         "title": "New automation",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "This automation ran on another computer. Approving it lets it run here too."
+        ]
       },
       "filing": {
         "args_digest": "c98a04942432ac1e9ea949074d33bbfb71e427a0799f1453db0a7400b4932954",
@@ -1138,10 +1137,6 @@
           {
             "label": "Version",
             "value": "1"
-          },
-          {
-            "label": "Came with a move",
-            "value": "This automation ran on another computer. Approving it lets it run here too."
           },
           {
             "label": "Sends digests to",
@@ -1208,7 +1203,10 @@
           "label": "moved-room-queue v1"
         },
         "title": "New automation",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "This automation ran on another computer. Approving it lets it run here too."
+        ]
       },
       "phone": {
         "argsDigest": "c98a04942432ac1e9ea949074d33bbfb71e427a0799f1453db0a7400b4932954",
@@ -1261,10 +1259,6 @@
           {
             "label": "Version",
             "value": "1"
-          },
-          {
-            "label": "Came with a move",
-            "value": "This automation ran on another computer. Approving it lets it run here too."
           },
           {
             "label": "Sends digests to",
@@ -1337,7 +1331,10 @@
           "label": "moved-room-queue v1"
         },
         "title": "New automation",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "This automation ran on another computer. Approving it lets it run here too."
+        ]
       }
     },
     "install-operator": {
@@ -1749,10 +1746,6 @@
             "value": "2"
           },
           {
-            "label": "Removed before",
-            "value": "You removed this automation. Approving it lets it run again."
-          },
-          {
             "label": "Author",
             "value": "Sample Agent (verified)"
           }
@@ -1820,7 +1813,10 @@
           "label": "removed-queue v2"
         },
         "title": "Automation update",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "You removed this automation. Approving it lets it run again."
+        ]
       },
       "filing": {
         "args_digest": "df9c5d810b8014fb8672811543a246ecec2c446323e722f40c3abd6de9979b78",
@@ -1869,10 +1865,6 @@
           {
             "label": "Version",
             "value": "2"
-          },
-          {
-            "label": "Removed before",
-            "value": "You removed this automation. Approving it lets it run again."
           },
           {
             "label": "Author",
@@ -1936,7 +1928,10 @@
           "label": "removed-queue v2"
         },
         "title": "Automation update",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "You removed this automation. Approving it lets it run again."
+        ]
       },
       "phone": {
         "argsDigest": "df9c5d810b8014fb8672811543a246ecec2c446323e722f40c3abd6de9979b78",
@@ -1981,10 +1976,6 @@
           {
             "label": "Version",
             "value": "2"
-          },
-          {
-            "label": "Removed before",
-            "value": "You removed this automation. Approving it lets it run again."
           },
           {
             "label": "Author",
@@ -2054,7 +2045,10 @@
           "label": "removed-queue v2"
         },
         "title": "Automation update",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "You removed this automation. Approving it lets it run again."
+        ]
       }
     },
     "install-workspace": {
@@ -2121,10 +2115,6 @@
           {
             "label": "Author",
             "value": "Sample Agent (verified)"
-          },
-          {
-            "label": "Why you're asked",
-            "value": "Automations couldn't read your approval settings."
           }
         ],
         "flowInstall": {
@@ -2190,7 +2180,10 @@
           "label": "workspace-queue v1"
         },
         "title": "New automation",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "Why you're asked: Automations couldn't read your approval settings."
+        ]
       },
       "filing": {
         "args_digest": "fdb9e4c9b75158d720b9b98eb2a1233b976267405962a442097a5786f784f095",
@@ -2259,10 +2252,6 @@
           {
             "label": "Author",
             "value": "Sample Agent (verified)"
-          },
-          {
-            "label": "Why you're asked",
-            "value": "Automations couldn't read your approval settings."
           }
         ],
         "flow_install": {
@@ -2322,7 +2311,10 @@
           "label": "workspace-queue v1"
         },
         "title": "New automation",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "Why you're asked: Automations couldn't read your approval settings."
+        ]
       },
       "phone": {
         "argsDigest": "fdb9e4c9b75158d720b9b98eb2a1233b976267405962a442097a5786f784f095",
@@ -2387,10 +2379,6 @@
           {
             "label": "Author",
             "value": "Sample Agent (verified)"
-          },
-          {
-            "label": "Why you're asked",
-            "value": "Automations couldn't read your approval settings."
           }
         ],
         "flowInstall": {
@@ -2456,7 +2444,10 @@
           "label": "workspace-queue v1"
         },
         "title": "New automation",
-        "urgency": "normal"
+        "urgency": "normal",
+        "warnings": [
+          "Why you're asked: Automations couldn't read your approval settings."
+        ]
       }
     },
     "moved": {

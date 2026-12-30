@@ -701,6 +701,31 @@ async fn reported() -> Value {
     scene.finish("reported")
 }
 
+/// A card that warned the person before they answered.
+async fn warned() -> Value {
+    let mut scene = Scene::start().await;
+    let mut card = super::browser("Update the watering plan?", "It runs again.", "example.com");
+    card["kind"] = json!("package");
+    card["package"] = json!({"package":"watering-plan","version":2,"code_hash":"ab".repeat(32),
+        "script":"echo water","manifest_json":"{}"});
+    card["warnings"] = json!(["You removed this plan before."]);
+    let (allow, deny) = (
+        card["options"][0]["id"].clone(),
+        card["options"][1]["id"].clone(),
+    );
+    card["words"] = json!({"title":"as_written","prompt":"as_written","target":{"label":"as_written"},
+        "facts":[{"label":"as_written","value":"as_written"}],"warnings":["as_written"],
+        "options":{(allow.as_str().unwrap()):{"label":"as_written"},(deny.as_str().unwrap()):{"label":"as_written"}}});
+    let asker = for_fonso("basal", Some("agent-cedar"));
+    let id = scene.file(1, 1, &asker, card).await;
+    let allow = allow.as_str().unwrap().to_owned();
+    scene.answer("computer", &id, &allow, json!({})).await;
+    scene
+        .read("a card with a warning", "phone", json!({}))
+        .await;
+    scene.finish("warned")
+}
+
 /// Each published new code has to occur in an actual reply, not only in the
 /// archived input. Rendering the replies checks the values as well as the codes.
 pub async fn generate() -> Vec<(String, Vec<u8>)> {
@@ -724,6 +749,7 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         ("reported.json", reported().await),
         ("lifted.json", super::given::case().await),
         ("deleted.json", deletion),
+        ("warned.json", warned().await),
     ];
     let mut found = BTreeSet::new();
     for (name, case) in &cases {
