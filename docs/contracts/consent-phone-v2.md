@@ -334,13 +334,32 @@ only these two choices, as quick sessions already do. An `allow_scope` answer to
 one of these cards returns `elicitation_choice_not_offered` and leaves it pending.
 
 Other tool cards also offer `allow_scope` (effect `grant`). The label says what
-it covers and until when. Since 0.90.0, a folder's label is "Always allow reading
-everything in pictures" for a main agent or "Until this worker ends, allow reading
-everything in pictures" for a worker. For writing it says "changes to everything
-in pictures"; for a single file, "reading plan.md" or "changes to plan.md". Other
-patterns appear under “Covers” and the label points there. A file or folder name
-over 40 characters loses its middle. Phone cards never offer `escalate`. Grants
-apply to `asker` only, including an escalated worker.
+it covers and until when. A main agent's label begins "Always allow"; a worker's
+begins "Until this worker ends, allow". A folder tree is "reading everything in"
+or "changes to everything in" the folder. For a file named in `paths` the label
+names the file path. The path is shown whole up to 48 characters; longer paths
+keep the first and last parts, and the last part loses its middle if longer than
+40 characters. A “Covers” row spells out shortened coverage and other patterns.
+Phone cards never offer `escalate`. Grants apply to `asker` only, including an
+escalated worker.
+
+For one path, the prompt names the last part, uncut, and the “Folder” row shows
+its parent. A root is shown whole in the prompt with no parent row. For several
+paths, “Files and folders” lists each path, one per line. A command still shows
+its command and working folder. There is no “Action” row. A filed reason with
+code `permission_read_tree`, `permission_read_file`, `permission_write_tree`
+or `permission_write_file` only repeats the lasting answer and is not shown.
+
+An optional `home` is the absolute home folder on the computer that filed the
+card. In display text (including `words` values), `~/` stands for that folder
+followed by `/`; the home folder itself is not abbreviated. `paths` are absolute
+and `paths`, `pattern` and `command` stay as filed. To check that everything a
+yes allows is said, count a path as said when it appears whole, when it appears
+with `~/` in place of `home` and its separator, or when the prompt names its
+last part and the “Folder” row gives its parent. Use the full path in “Covers”
+when a button path was shortened. Compare other patterns to the text of the
+“Covers” row; `*` and `**` count as said when that row has the phrase `everything`
+(English: “Everything”).
 
 Informational macOS cards carry `folder`, `program`, `steps`, `options: []` and
 no default. Render the program/folder and System Settings instructions, not an

@@ -18,7 +18,7 @@ async fn permission_served_vectors_regenerate_byte_for_byte() {
 fn permission_manifest_pins_and_covers_exact_bytes() {
     check_manifest(
         &access::root(),
-        "a5d1332d4679c2878dfec3c057bddef707c87d22a702e28b3723eecbc473093c",
+        "ab81bf6940544e72d9f18acda3699822ad195fa4f597f6494587af0eb82541e7",
         105,
     );
     check_manifest(
@@ -159,7 +159,7 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
         .unwrap();
     for card in [card, listed] {
         decode_phone_card(card).expect("escalated tool permission must decode on shipped phones");
-        assert_eq!(card["prompt"], "A Fonso wants to read /x/y");
+        assert_eq!(card["prompt"], "A Fonso wants to read y");
         assert_eq!(card["title"], "Worker permission");
         // Shipped phones keep only cards whose state is exactly "pending".
         assert_eq!(card["state"], "pending");
@@ -170,15 +170,14 @@ async fn access_escalated_phone_decodes_and_allow_once_settles() {
             card["options"],
             serde_json::json!([
                 {"id":"allow_once","label":"Allow once","effect":"grant"},
-                {"id":"allow_scope","label":"Until this worker ends, allow reading y","effect":"grant"},
+                {"id":"allow_scope","label":"Until this worker ends, allow reading /x/y","effect":"grant"},
                 {"id":"deny","label":"Don't allow","effect":"decline"}
             ])
         );
         assert_eq!(
             card["facts"],
             serde_json::json!([
-                {"label":"Action","value":"Reads files"},
-                {"label":"Files and folders","value":"/x/y"},
+                {"label":"Folder","value":"/x"},
                 {"label":"Reason","value":"Inspect the requested path"},
                 {"label":"Fonso's note","value":"Please approve this read"}
             ])
@@ -274,7 +273,7 @@ async fn access_named_head_sample_shows_the_asking_agent() {
     let card = &reply["result"];
     decode_phone_card(card).unwrap();
     assert_eq!(card["title"], "Fonso permission");
-    assert_eq!(card["prompt"], "Navigator wants to read /example/notes");
+    assert_eq!(card["prompt"], "Navigator wants to read notes");
     assert_eq!(card["requesterName"], "Agent Foundational Toolkit");
 }
 

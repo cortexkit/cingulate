@@ -280,6 +280,7 @@ pub struct Fixture {
     pub uptime_ms: Arc<AtomicU64>,
     resolver: Arc<dyn Resolver>,
     change_log_rows: i64,
+    home: Option<String>,
     path: PathBuf,
     _dir: TempDir,
 }
@@ -298,6 +299,17 @@ pub fn descriptor(path: &std::path::Path) -> StorageDescriptor {
 impl Fixture {
     pub async fn open(machine: Option<&str>) -> Self {
         Self::open_with_change_log(machine, cingulate_store::CHANGE_LOG_ROWS).await
+    }
+
+    pub async fn open_with_home(home: &str) -> Self {
+        Self::open_configured(
+            None,
+            cingulate_store::CHANGE_LOG_ROWS,
+            Arc::new(AlfResolver),
+            Some(home.into()),
+            |_| {},
+        )
+        .await
     }
 
     /// Open with a chosen change-log retention, so a test can compact the log
@@ -320,6 +332,16 @@ impl Fixture {
         resolver: Arc<dyn Resolver>,
         seed: impl FnOnce(&std::path::Path),
     ) -> Self {
+        Self::open_configured(machine, change_log_rows, resolver, None, seed).await
+    }
+
+    async fn open_configured(
+        machine: Option<&str>,
+        change_log_rows: i64,
+        resolver: Arc<dyn Resolver>,
+        home: Option<String>,
+        seed: impl FnOnce(&std::path::Path),
+    ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("cards.sqlite");
         seed(&path);
@@ -331,6 +353,7 @@ impl Fixture {
             resolver.clone(),
             dir.path(),
             change_log_rows,
+            home.clone(),
         );
         Self::hello(&handler, &path, machine).await;
         Self {
@@ -339,6 +362,7 @@ impl Fixture {
             uptime_ms,
             resolver,
             change_log_rows,
+            home,
             path,
             _dir: dir,
         }
@@ -350,6 +374,7 @@ impl Fixture {
         resolver: Arc<dyn Resolver>,
         dir: &std::path::Path,
         change_log_rows: i64,
+        home: Option<String>,
     ) -> Handler {
         Handler::new(Options {
             clock: clock.clone(),
@@ -363,6 +388,7 @@ impl Fixture {
             await_hook: None,
             sweep_timer: false,
             data_home: dir.to_str().unwrap().into(),
+            home,
             went_back_dir: None,
             change_log_rows,
         })
@@ -394,6 +420,7 @@ impl Fixture {
             self.resolver.clone(),
             self._dir.path(),
             self.change_log_rows,
+            self.home.clone(),
         );
         drop(std::mem::replace(&mut self.handler, handler));
         for _ in 0..4 {

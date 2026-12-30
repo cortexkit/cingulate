@@ -145,17 +145,24 @@ async fn covered_folders() -> Value {
     let filer = worker::stamp("aft", ScopeKind::Head);
     let phone = Stamp::from_bind(&answer_routes::phone_bind());
     let mut recorded = serde_json::Map::new();
-    for (name, pattern, covers) in [
+    for (name, pattern, label, covers) in [
         (
             "folder",
             r"C:\Users\zoe\garden\**",
-            r"C:\Users\zoe\garden and everything in it",
+            r"Always allow changes to everything in C:\Users\zoe\garden",
+            None,
         ),
-        ("whole_drive", r"C:\**", r"C:\ and everything in it"),
+        (
+            "whole_drive",
+            r"C:\**",
+            r"Always allow changes to everything in C:\",
+            None,
+        ),
         (
             "mixed_form",
             r"C:\Users\zoe\garden/**",
-            r"C:\Users\zoe\garden/**",
+            "Always allow changes to everything under “Covers”",
+            Some(r"C:\Users\zoe\garden/**"),
         ),
     ] {
         let mut filing = tool("write", json!([r"C:\Users\zoe\garden\plan.txt"]), pattern);
@@ -167,8 +174,16 @@ async fn covered_folders() -> Value {
         let get = recorder
             .call("phone", &phone, "consent.get", json!({"elicitationId": id}))
             .await;
-        let facts = get["reply"]["result"]["facts"].as_array().unwrap();
-        assert!(facts.contains(&json!({"label": "Covers", "value": covers})));
+        let card = &get["reply"]["result"];
+        assert_eq!(card["options"][1]["label"], label);
+        let facts = card["facts"].as_array().unwrap();
+        assert_eq!(
+            facts
+                .iter()
+                .find(|f| f["label"] == "Covers")
+                .and_then(|f| f["value"].as_str()),
+            covers
+        );
         recorded.insert(name.into(), json!({"file": file, "get": get}));
     }
     recorded.into()

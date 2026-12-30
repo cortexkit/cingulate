@@ -25,10 +25,6 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Changes files"
-              },
-              {
                 "label": "Files and folders",
                 "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
               },
@@ -124,10 +120,6 @@
           "default": "deny",
           "elicitationId": "acc_1",
           "facts": [
-            {
-              "label": "Action",
-              "value": "Changes files"
-            },
             {
               "label": "Files and folders",
               "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
@@ -245,10 +237,6 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Changes files"
-              },
-              {
                 "label": "Files and folders",
                 "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"
               },
@@ -344,10 +332,6 @@
           "default": "deny",
           "elicitationId": "acc_1",
           "facts": [
-            {
-              "label": "Action",
-              "value": "Changes files"
-            },
             {
               "label": "Files and folders",
               "value": "\\\\server\\share\\folder\\a.txt\n\\\\server\\share\\folder\\b.txt"

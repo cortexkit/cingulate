@@ -1,0 +1,113 @@
+use std::borrow::Cow;
+
+use cingulate_decode::paths::{covered_folder, is_absolute};
+use cingulate_grant::paths::WindowsPath;
+
+use super::{AccessRecord, AccessRequest};
+
+/// A tool's legacy pattern can be a glob or a relative path, not a folder.
+pub(super) fn absolute_covered_folder(pattern: &str) -> Option<&str> {
+    covered_folder(pattern).filter(|folder| is_absolute(folder))
+}
+
+fn under_home<'a>(path: &'a str, home: &str) -> Option<&'a str> {
+    let tail = path.strip_prefix(home)?.strip_prefix('/')?;
+    (!tail.is_empty() && !tail.split('/').any(|part| part == "..")).then_some(tail)
+}
+
+impl AccessRecord {
+    pub(super) fn filing_home(request: &AccessRequest, home: Option<&str>) -> Option<String> {
+        let home = home?.trim_end_matches('/');
+        if !home.starts_with('/') || !is_absolute(home) {
+            return None;
+        }
+        let inside = |path| under_home(path, home).is_some();
+        let used = match request {
+            AccessRequest::ToolPermission { paths, pattern, .. } => {
+                paths.iter().any(|path| inside(path))
+                    || absolute_covered_folder(pattern).is_some_and(inside)
+            }
+            AccessRequest::MacosPermission { folder, .. } => inside(folder),
+        };
+        used.then(|| home.to_owned())
+    }
+
+    pub(crate) fn display_path<'a>(&self, path: &'a str) -> Cow<'a, str> {
+        match self.home.as_deref().and_then(|home| under_home(path, home)) {
+            Some(tail) => format!("~/{tail}").into(),
+            None => path.into(),
+        }
+    }
+}
+
+/// A root has no parent and has to stand on its own in the sentence.
+pub(super) fn parent_and_name(path: &str) -> Option<(&str, &str)> {
+    if path.starts_with('/') {
+        let (parent, name) = path.trim_end_matches('/').rsplit_once('/')?;
+        return Some((if parent.is_empty() { "/" } else { parent }, name));
+    }
+    let windows = WindowsPath::parse(path)?;
+    let name = *windows.parts().last()?;
+    let parent_len = (path.len() - name.len() - 1).max(windows.root().len());
+    Some((&path[..parent_len], name))
+}
+
+pub(super) fn button_path(path: Cow<'_, str>) -> Cow<'_, str> {
+    if path.chars().count() <= 48 {
+        return path;
+    }
+    let (parent, last) = if path.starts_with("~/") {
+        path.trim_end_matches('/').rsplit_once('/').unwrap()
+    } else if let Some((parent, name)) = parent_and_name(&path) {
+        (parent, name)
+    } else {
+        return shortened(&path).into();
+    };
+    let last = shortened(last);
+    let label = if let Some(tail) = parent.strip_prefix("~/") {
+        let first = first_button_part(tail, '/');
+        format!("~/{first}/{last}")
+    } else if parent == "~" {
+        format!("~/{last}")
+    } else if path.starts_with('/') {
+        if parent == "/" {
+            format!("/{last}")
+        } else {
+            let first = first_button_part(&parent[1..], '/');
+            format!("/{first}/{last}")
+        }
+    } else {
+        let windows = WindowsPath::parse(parent).expect("parent of a Windows path");
+        let root = windows.root().trim_end_matches('\\');
+        match windows.parts().first() {
+            Some(first) if windows.parts().len() > 1 => format!(r"{root}\{first}\…\{last}"),
+            Some(first) => format!(r"{root}\{first}\{last}"),
+            None => format!(r"{root}\{last}"),
+        }
+    };
+    if label == path {
+        shortened(&path).into()
+    } else {
+        label.into()
+    }
+}
+
+fn first_button_part(parent: &str, separator: char) -> Cow<'_, str> {
+    match parent.split_once(separator) {
+        Some((first, _)) => format!("{first}{separator}…").into(),
+        None => parent.into(),
+    }
+}
+
+/// A long name loses its middle, because names often differ only at their end.
+fn shortened(text: &str) -> String {
+    const MAX_CHARS: usize = 40;
+    let chars: Vec<char> = text.chars().collect();
+    if chars.len() <= MAX_CHARS {
+        return text.to_owned();
+    }
+    let kept = MAX_CHARS / 2;
+    let start: String = chars[..kept - 1].iter().collect();
+    let end: String = chars[chars.len() - kept..].iter().collect();
+    format!("{start}…{end}")
+}

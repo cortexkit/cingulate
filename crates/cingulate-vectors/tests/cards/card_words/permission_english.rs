@@ -320,6 +320,79 @@ async fn live_permission_words_recreate_every_english_text() {
 }
 
 #[tokio::test]
+async fn short_cards_keep_paths_and_patterns_and_say_the_full_coverage() {
+    let cases = recorded().await;
+    let get = |name| result(&cases[name]);
+    let file = get("home-file-app");
+    let pattern =
+        "/Users/alice/Work/Projects/Tools/orchard-with-the-long-folder-name/inventory.txt";
+    assert_eq!(file["paths"], json!([pattern]));
+    assert_eq!(file["pattern"], pattern);
+    assert_eq!(file["home"], "/Users/alice");
+    assert_eq!(file["prompt"], "ALF wants to read inventory.txt");
+    assert_eq!(
+        file["facts"][0],
+        json!({"label":"Folder", "value":"~/Work/Projects/Tools/orchard-with-the-long-folder-name"})
+    );
+    assert_eq!(
+        file["facts"][2],
+        json!({"label":"Covers", "value":"~/Work/Projects/Tools/orchard-with-the-long-folder-name/inventory.txt"})
+    );
+    assert_eq!(
+        file["options"][1]["label"],
+        "Always allow reading ~/Work/…/inventory.txt"
+    );
+
+    let folder = get("home-folder-app");
+    assert_eq!(
+        folder["facts"].as_array().unwrap().len(),
+        1,
+        "A full button needs no Covers row, and a filed coverage reason only repeats it"
+    );
+    assert_eq!(
+        folder["options"][1]["label"],
+        "Always allow reading everything in ~/Work"
+    );
+    let folder = get("home-long-folder-app");
+    assert_eq!(
+        folder["options"][1]["label"],
+        "Always allow reading everything in ~/Work/…/orchard-with-the-long-folder-name"
+    );
+    assert_eq!(
+        folder["facts"][2]["value"],
+        "~/Work/Projects/Tools/orchard-with-the-long-folder-name and everything in it"
+    );
+
+    let several = get("home-common-folder-app");
+    assert_eq!(
+        several["prompt"],
+        "ALF wants to read 2 files or folders in ~/Work"
+    );
+    assert_eq!(
+        several["facts"][0],
+        json!({"label":"Files and folders", "value":"~/Work/Projects/Tools/orchard-with-the-long-folder-name/inventory.txt\n~/Work/plan.md"})
+    );
+    for (name, label) in [
+        (
+            "home-itself-app",
+            "Always allow reading everything in /Users/alice",
+        ),
+        (
+            "home-neighbor-app",
+            "Always allow reading everything in /Users/alice-work",
+        ),
+        (
+            "windows-file-app",
+            r"Always allow reading everything in C:\Users\zoe\garden",
+        ),
+    ] {
+        let card = get(name);
+        assert!(card.get("home").is_none());
+        assert_eq!(card["options"][1]["label"], label);
+    }
+}
+
+#[tokio::test]
 async fn permission_words_recreate_english_for_every_file_scope_and_actor() {
     let f = Fixture::open(None).await;
     f.handler
@@ -391,17 +464,17 @@ async fn changed_permission_labels_get_new_codes_and_unchanged_labels_keep_their
     for (name, text, code) in [
         (
             "folder-app",
-            "Always allow reading everything in orchard",
+            "Always allow reading everything in /example/orchard",
             "always_allow_reading_everything_in",
         ),
         (
             "worker-folder-app-after-name",
-            "Until this worker ends, allow reading everything in orchard",
+            "Until this worker ends, allow reading everything in /example/orchard",
             "until_worker_ends_reading_everything_in",
         ),
         (
             "file-app",
-            "Always allow reading inventory.txt",
+            "Always allow reading /example/orchard/inventory.txt",
             "always_allow_reading",
         ),
         (
@@ -460,19 +533,16 @@ async fn permission_words_follow_worker_scope_and_late_names() {
     assert!(before["words"]["prompt"]["values"].get("asker").is_none());
     assert_eq!(after["words"]["prompt"]["values"]["who"], "named");
     assert_eq!(after["words"]["prompt"]["values"]["asker"], "Cedar");
-    assert_eq!(
-        worker["prompt"],
-        "A Fonso wants to read /example/orchard/inventory.txt"
-    );
+    assert_eq!(worker["prompt"], "A Fonso wants to read inventory.txt");
     let named_lead = result(&cases["worker-app-after-name"]);
     assert_eq!(
         named_lead["prompt"],
-        "One of Cedar's workers wants to read /example/orchard/inventory.txt"
+        "One of Cedar's workers wants to read inventory.txt"
     );
     assert_eq!(
         named_lead["words"]["prompt"],
         json!({"module":"cingulate", "code":"a_worker_wants_to_read",
-            "values":{"lead":"Cedar", "path":"/example/orchard/inventory.txt"}})
+            "values":{"lead":"Cedar", "path":"inventory.txt"}})
     );
 }
 

@@ -40,20 +40,12 @@
           "elicitationId": "acc_1",
           "facts": [
             {
-              "label": "Action",
-              "value": "Changes files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "C:\\Users\\zoe\\garden\\plan.txt"
+              "label": "Folder",
+              "value": "C:\\Users\\zoe\\garden"
             },
             {
               "label": "Reason",
               "value": "Bring the garden report up to date."
-            },
-            {
-              "label": "Covers",
-              "value": "C:\\Users\\zoe\\garden and everything in it"
             }
           ],
           "kind": "tool_permission",
@@ -67,7 +59,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow changes to everything in garden"
+              "label": "Always allow changes to everything in C:\\Users\\zoe\\garden"
             },
             {
               "effect": "decline",
@@ -79,7 +71,7 @@
             "C:\\Users\\zoe\\garden\\plan.txt"
           ],
           "pattern": "C:\\Users\\zoe\\garden\\**",
-          "prompt": "ALF wants to change C:\\Users\\zoe\\garden\\plan.txt",
+          "prompt": "ALF wants to change plan.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -137,12 +129,8 @@
           "elicitationId": "acc_3",
           "facts": [
             {
-              "label": "Action",
-              "value": "Changes files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "C:\\Users\\zoe\\garden\\plan.txt"
+              "label": "Folder",
+              "value": "C:\\Users\\zoe\\garden"
             },
             {
               "label": "Reason",
@@ -176,7 +164,7 @@
             "C:\\Users\\zoe\\garden\\plan.txt"
           ],
           "pattern": "C:\\Users\\zoe\\garden/**",
-          "prompt": "ALF wants to change C:\\Users\\zoe\\garden\\plan.txt",
+          "prompt": "ALF wants to change plan.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -234,20 +222,12 @@
           "elicitationId": "acc_2",
           "facts": [
             {
-              "label": "Action",
-              "value": "Changes files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "C:\\Users\\zoe\\garden\\plan.txt"
+              "label": "Folder",
+              "value": "C:\\Users\\zoe\\garden"
             },
             {
               "label": "Reason",
               "value": "Bring the garden report up to date."
-            },
-            {
-              "label": "Covers",
-              "value": "C:\\ and everything in it"
             }
           ],
           "kind": "tool_permission",
@@ -273,7 +253,7 @@
             "C:\\Users\\zoe\\garden\\plan.txt"
           ],
           "pattern": "C:\\**",
-          "prompt": "ALF wants to change C:\\Users\\zoe\\garden\\plan.txt",
+          "prompt": "ALF wants to change plan.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",

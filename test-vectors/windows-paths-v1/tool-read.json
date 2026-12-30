@@ -25,12 +25,8 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Reads files"
-              },
-              {
-                "label": "Files and folders",
-                "value": "C:\\Users\\zoe\\report.txt"
+                "label": "Folder",
+                "value": "C:\\Users\\zoe"
               },
               {
                 "label": "Reason",
@@ -48,7 +44,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Always allow reading report.txt"
+                "label": "Always allow reading C:\\Users\\zoe\\report.txt"
               },
               {
                 "effect": "decline",
@@ -61,7 +57,7 @@
               "C:\\Users\\zoe\\report.txt"
             ],
             "pattern": "C:\\Users\\zoe\\report.txt",
-            "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
+            "prompt": "ALF wants to read report.txt",
             "reason": "Bring the garden report up to date.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -119,12 +115,8 @@
           "elicitationId": "acc_1",
           "facts": [
             {
-              "label": "Action",
-              "value": "Reads files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "C:\\Users\\zoe\\report.txt"
+              "label": "Folder",
+              "value": "C:\\Users\\zoe"
             },
             {
               "label": "Reason",
@@ -142,7 +134,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow reading report.txt"
+              "label": "Always allow reading C:\\Users\\zoe\\report.txt"
             },
             {
               "effect": "decline",
@@ -154,7 +146,7 @@
             "C:\\Users\\zoe\\report.txt"
           ],
           "pattern": "C:\\Users\\zoe\\report.txt",
-          "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
+          "prompt": "ALF wants to read report.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -233,12 +225,8 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Reads files"
-              },
-              {
-                "label": "Files and folders",
-                "value": "C:\\Users\\zoe\\report.txt"
+                "label": "Folder",
+                "value": "C:\\Users\\zoe"
               },
               {
                 "label": "Reason",
@@ -256,7 +244,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Always allow reading report.txt"
+                "label": "Always allow reading C:\\Users\\zoe\\report.txt"
               },
               {
                 "effect": "decline",
@@ -269,7 +257,7 @@
               "C:\\Users\\zoe\\report.txt"
             ],
             "pattern": "C:\\Users\\zoe\\report.txt",
-            "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
+            "prompt": "ALF wants to read report.txt",
             "reason": "Bring the garden report up to date.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -327,12 +315,8 @@
           "elicitationId": "acc_1",
           "facts": [
             {
-              "label": "Action",
-              "value": "Reads files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "C:\\Users\\zoe\\report.txt"
+              "label": "Folder",
+              "value": "C:\\Users\\zoe"
             },
             {
               "label": "Reason",
@@ -350,7 +334,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow reading report.txt"
+              "label": "Always allow reading C:\\Users\\zoe\\report.txt"
             },
             {
               "effect": "decline",
@@ -362,7 +346,7 @@
             "C:\\Users\\zoe\\report.txt"
           ],
           "pattern": "C:\\Users\\zoe\\report.txt",
-          "prompt": "ALF wants to read C:\\Users\\zoe\\report.txt",
+          "prompt": "ALF wants to read report.txt",
           "reason": "Bring the garden report up to date.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",

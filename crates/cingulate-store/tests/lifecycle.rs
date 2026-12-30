@@ -59,6 +59,7 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
             .access_create(
                 who,
                 cingulate_decode::AccessRequest::decode(body).unwrap(),
+                None,
                 100,
             )
             .unwrap()
@@ -2264,7 +2265,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     };
     let access = cingulate_decode::AccessRequest::decode(json!({"kind":"tool_permission","call_key":"key","tool":"read","operation":"read","paths":["/tmp/file"],"reason":"Read file","args_hash":"hash","pattern":"/tmp/file"})).unwrap();
     let record = store
-        .access_create(identity.clone(), access.clone(), 100)
+        .access_create(identity.clone(), access.clone(), None, 100)
         .unwrap()
         .record;
     assert_eq!(record.elicitation_id, "acc_2");
@@ -2272,7 +2273,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let (store, _) = scratch.open(200);
     assert_eq!(
         store
-            .access_create(identity, access, 200)
+            .access_create(identity, access, None, 200)
             .unwrap()
             .record
             .elicitation_id,
@@ -2301,7 +2302,7 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
     let long = "a-very-long-folder-name-that-only-differs-in-the-end-2026-12";
     let (long_folder, long_name) = (
         format!("/work/{long}/**"),
-        "Always allow reading everything in a-very-long-folder-…s-in-the-end-2026-12",
+        "Always allow reading everything in /work/a-very-long-folder-…s-in-the-end-2026-12",
     );
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
@@ -2310,37 +2311,37 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
             "head",
             "read",
             "/work/garden/pictures/**",
-            "Always allow reading everything in pictures",
+            "Always allow reading everything in /work/garden/pictures",
         ),
         (
             "head",
             "write",
             "/work/garden/pictures/**",
-            "Always allow changes to everything in pictures",
+            "Always allow changes to everything in /work/garden/pictures",
         ),
         (
             "head",
             "read",
             "/work/garden/plan.md",
-            "Always allow reading plan.md",
+            "Always allow reading /work/garden/plan.md",
         ),
         (
             "head",
             "write",
             "/work/garden/plan.md",
-            "Always allow changes to plan.md",
+            "Always allow changes to /work/garden/plan.md",
         ),
         (
             "worker",
             "read",
             "/work/garden/**",
-            "Until this worker ends, allow reading everything in garden",
+            "Until this worker ends, allow reading everything in /work/garden",
         ),
         (
             "head",
             "read",
             r"C:\Users\zoe\garden\**",
-            "Always allow reading everything in garden",
+            r"Always allow reading everything in C:\Users\zoe\garden",
         ),
         (
             "head",
@@ -2401,7 +2402,10 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
             request["head_policy"] = json!("allow");
         }
         let request = cingulate_decode::AccessRequest::decode(request).unwrap();
-        let record = store.access_create(identity, request, 100).unwrap().record;
+        let record = store
+            .access_create(identity, request, None, 100)
+            .unwrap()
+            .record;
         let options = record.phone_wire(None, None, None)["options"].clone();
         let lasting = options.as_array().unwrap().iter();
         let lasting = lasting.clone().find(|option| option["id"] == "allow_scope");
@@ -2434,7 +2438,7 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
     }))
     .unwrap();
     let id = store
-        .access_create(identity, request, 100)
+        .access_create(identity, request, None, 100)
         .unwrap()
         .record
         .elicitation_id;

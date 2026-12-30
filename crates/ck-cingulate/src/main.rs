@@ -113,6 +113,11 @@ async fn serve() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let handler = ck_cingulate::Handler::new(ck_cingulate::Options {
         resolver: resolver.clone(),
         went_back_dir: ck_cingulate::went_back_state_dir(),
+        home: if cfg!(any(target_os = "macos", target_os = "linux")) {
+            std::env::var("HOME").ok()
+        } else {
+            None
+        },
         ..Default::default()
     });
     let (module, serving) =

@@ -1024,6 +1024,8 @@ pub struct Options {
     pub await_hook: Option<Arc<dyn AwaitHook>>,
     pub sweep_timer: bool,
     pub data_home: String,
+    /// Home folder to abbreviate on permission cards. Not used to match grants.
+    pub home: Option<String>,
     /// Folder outside the data folder for the went-back mark file. Production
     /// passes `went_back_state_dir()`; `None` (the default) leaves mark writing
     /// off so tests never touch a real user state folder.
@@ -1045,6 +1047,7 @@ impl Default for Options {
             await_hook: None,
             sweep_timer: true,
             data_home,
+            home: None,
             went_back_dir: None,
             change_log_rows: cingulate_store::CHANGE_LOG_ROWS,
         }
@@ -4277,7 +4280,10 @@ mod tests {
                 "args_hash": "test", "pattern": "/example"
             }))
             .unwrap();
-            let mut record = store.access_create(identity, request, 1).unwrap().record;
+            let mut record = store
+                .access_create(identity, request, None, 1)
+                .unwrap()
+                .record;
             if kind == "worker" {
                 record.escalation_note = Some("Please decide".into());
             }

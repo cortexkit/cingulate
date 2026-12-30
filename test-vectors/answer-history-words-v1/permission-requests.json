@@ -128,12 +128,8 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/orchard/inventory"
+                  "label": "Folder",
+                  "value": "/orchard"
                 },
                 {
                   "label": "Reason",
@@ -146,7 +142,7 @@
               ],
               "id": "acc_11",
               "kind": "tool_permission",
-              "prompt": "One of Cedar's workers wants to read /orchard/inventory",
+              "prompt": "One of Cedar's workers wants to read inventory",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -166,17 +162,7 @@
                 "facts": [
                   {
                     "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "reads_files",
-                      "module": "cingulate"
-                    }
-                  },
-                  {
-                    "label": {
-                      "code": "files_and_folders",
+                      "code": "folder",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -222,10 +208,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Runs a command"
-                },
-                {
                   "label": "Folder",
                   "value": "/orchard"
                 },
@@ -257,16 +239,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "runs_command",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "folder",
@@ -312,10 +284,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Runs a command"
-                },
-                {
                   "label": "Folder",
                   "value": "/orchard"
                 },
@@ -347,16 +315,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "runs_command",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "folder",
@@ -402,10 +360,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
-                {
                   "label": "Reason",
                   "value": "Review {agent:agent-cedar} before the garden opens."
                 }
@@ -428,16 +382,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "changes_files",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "reason",
@@ -465,10 +409,6 @@
                 "label": "Allow once"
               },
               "facts": [
-                {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
                 {
                   "label": "Files and folders",
                   "value": "C:\\orchard\\inventory\nD:\\garden\\plan"
@@ -500,16 +440,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "changes_files",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "files_and_folders",
@@ -555,10 +485,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
-                {
                   "label": "Files and folders",
                   "value": "/orchard/inventory\n/orchard/plan"
                 },
@@ -589,16 +515,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "changes_files",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "files_and_folders",
@@ -645,12 +561,8 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/orchard/inventory"
+                  "label": "Folder",
+                  "value": "/orchard"
                 },
                 {
                   "label": "Reason",
@@ -663,7 +575,7 @@
               ],
               "id": "acc_5",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to change /orchard/inventory",
+              "prompt": "A Fonso wants to change inventory",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -681,17 +593,7 @@
                 "facts": [
                   {
                     "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "changes_files",
-                      "module": "cingulate"
-                    }
-                  },
-                  {
-                    "label": {
-                      "code": "files_and_folders",
+                      "code": "folder",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -734,10 +636,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
-                {
                   "label": "Reason",
                   "value": "Review {agent:agent-cedar} before the garden opens."
                 }
@@ -760,16 +658,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "reads_files",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "reason",
@@ -797,10 +685,6 @@
                 "label": "Allow once"
               },
               "facts": [
-                {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
                 {
                   "label": "Files and folders",
                   "value": "C:\\orchard\\inventory\nD:\\garden\\plan"
@@ -832,16 +716,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "reads_files",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "files_and_folders",
@@ -887,10 +761,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
-                {
                   "label": "Files and folders",
                   "value": "/orchard/inventory\n/orchard/plan"
                 },
@@ -921,16 +791,6 @@
                   }
                 },
                 "facts": [
-                  {
-                    "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "reads_files",
-                      "module": "cingulate"
-                    }
-                  },
                   {
                     "label": {
                       "code": "files_and_folders",
@@ -977,12 +837,8 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/orchard/inventory"
+                  "label": "Folder",
+                  "value": "/orchard"
                 },
                 {
                   "label": "Reason",
@@ -995,7 +851,7 @@
               ],
               "id": "acc_1",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to read /orchard/inventory",
+              "prompt": "A Fonso wants to read inventory",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -1013,17 +869,7 @@
                 "facts": [
                   {
                     "label": {
-                      "code": "action",
-                      "module": "cingulate"
-                    },
-                    "value": {
-                      "code": "reads_files",
-                      "module": "cingulate"
-                    }
-                  },
-                  {
-                    "label": {
-                      "code": "files_and_folders",
+                      "code": "folder",
                       "module": "cingulate"
                     },
                     "value": "as_written"

@@ -357,13 +357,9 @@ pub fn assert_complete(entry: &Value, capability_rows: usize) {
     assert_same_words(entry);
     let kind = entry["kind"].as_str().unwrap();
     let summary = &entry["summary"];
-    let action = entry["facts"][0]["value"].as_str().unwrap_or_default();
-    let known_action = matches!(action, "Reads files" | "Changes files" | "Runs a command");
     let summary_is_ours = summary != &entry["title"]
         // A generic saved-secret summary is only a fallback for an unrecognized statement.
-        && !(kind == "secret_use" && summary == "Use a saved secret")
-        // Requests retained from a version that knew another operation show its token.
-        && !(kind == "tool_permission" && !known_action);
+        && !(kind == "secret_use" && summary == "Use a saved secret");
     assert_eq!(
         said["summary"]["c"].is_string(),
         summary_is_ours,
@@ -402,7 +398,6 @@ pub fn assert_complete(entry: &Value, capability_rows: usize) {
                 | "Permission"
                 | "Don't allow"
                 | "Reason" => (true, 0),
-                "Action" => (true, usize::from(known_action)),
                 // A raw pattern isn't a sentence either.
                 "Covers" => (
                     true,

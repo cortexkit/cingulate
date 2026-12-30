@@ -168,8 +168,8 @@ pub(super) fn permissions(named: Vec<Named<'_>>, alternatives: bool) -> Summary 
     Summary::new(text, phrase)
 }
 
-pub(super) fn of_request(request: &AccessRequest) -> Summary {
-    let mut summary = match request {
+pub(super) fn of_request(record: &crate::AccessRecord) -> Summary {
+    let mut summary = match &record.request {
         AccessRequest::ToolPermission {
             command: Some(command),
             ..
@@ -205,12 +205,18 @@ pub(super) fn of_request(request: &AccessRequest) -> Summary {
             };
             let (text, mut values) = match paths.as_slice() {
                 [] => (format!("{action} a file"), json!({"count": 0})),
-                [path] => (format!("{action} {path}"), json!({"path": path})),
+                [path] => {
+                    let path = record.display_path(path);
+                    (format!("{action} {path}"), json!({"path": path}))
+                }
                 _ => match common_folder(paths) {
-                    Some(folder) => (
-                        format!("{action} {} files or folders in {folder}", paths.len()),
-                        json!({"count": paths.len(), "folder": folder}),
-                    ),
+                    Some(folder) => {
+                        let folder = record.display_path(&folder);
+                        (
+                            format!("{action} {} files or folders in {folder}", paths.len()),
+                            json!({"count": paths.len(), "folder": folder}),
+                        )
+                    }
                     None => (
                         format!("{action} {} files or folders", paths.len()),
                         json!({"count": paths.len()}),
@@ -227,13 +233,16 @@ pub(super) fn of_request(request: &AccessRequest) -> Summary {
         }
         AccessRequest::MacosPermission {
             folder, program, ..
-        } => Summary::new(
-            format!("Let {program} access {folder}"),
-            Phrase::with(
-                "let_program_use_folder",
-                json!({"program": program, "folder": folder}),
-            ),
-        ),
+        } => {
+            let folder = record.display_path(folder);
+            Summary::new(
+                format!("Let {program} access {folder}"),
+                Phrase::with(
+                    "let_program_use_folder",
+                    json!({"program": program, "folder": folder}),
+                ),
+            )
+        }
     };
     summary.text = short(&summary.text);
     summary

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use cingulate_decode::{
     hidden_characters::replace_sentence_hidden,
-    paths::{common_windows_folder, covered_folder},
+    paths::common_windows_folder,
     words::{self, CardText},
     AccessRequest,
 };
@@ -16,6 +16,9 @@ use crate::{
     history::{phrase::Phrase, Pair},
     CardAnswerRefusal, ConsentStore, PersonCheck, Result, PREFRONTAL_PRINCIPAL,
 };
+
+mod display_paths;
+use display_paths::{absolute_covered_folder, button_path, parent_and_name};
 
 /// What people read in place of a name when a session without an agent asks.
 pub const QUICK_SESSION: &str = "Quick session";
@@ -72,6 +75,8 @@ pub struct AnswerAttempt {
 pub struct AccessRecord {
     pub elicitation_id: String,
     pub request: AccessRequest,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home: Option<String>,
     pub identity: AccessIdentity,
     pub created_at_ms: i64,
     pub state: String,
@@ -293,6 +298,9 @@ impl AccessRecord {
             }
         }
         if phone {
+            if let Some(home) = &self.home {
+                object.insert("home".into(), json!(home));
+            }
             if let Some(Value::String(text)) = object.get_mut("no_answer") {
                 *text = replace_sentence_hidden(text);
             }
@@ -436,7 +444,7 @@ impl AccessRecord {
 
     /// What the answer allows beyond this one call, and until when. A main agent's session
     /// has no end, so the permission stays until the person removes it. A worker's ends
-    /// with the worker. The full path stands above the choices, on the card itself.
+    /// with the worker. A Covers row spells out any path that won't fit on the button.
     fn lasting_choice(&self) -> CardText {
         let AccessRequest::ToolPermission {
             operation,
@@ -447,8 +455,10 @@ impl AccessRecord {
         else {
             return CardText::new("Allow", None);
         };
-        let folder = covered_folder(pattern).map(short_name);
-        let file = paths.contains(pattern).then(|| short_name(pattern));
+        let folder = absolute_covered_folder(pattern).map(|p| button_path(self.display_path(p)));
+        let file = paths
+            .contains(pattern)
+            .then(|| button_path(self.display_path(pattern)));
         let worker = self.identity.scope_kind == "worker";
         let label = |what: &str| {
             if worker {
@@ -520,6 +530,31 @@ impl AccessRecord {
         )
     }
 
+    fn covers_fact(&self, pattern: &str, paths: &[String]) -> Option<Pair> {
+        if let Some(dir) = absolute_covered_folder(pattern) {
+            let dir = self.display_path(dir);
+            if dir.chars().count() <= 48 {
+                return None;
+            }
+            return Some(
+                Pair::labeled("Covers", "covers", format!("{dir} and everything in it"))
+                    .with_value(Phrase::with(
+                        "folder_and_everything",
+                        json!({"folder": dir}),
+                    )),
+            );
+        }
+        if paths.iter().any(|path| path == pattern) {
+            let file = self.display_path(pattern);
+            return (file.chars().count() > 48).then(|| Pair::labeled("Covers", "covers", file));
+        }
+        Some(if matches!(pattern, "*" | "**") {
+            Pair::labeled("Covers", "covers", "Everything").with_value(Phrase::new("everything"))
+        } else {
+            Pair::labeled("Covers", "covers", pattern)
+        })
+    }
+
     /// Title, prompt and facts as apps show them, before hidden characters are
     /// replaced.
     pub(crate) fn phone_description(
@@ -545,24 +580,34 @@ impl AccessRecord {
                 };
                 let prompt =
                     self.tool_prompt(asker_name, lead_name, operation, paths, command.as_deref());
-                // Name the operation in plain words. An unknown token is shown as is.
-                let (action, phrase) = match operation.as_str() {
-                    "read" => ("Reads files", Some("reads_files")),
-                    "write" => ("Changes files", Some("changes_files")),
-                    "exec" => ("Runs a command", Some("runs_command")),
-                    _ => (operation.as_str(), None),
-                };
-                let mut action = Pair::labeled("Action", "action", action);
-                action.phrases.p.extend(phrase.map(Phrase::new));
-                let mut facts = vec![action];
-                if !paths.is_empty() {
-                    // A command's one path is the folder it runs in.
-                    let (label, code) = if command.is_some() && paths.len() == 1 {
-                        ("Folder", "folder")
-                    } else {
-                        ("Files and folders", "files_and_folders")
-                    };
-                    facts.push(Pair::labeled(label, code, paths.join("\n")));
+                let mut facts = Vec::new();
+                match paths.as_slice() {
+                    [] => {}
+                    [path] => {
+                        let folder = if command.is_some() {
+                            Some(path.as_str())
+                        } else {
+                            parent_and_name(path).map(|(parent, _)| parent)
+                        };
+                        if let Some(folder) = folder {
+                            facts.push(Pair::labeled(
+                                "Folder",
+                                "folder",
+                                self.display_path(folder),
+                            ));
+                        }
+                    }
+                    paths => {
+                        let paths = paths
+                            .iter()
+                            .map(|p| self.display_path(p))
+                            .collect::<Vec<_>>();
+                        facts.push(Pair::labeled(
+                            "Files and folders",
+                            "files_and_folders",
+                            paths.join("\n"),
+                        ));
+                    }
                 }
                 if let Some(command) = command {
                     facts.push(Pair {
@@ -570,29 +615,23 @@ impl AccessRecord {
                         ..Pair::labeled(Self::COMMAND_LABEL, "command", command)
                     });
                 }
-                facts.push(Pair::labeled("Reason", "reason", reason));
-                // The pattern restates coverage the paths already show when it
-                // equals the only path, so it is omitted then. Otherwise it is
-                // the covered scope: a folder with everything in it, or the
-                // pattern as filed. A card without a lasting answer allows only
-                // this one request, so there's nothing for it to cover.
-                if !self.user_choice_not_offered("allow_scope")
-                    && !(paths.len() == 1 && paths[0] == *pattern)
-                {
-                    facts.push(match covered_folder(pattern) {
-                        Some(dir) => {
-                            Pair::labeled("Covers", "covers", format!("{dir} and everything in it"))
-                                .with_value(Phrase::with(
-                                    "folder_and_everything",
-                                    json!({"folder": dir}),
-                                ))
-                        }
-                        None if matches!(pattern.as_str(), "*" | "**") => {
-                            Pair::labeled("Covers", "covers", "Everything")
-                                .with_value(Phrase::new("everything"))
-                        }
-                        None => Pair::labeled("Covers", "covers", pattern),
-                    });
+                if !matches!(
+                    self.request
+                        .words()
+                        .and_then(|words| words["reason"]["code"].as_str()),
+                    Some(
+                        "permission_read_tree"
+                            | "permission_read_file"
+                            | "permission_write_tree"
+                            | "permission_write_file"
+                    )
+                ) {
+                    facts.push(Pair::labeled("Reason", "reason", reason));
+                }
+                if !self.user_choice_not_offered("allow_scope") {
+                    if let Some(covers) = self.covers_fact(pattern, paths) {
+                        facts.push(covers);
+                    }
                 }
                 (title, prompt, facts)
             }
@@ -602,6 +641,7 @@ impl AccessRecord {
                 steps,
                 ..
             } => {
+                let folder = self.display_path(folder);
                 // The card names one folder; a joined value would name several.
                 let (label, code) = if folder.lines().count() == 1 {
                     ("Folder", "folder")
@@ -616,7 +656,7 @@ impl AccessRecord {
                         json!({"program":program,"folder":folder}),
                     ),
                     vec![
-                        Pair::labeled(label, code, folder),
+                        Pair::labeled(label, code, folder.as_ref()),
                         Pair::labeled("Reason", "reason", steps),
                     ],
                 )
@@ -659,14 +699,16 @@ impl AccessRecord {
                 ),
                 [] => ("a file, but didn't say which one".into(), "", ""),
                 [path] => {
-                    values["path"] = json!(path);
-                    (path.clone(), "wants_to_read", "wants_to_change")
+                    let name = parent_and_name(path).map_or(path.as_str(), |(_, name)| name);
+                    values["path"] = json!(name);
+                    (name.into(), "wants_to_read", "wants_to_change")
                 }
                 [first @ .., last] => {
                     let count = paths.len();
                     values["count"] = json!(count);
                     match common_folder(paths) {
                         Some(folder) => {
+                            let folder = self.display_path(&folder);
                             values["folder"] = json!(folder);
                             (
                                 format!("{count} files or folders in {folder}"),
@@ -675,7 +717,16 @@ impl AccessRecord {
                             )
                         }
                         None => {
-                            values["paths"] = json!({"names":paths,"total":count});
+                            let names = paths
+                                .iter()
+                                .map(|p| self.display_path(p))
+                                .collect::<Vec<_>>();
+                            let first = first
+                                .iter()
+                                .map(|p| self.display_path(p))
+                                .collect::<Vec<_>>();
+                            let last = self.display_path(last);
+                            values["paths"] = json!({"names":names,"total":count});
                             (
                                 format!(
                                     "{count} files or folders: {} and {last}",
@@ -897,6 +948,7 @@ impl ConsentStore {
         &self,
         identity: AccessIdentity,
         request: AccessRequest,
+        home: Option<&str>,
         now: i64,
     ) -> Result<AccessMutation> {
         self.transaction(|tx| {
@@ -929,7 +981,8 @@ impl ConsentStore {
                 params![identity.principal, serde_json::to_string(&identity.asker)?],
             )?;
             let seq = crate::numbers::next_id(tx)?;
-            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
+            let home = AccessRecord::filing_home(&request, home);
+            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, home, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
             record.follow_everyday_check(self.everyday_check());
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
             crate::card_size::check([record.phone_wire(None, None, None), record.requester_read_wire(None)], 0)?;
@@ -1284,31 +1337,6 @@ fn by_call_key(conn: &Connection, principal: &str, call_key: &str) -> Result<Opt
         .map(Option::flatten)
 }
 
-/// The last part of a path, short enough for a button.
-fn short_name(path: &str) -> String {
-    let separator = if path.starts_with('/') { '/' } else { '\\' };
-    let name = path.rsplit(separator).find(|part| !part.is_empty());
-    match name {
-        // A Windows drive.
-        Some(drive) if drive.ends_with(':') => format!("{drive}{separator}"),
-        Some(name) => shortened(name),
-        None => path.to_owned(),
-    }
-}
-
-/// A long text loses its middle, because names often differ only at their end.
-fn shortened(text: &str) -> String {
-    const MAX_CHARS: usize = 40;
-    let chars: Vec<char> = text.chars().collect();
-    if chars.len() <= MAX_CHARS {
-        return text.to_owned();
-    }
-    let kept = MAX_CHARS / 2;
-    let start: String = chars[..kept - 1].iter().collect();
-    let end: String = chars[chars.len() - kept..].iter().collect();
-    format!("{start}…{end}")
-}
-
 #[cfg(test)]
 mod phone_tests {
     use super::*;
@@ -1317,6 +1345,7 @@ mod phone_tests {
         AccessRecord {
             elicitation_id: "acc_test".into(),
             request: AccessRequest::decode(request).unwrap(),
+            home: None,
             identity: AccessIdentity {
                 principal: "reserved:aft".into(),
                 scope_owner: Some("reserved:prefrontal".into()),
@@ -1364,16 +1393,108 @@ mod phone_tests {
         let mut case = tool("read", json!(["/test"]), None);
         let prompt =
             |case: &AccessRecord| case.phone_wire(None, None, Some("Cedar"))["prompt"].clone();
-        assert_eq!(prompt(&case), "One of Cedar's workers wants to read /test");
+        assert_eq!(prompt(&case), "One of Cedar's workers wants to read test");
         case.identity.scope_kind = "head".into();
         case.identity.asker.agent_id = Some("agent-cedar".into());
-        assert_eq!(prompt(&case), "A Fonso wants to read /test");
+        assert_eq!(prompt(&case), "A Fonso wants to read test");
+    }
+
+    #[test]
+    fn a_single_path_has_an_uncut_name_and_parent_but_roots_stand_alone() {
+        for (path, name, parent) in [
+            (
+                "/long/abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz.txt",
+                "abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz.txt",
+                Some("/long"),
+            ),
+            (r"C:\Users\zoe\plan.md", "plan.md", Some(r"C:\Users\zoe")),
+            (r"C:\plan.md", "plan.md", Some(r"C:\")),
+            (
+                r"\\server\share\plan.md",
+                "plan.md",
+                Some(r"\\server\share"),
+            ),
+            ("/", "/", None),
+            (r"C:\", r"C:\", None),
+            (r"\\server\share", r"\\server\share", None),
+        ] {
+            let card = tool("read", json!([path]), None).wire(true, None);
+            assert_eq!(card["prompt"], format!("A Fonso wants to read {name}"));
+            let facts = card["facts"].as_array().unwrap();
+            assert_eq!(
+                facts
+                    .iter()
+                    .find(|f| f["label"] == "Folder")
+                    .and_then(|f| f["value"].as_str()),
+                parent
+            );
+            assert!(facts
+                .iter()
+                .all(|f| !matches!(f["label"].as_str(), Some("Action" | "Files and folders"))));
+        }
+    }
+
+    #[test]
+    fn only_a_filed_coverage_reason_is_omitted() {
+        let mut record = tool("read", json!(["/one/tree/plan.md"]), None);
+        let visible = |record: &AccessRecord| {
+            record.wire(true, None)["facts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|f| f["label"] == "Reason")
+        };
+        for (code, expected) in [
+            ("permission_read_tree", false),
+            ("permission_write_tree", false),
+            ("permission_read_file", false),
+            ("permission_write_file", false),
+            ("read_inventory", true),
+        ] {
+            let AccessRequest::ToolPermission { words, .. } = &mut record.request else {
+                unreachable!()
+            };
+            *words = Some(json!({"reason":{"module":"aft", "code":code}}));
+            assert_eq!(visible(&record), expected, "{code}");
+        }
+    }
+
+    #[test]
+    fn a_replayed_request_keeps_the_home_it_was_filed_with() {
+        let scratch = crate::test_support::scratch_dir("cingulate-file-home");
+        let descriptor = crate::storage_descriptor(None, scratch.path().to_str().unwrap());
+        let store = ConsentStore::open(&descriptor, 1).unwrap().0;
+        let case = tool("read", json!(["/home/zoe/garden/plan.md"]), None);
+        let filed = store
+            .access_create(
+                case.identity.clone(),
+                case.request.clone(),
+                Some("/home/zoe"),
+                1,
+            )
+            .unwrap();
+        let id = filed.record.elicitation_id;
+        drop(store);
+        let store = ConsentStore::open(&descriptor, 2).unwrap().0;
+        let replay = store
+            .access_create(case.identity, case.request.clone(), Some("/home/new"), 2)
+            .unwrap();
+        assert_eq!(replay.record.elicitation_id, id);
+        assert_eq!(replay.record.wire(true, None)["home"], "/home/zoe");
+        assert_eq!(
+            replay.record.wire(true, None)["facts"][0]["value"],
+            "~/garden"
+        );
+        assert!(replay.record.wire(false, None).get("home").is_none());
+        for home in [Some("/"), Some("home/zoe"), None] {
+            assert!(AccessRecord::filing_home(&case.request, home).is_none());
+        }
     }
 
     #[test]
     fn out_of_range_phrase_values_leave_the_entire_card_in_english() {
         let cases = [
-            tool("read", json!([format!("/{}", "a".repeat(400))]), None),
+            tool("read", json!([format!("/{}", "a".repeat(401))]), None),
             tool("exec", json!([]), Some("one\ntwo")),
             tool("read", json!(["/one\u{2028}two"]), None),
             record(json!({"kind":"macos_permission","folder":"/one\ntwo",
@@ -1484,7 +1605,7 @@ mod phone_tests {
             "A Fonso wants to change 3 files or folders in /common/prefix"
         );
         assert_eq!(
-            phone["facts"][1]["value"],
+            phone["facts"][0]["value"],
             "/common/prefix/a\n/common/prefix/b\n/common/prefix/c"
         );
         let disjoint = tool(
@@ -1530,7 +1651,7 @@ mod phone_tests {
         let phone = record.wire(true, None);
         assert_eq!(phone["prompt"], format!("A Fonso wants to run: {command}"));
         assert_eq!(
-            phone["facts"][1],
+            phone["facts"][0],
             json!({"label":"Command", "value":command})
         );
         assert!(phone["facts"]
@@ -1551,19 +1672,17 @@ mod phone_tests {
             tool(operation, paths, command).wire(true, None)["facts"].clone()
         };
         assert_eq!(
-            facts("exec", json!(["/home/anna/garden"]), Some("rm -rf build"))[1],
+            facts("exec", json!(["/home/anna/garden"]), Some("rm -rf build"))[0],
             json!({"label":"Folder", "value":"/home/anna/garden"})
         );
-        // Several paths beside a command, and the path of a file, stay what they are.
-        for (operation, paths, command) in [
-            ("exec", json!(["/a", "/b"]), Some("ls")),
-            ("read", json!(["/home/anna/garden/plan.md"]), None),
-        ] {
-            assert_eq!(
-                facts(operation, paths, command)[1]["label"],
-                "Files and folders"
-            );
-        }
+        assert_eq!(
+            facts("exec", json!(["/a", "/b"]), Some("ls"))[0]["label"],
+            "Files and folders"
+        );
+        assert_eq!(
+            facts("read", json!(["/home/anna/garden/plan.md"]), None)[0],
+            json!({"label":"Folder", "value":"/home/anna/garden"})
+        );
     }
 
     #[test]
@@ -1574,7 +1693,10 @@ mod phone_tests {
                 card["prompt"],
                 format!("A Fonso wants to {verb} a file, but didn't say which one. Only allow it if you expected this.")
             );
-            assert_eq!(card["facts"][1]["label"], "Reason");
+            assert_eq!(
+                card["facts"],
+                json!([{"label":"Reason","value":"Test permission"}])
+            );
         }
     }
 

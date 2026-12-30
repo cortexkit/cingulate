@@ -233,12 +233,8 @@
           "elicitationId": "acc_2",
           "facts": [
             {
-              "label": "Action",
-              "value": "Reads files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "/example/orchard/ledger.csv"
+              "label": "Folder",
+              "value": "/example/orchard"
             },
             {
               "label": "Reason",
@@ -256,7 +252,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow reading ledger.csv"
+              "label": "Always allow reading /example/orchard/ledger.csv"
             },
             {
               "effect": "decline",
@@ -268,7 +264,7 @@
             "/example/orchard/ledger.csv"
           ],
           "pattern": "/example/orchard/ledger.csv",
-          "prompt": "Cedar wants to read /example/orchard/ledger.csv",
+          "prompt": "Cedar wants to read ledger.csv",
           "reason": "Read the orchard ledger",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -538,12 +534,8 @@
               "elicitationId": "acc_2",
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/example/orchard/ledger.csv"
+                  "label": "Folder",
+                  "value": "/example/orchard"
                 },
                 {
                   "label": "Reason",
@@ -561,7 +553,7 @@
                 {
                   "effect": "grant",
                   "id": "allow_scope",
-                  "label": "Always allow reading ledger.csv"
+                  "label": "Always allow reading /example/orchard/ledger.csv"
                 },
                 {
                   "effect": "decline",
@@ -573,7 +565,7 @@
                 "/example/orchard/ledger.csv"
               ],
               "pattern": "/example/orchard/ledger.csv",
-              "prompt": "Cedar wants to read /example/orchard/ledger.csv",
+              "prompt": "Cedar wants to read ledger.csv",
               "reason": "Read the orchard ledger",
               "requesterLabel": "reserved:aft",
               "requesterName": "Agent Foundational Toolkit",

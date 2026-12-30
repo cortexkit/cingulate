@@ -490,7 +490,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
     let (title, prompt, facts) = record.phone_description(None, None);
     let bare = Entry {
         v: 1,
-        summary: summary::of_request(&record.request),
+        summary: summary::of_request(record),
         kind: match record.request {
             AccessRequest::ToolPermission { .. } => "tool_permission",
             AccessRequest::MacosPermission { .. } => "macos_permission",

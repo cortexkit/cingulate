@@ -219,6 +219,7 @@ fn permission_record() -> AccessRecord {
             "pattern":"test","head_policy":"allow"
         }))
         .unwrap(),
+        home: None,
         identity: AccessIdentity {
             principal: "reserved:aft".into(),
             scope_owner: Some("reserved:prefrontal".into()),

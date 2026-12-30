@@ -170,7 +170,12 @@ impl Scratch {
             worker_title: None,
         };
         self.db()
-            .access_create(identity, AccessRequest::decode(request).unwrap(), 1000)
+            .access_create(
+                identity,
+                AccessRequest::decode(request).unwrap(),
+                None,
+                1000,
+            )
             .unwrap()
             .record
             .elicitation_id
@@ -303,7 +308,6 @@ fn a_permission_request_says_who_answered_and_from_where() {
             "title": "Worker permission",
             "prompt": "A Fonso wants to run: npm test",
             "facts": [
-                {"label":"Action","value":"Runs a command"},
                 {"label":"Folder","value":"/Users/zoe/garden"},
                 {"label":"Command","value":"npm test","code":true},
                 {"label":"Reason","value":"Runs the tests."},
@@ -313,7 +317,6 @@ fn a_permission_request_says_who_answered_and_from_where() {
             "said": {
                 "summary":{"c":"run_command","v":{"command":"npm test","more":false}},
                 "facts":[
-                    {"l":{"c":"action"},"p":[{"c":"runs_command"}]},
                     {"l":{"c":"folder"}}, {"l":{"c":"command"}}, {"l":{"c":"reason"}},
                 ],
             },
@@ -322,7 +325,7 @@ fn a_permission_request_says_who_answered_and_from_where() {
     assert_eq!(rows[0].4["choice"]["label"], "Don't allow");
     assert_eq!(
         rows[1].4["choice"]["label"],
-        "Always allow reading everything in garden"
+        "Always allow reading everything in /Users/zoe/garden"
     );
 }
 

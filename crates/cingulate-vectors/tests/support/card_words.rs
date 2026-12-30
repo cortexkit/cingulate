@@ -508,6 +508,49 @@ async fn record_permissions(cases: &mut BTreeMap<String, Value>) {
         );
         cases.insert(name.into(), case);
     }
+    record_short_permissions(cases).await;
+}
+
+async fn record_short_permissions(cases: &mut BTreeMap<String, Value>) {
+    let f = Fixture::open_with_home("/Users/alice").await;
+    let who = worker::stamp("aft", ScopeKind::Head);
+    let path = "/Users/alice/Work/Projects/Tools/orchard-with-the-long-folder-name/inventory.txt";
+    for (name, paths, pattern) in [
+        ("home-file", vec![path], path),
+        ("home-folder", vec![path], "/Users/alice/Work/**"),
+        (
+            "home-common-folder",
+            vec![path, "/Users/alice/Work/plan.md"],
+            "/Users/alice/Work/**",
+        ),
+        (
+            "home-long-folder",
+            vec![path],
+            "/Users/alice/Work/Projects/Tools/orchard-with-the-long-folder-name/**",
+        ),
+        ("home-itself", vec!["/Users/alice"], "/Users/alice/**"),
+        (
+            "home-neighbor",
+            vec!["/Users/alice-work/notes.txt"],
+            "/Users/alice-work/**",
+        ),
+        (
+            "windows-file",
+            vec![r"C:\Users\zoe\garden\plan.md"],
+            r"C:\Users\zoe\garden\**",
+        ),
+    ] {
+        let mut filing = permission(name, &paths, pattern);
+        if name == "home-folder" {
+            filing["words"]["reason"] = json!({"code":"permission_read_tree"});
+        }
+        let filed = exchange(&f, &who, "consent.request", filing).await;
+        let id = result(&filed)["elicitation_id"].as_str().unwrap();
+        let app = get(&f, id, json!([])).await;
+        result(&app);
+        cases.insert(format!("{name}-file"), filed);
+        cases.insert(format!("{name}-app"), app);
+    }
 }
 
 pub async fn generate() -> BTreeMap<String, Vec<u8>> {

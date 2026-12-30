@@ -1226,7 +1226,7 @@ async fn permission_headline_names_the_asking_worker_not_the_head() {
     assert_permission_headline(
         ScopeKind::Worker,
         Some("agent-worker"),
-        "Scout wants to read /tmp/work",
+        "Scout wants to read work",
     )
     .await;
 }
@@ -1236,7 +1236,7 @@ async fn permission_headline_is_neutral_when_asker_name_is_unresolved() {
     assert_permission_headline(
         ScopeKind::Head,
         Some("agent-unknown"),
-        "A Fonso wants to read /tmp/work",
+        "A Fonso wants to read work",
     )
     .await;
 }
@@ -1246,7 +1246,7 @@ async fn permission_headline_names_the_lead_when_the_worker_is_unnamed() {
     assert_permission_headline(
         ScopeKind::Worker,
         None,
-        "One of Lead's workers wants to read /tmp/work",
+        "One of Lead's workers wants to read work",
     )
     .await;
 }
@@ -1581,7 +1581,7 @@ async fn a_permission_ask_refuses_a_signed_list() {
 async fn escalated_phone_answers_keep_choices_and_remain_readable() {
     let options = json!([
         {"id":"allow_once","label":"Allow once","effect":"grant"},
-        {"id":"allow_scope","label":"Until this worker ends, allow reading everything in work","effect":"grant"},
+        {"id":"allow_scope","label":"Until this worker ends, allow reading everything in /tmp/work","effect":"grant"},
         {"id":"deny","label":"Don't allow","effect":"decline"}
     ]);
     for choice in ["allow_once", "allow_scope", "deny"] {

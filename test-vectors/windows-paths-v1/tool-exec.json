@@ -26,10 +26,6 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Runs a command"
-              },
-              {
                 "label": "Folder",
                 "value": "C:\\Users\\zoe\\garden"
               },
@@ -120,10 +116,6 @@
           "default": "deny",
           "elicitationId": "acc_1",
           "facts": [
-            {
-              "label": "Action",
-              "value": "Runs a command"
-            },
             {
               "label": "Folder",
               "value": "C:\\Users\\zoe\\garden"
@@ -236,10 +228,6 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Runs a command"
-              },
-              {
                 "label": "Folder",
                 "value": "C:\\Users\\zoe\\garden"
               },
@@ -330,10 +318,6 @@
           "default": "deny",
           "elicitationId": "acc_1",
           "facts": [
-            {
-              "label": "Action",
-              "value": "Runs a command"
-            },
             {
               "label": "Folder",
               "value": "C:\\Users\\zoe\\garden"

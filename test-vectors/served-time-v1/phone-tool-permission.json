@@ -27,12 +27,8 @@
           "elicitationId": "acc_1",
           "facts": [
             {
-              "label": "Action",
-              "value": "Reads files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "/example/orchard/inventory.txt"
+              "label": "Folder",
+              "value": "/example/orchard"
             },
             {
               "label": "Reason",
@@ -50,7 +46,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow reading inventory.txt"
+              "label": "Always allow reading /example/orchard/inventory.txt"
             },
             {
               "effect": "decline",
@@ -63,7 +59,7 @@
             "/example/orchard/inventory.txt"
           ],
           "pattern": "/example/orchard/inventory.txt",
-          "prompt": "ALF wants to read /example/orchard/inventory.txt",
+          "prompt": "ALF wants to read inventory.txt",
           "reason": "Read the garden inventory.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -110,12 +106,8 @@
           "elicitationId": "acc_1",
           "facts": [
             {
-              "label": "Action",
-              "value": "Reads files"
-            },
-            {
-              "label": "Files and folders",
-              "value": "/example/orchard/inventory.txt"
+              "label": "Folder",
+              "value": "/example/orchard"
             },
             {
               "label": "Reason",
@@ -133,7 +125,7 @@
             {
               "effect": "grant",
               "id": "allow_scope",
-              "label": "Always allow reading inventory.txt"
+              "label": "Always allow reading /example/orchard/inventory.txt"
             },
             {
               "effect": "decline",
@@ -146,7 +138,7 @@
             "/example/orchard/inventory.txt"
           ],
           "pattern": "/example/orchard/inventory.txt",
-          "prompt": "ALF wants to read /example/orchard/inventory.txt",
+          "prompt": "ALF wants to read inventory.txt",
           "reason": "Read the garden inventory.",
           "requesterLabel": "reserved:aft",
           "requesterName": "Agent Foundational Toolkit",
@@ -208,12 +200,8 @@
         "elicitationId": "acc_1",
         "facts": [
           {
-            "label": "Action",
-            "value": "Reads files"
-          },
-          {
-            "label": "Files and folders",
-            "value": "/example/orchard/inventory.txt"
+            "label": "Folder",
+            "value": "/example/orchard"
           },
           {
             "label": "Reason",
@@ -231,7 +219,7 @@
           {
             "effect": "grant",
             "id": "allow_scope",
-            "label": "Always allow reading inventory.txt"
+            "label": "Always allow reading /example/orchard/inventory.txt"
           },
           {
             "effect": "decline",
@@ -243,7 +231,7 @@
           "/example/orchard/inventory.txt"
         ],
         "pattern": "/example/orchard/inventory.txt",
-        "prompt": "ALF wants to read /example/orchard/inventory.txt",
+        "prompt": "ALF wants to read inventory.txt",
         "reason": "Read the garden inventory.",
         "requesterLabel": "reserved:aft",
         "requesterName": "Agent Foundational Toolkit",
@@ -279,12 +267,8 @@
         "elicitationId": "acc_1",
         "facts": [
           {
-            "label": "Action",
-            "value": "Reads files"
-          },
-          {
-            "label": "Files and folders",
-            "value": "/example/orchard/inventory.txt"
+            "label": "Folder",
+            "value": "/example/orchard"
           },
           {
             "label": "Reason",
@@ -302,7 +286,7 @@
           {
             "effect": "grant",
             "id": "allow_scope",
-            "label": "Always allow reading inventory.txt"
+            "label": "Always allow reading /example/orchard/inventory.txt"
           },
           {
             "effect": "decline",
@@ -314,7 +298,7 @@
           "/example/orchard/inventory.txt"
         ],
         "pattern": "/example/orchard/inventory.txt",
-        "prompt": "ALF wants to read /example/orchard/inventory.txt",
+        "prompt": "ALF wants to read inventory.txt",
         "reason": "Read the garden inventory.",
         "requesterLabel": "reserved:aft",
         "requesterName": "Agent Foundational Toolkit",
@@ -353,12 +337,8 @@
             "elicitationId": "acc_1",
             "facts": [
               {
-                "label": "Action",
-                "value": "Reads files"
-              },
-              {
-                "label": "Files and folders",
-                "value": "/example/orchard/inventory.txt"
+                "label": "Folder",
+                "value": "/example/orchard"
               },
               {
                 "label": "Reason",
@@ -376,7 +356,7 @@
               {
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Always allow reading inventory.txt"
+                "label": "Always allow reading /example/orchard/inventory.txt"
               },
               {
                 "effect": "decline",
@@ -388,7 +368,7 @@
               "/example/orchard/inventory.txt"
             ],
             "pattern": "/example/orchard/inventory.txt",
-            "prompt": "ALF wants to read /example/orchard/inventory.txt",
+            "prompt": "ALF wants to read inventory.txt",
             "reason": "Read the garden inventory.",
             "requesterLabel": "reserved:aft",
             "requesterName": "Agent Foundational Toolkit",
@@ -513,12 +493,8 @@
       "elicitationId": "acc_1",
       "facts": [
         {
-          "label": "Action",
-          "value": "Reads files"
-        },
-        {
-          "label": "Files and folders",
-          "value": "/example/orchard/inventory.txt"
+          "label": "Folder",
+          "value": "/example/orchard"
         },
         {
           "label": "Reason",
@@ -536,7 +512,7 @@
         {
           "effect": "grant",
           "id": "allow_scope",
-          "label": "Always allow reading inventory.txt"
+          "label": "Always allow reading /example/orchard/inventory.txt"
         },
         {
           "effect": "decline",
@@ -548,7 +524,7 @@
         "/example/orchard/inventory.txt"
       ],
       "pattern": "/example/orchard/inventory.txt",
-      "prompt": "ALF wants to read /example/orchard/inventory.txt",
+      "prompt": "ALF wants to read inventory.txt",
       "reason": "Read the garden inventory.",
       "requesterLabel": "reserved:aft",
       "requesterName": "Agent Foundational Toolkit",

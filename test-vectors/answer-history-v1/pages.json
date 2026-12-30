@@ -144,10 +144,6 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Runs a command"
-                },
-                {
                   "label": "Folder",
                   "value": "/Users/zoe/garden"
                 },
@@ -181,17 +177,13 @@
                 "answer": "Always allowed",
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Always allow changes to plan.md",
+                "label": "Always allow changes to /Users/zoe/garden/plan.md",
                 "standing": true
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/Users/zoe/garden/plan.md"
+                  "label": "Folder",
+                  "value": "/Users/zoe/garden"
                 },
                 {
                   "label": "Reason",
@@ -200,7 +192,7 @@
               ],
               "id": "acc_9",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to change /Users/zoe/garden/plan.md",
+              "prompt": "A Fonso wants to change plan.md",
               "subject": {
                 "agentId": "agent-marble",
                 "headAgentId": "agent-marble",
@@ -619,12 +611,8 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/Users/zoe/taxes"
+                  "label": "Folder",
+                  "value": "/Users/zoe"
                 },
                 {
                   "label": "Reason",
@@ -633,7 +621,7 @@
               ],
               "id": "acc_6",
               "kind": "tool_permission",
-              "prompt": "One of Cedar's workers wants to change /Users/zoe/taxes",
+              "prompt": "One of Cedar's workers wants to change taxes",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -658,12 +646,8 @@
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Reads files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/Users/zoe/garden/beds.csv"
+                  "label": "Folder",
+                  "value": "/Users/zoe/garden"
                 },
                 {
                   "label": "Reason",
@@ -672,7 +656,7 @@
               ],
               "id": "acc_2",
               "kind": "tool_permission",
-              "prompt": "One of Cedar's workers wants to read /Users/zoe/garden/beds.csv",
+              "prompt": "One of Cedar's workers wants to read beds.csv",
               "subject": {
                 "agentId": "agent-cedar",
                 "headAgentId": "agent-cedar",
@@ -714,17 +698,13 @@
                 "answer": "Always allowed",
                 "effect": "grant",
                 "id": "allow_scope",
-                "label": "Always allow changes to plan.md",
+                "label": "Always allow changes to /Users/zoe/garden/plan.md",
                 "standing": true
               },
               "facts": [
                 {
-                  "label": "Action",
-                  "value": "Changes files"
-                },
-                {
-                  "label": "Files and folders",
-                  "value": "/Users/zoe/garden/plan.md"
+                  "label": "Folder",
+                  "value": "/Users/zoe/garden"
                 },
                 {
                   "label": "Reason",
@@ -733,7 +713,7 @@
               ],
               "id": "acc_9",
               "kind": "tool_permission",
-              "prompt": "A Fonso wants to change /Users/zoe/garden/plan.md",
+              "prompt": "A Fonso wants to change plan.md",
               "subject": {
                 "agentId": "agent-marble",
                 "headAgentId": "agent-marble",
