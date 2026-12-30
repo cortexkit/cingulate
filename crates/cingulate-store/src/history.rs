@@ -460,7 +460,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
     if record.state != "settled" {
         return None;
     }
-    let id = record.outcome.as_deref()?;
+    let id = record.answered_choice_id()?;
     let (label, effect) = record.shown_choice(id);
     let attempt = record
         .attempts
@@ -487,7 +487,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             verified: record.presence.as_deref() == Some("verified"),
         }
     };
-    let (title, prompt, facts) = record.phone_description(None, None);
+    let (title, prompt, facts) = record.phone_description(None, None, true);
     let bare = Entry {
         v: 1,
         summary: summary::of_request(record),

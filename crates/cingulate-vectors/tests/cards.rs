@@ -39,6 +39,8 @@ mod consent_sign_in;
 mod consent_sign_in_v2;
 #[path = "support/explanations.rs"]
 mod explanations;
+#[path = "support/folder_choice.rs"]
+mod folder_choice;
 #[allow(dead_code)]
 #[path = "support/list_signature.rs"]
 mod list_signature;
@@ -94,6 +96,7 @@ mod cards {
     mod consent_sign_in;
     mod consent_sign_in_v2;
     mod federated_precedence;
+    mod folder_choice;
     mod no_expiry;
     mod phone;
     mod phone_ordinary_cards;

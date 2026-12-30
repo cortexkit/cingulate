@@ -17,6 +17,7 @@ mod config_plan;
 mod config_plan_authors;
 mod flow_card_structure;
 mod flow_secrets;
+pub mod folder_choice;
 mod grant;
 pub mod grant_prompt;
 pub mod hidden_characters;

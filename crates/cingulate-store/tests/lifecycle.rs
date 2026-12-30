@@ -60,6 +60,7 @@ fn macos_permission_words_only_backfill_the_steps_already_on_the_card() {
                 who,
                 cingulate_decode::AccessRequest::decode(body).unwrap(),
                 None,
+                Default::default(),
                 100,
             )
             .unwrap()
@@ -2265,7 +2266,13 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     };
     let access = cingulate_decode::AccessRequest::decode(json!({"kind":"tool_permission","call_key":"key","tool":"read","operation":"read","paths":["/tmp/file"],"reason":"Read file","args_hash":"hash","pattern":"/tmp/file"})).unwrap();
     let record = store
-        .access_create(identity.clone(), access.clone(), None, 100)
+        .access_create(
+            identity.clone(),
+            access.clone(),
+            None,
+            Default::default(),
+            100,
+        )
         .unwrap()
         .record;
     assert_eq!(record.elicitation_id, "acc_2");
@@ -2273,7 +2280,7 @@ fn access_migration_applies_to_version_three_without_changing_existing_cards() {
     let (store, _) = scratch.open(200);
     assert_eq!(
         store
-            .access_create(identity, access, None, 200)
+            .access_create(identity, access, None, Default::default(), 200)
             .unwrap()
             .record
             .elicitation_id,
@@ -2403,7 +2410,7 @@ fn the_lasting_answer_to_a_tool_request_names_what_it_covers_and_until_when() {
         }
         let request = cingulate_decode::AccessRequest::decode(request).unwrap();
         let record = store
-            .access_create(identity, request, None, 100)
+            .access_create(identity, request, None, Default::default(), 100)
             .unwrap()
             .record;
         let options = record.phone_wire(None, None, None)["options"].clone();
@@ -2438,7 +2445,7 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
     }))
     .unwrap();
     let id = store
-        .access_create(identity, request, None, 100)
+        .access_create(identity, request, None, Default::default(), 100)
         .unwrap()
         .record
         .elicitation_id;
@@ -2451,14 +2458,31 @@ fn development_local_operator_permission_answer_requires_explicit_authority() {
         answered_by: None,
     };
     let refused = store
-        .access_answer_with_presence(&id, answer(), None, false, PersonCheck::NotAsked, 101)
+        .access_answer_with_presence(
+            &id,
+            answer(),
+            None,
+            Default::default(),
+            PersonCheck::NotAsked,
+            101,
+        )
         .unwrap()
         .unwrap();
     assert_eq!(refused.code.as_deref(), Some("access_wrong_leg"));
     assert!(!refused.changed);
     assert_eq!(refused.record.state, "pending:user");
     let accepted = store
-        .access_answer_with_presence(&id, answer(), None, true, PersonCheck::NotAsked, 102)
+        .access_answer_with_presence(
+            &id,
+            answer(),
+            None,
+            cingulate_store::AccessAnswerSurface {
+                operator: true,
+                folder_choice: false,
+            },
+            PersonCheck::NotAsked,
+            102,
+        )
         .unwrap()
         .unwrap();
     assert_eq!(accepted.code, None);

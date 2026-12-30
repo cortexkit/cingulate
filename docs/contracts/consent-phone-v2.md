@@ -343,7 +343,7 @@ keep the first and last parts, and the last part loses its middle if longer than
 Phone cards never offer `escalate`. Grants apply to `asker` only, including an
 escalated worker.
 
-For one path, the prompt names the last part, uncut, and the “Folder” row shows
+Since 0.98.0, the prompt for one path names the last part, uncut, and the “Folder” row shows
 its parent. A root is shown whole in the prompt with no parent row. For several
 paths, “Files and folders” lists each path, one per line. A command still shows
 its command and working folder. There is no “Action” row. A filed reason with
@@ -360,6 +360,33 @@ last part and the “Folder” row gives its parent. Use the full path in “Cov
 when a button path was shortened. Compare other patterns to the text of the
 “Covers” row; `*` and `**` count as said when that row has the phrase `everything`
 (English: “Everything”).
+
+Since 0.98.0, with `folder-choice` in `clientFeatures`, a tool card filed with folder choices
+includes one lasting option per folder, narrowest first between `allow_once`
+and `deny`. Its `folder` is the full absolute folder (no `/**` or `\**` suffix).
+Display the path parts without altering their order or letting hidden characters
+change the display. Only folders of offered options may be chosen. `allow_scope`
+is the suggested folder and is selected when the card appears; `suggestedIs`
+may be `project` or `folder` to say what it represents. Other ids are
+`allow_scope_N`, where `N` is the 1-based position in the offered folders. The
+suggested folder's number is skipped. Use `folder` to check and show coverage in
+full even if an option label is shortened. A pending card with these options
+has no “Covers” row. The original `pattern` still names the suggested coverage.
+Only offered folders can be selected; grey out the home folder and any other
+parts that are not offered. Selecting a folder does not answer the card.
+
+Declare `folder-choice` on each list, get, watch and answer. The list revision
+includes `:folder-choice` when declared. Without the feature the pending card
+offers only the suggested lasting answer, using its ordinary label and facts.
+A permission get or answer does not enable the feature from a malformed list.
+Send the selected id as `choiceId`. A numbered id is refused with
+`elicitation_choice_not_offered` if the feature is missing or that id was not
+offered. It leaves the pending card unanswered. After a person answers a card
+with folder choices, every app gets only the selected option, including its
+label, and the exact `answeredChoiceId` even if it is numbered. An app that
+does not declare the feature does not get the `folder` member. The card's
+default is always `deny`, even when the app highlights the suggested folder.
+See [served samples](../../test-vectors/folder-choice-v1/README.md).
 
 Informational macOS cards carry `folder`, `program`, `steps`, `options: []` and
 no default. Render the program/folder and System Settings instructions, not an

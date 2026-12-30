@@ -153,19 +153,20 @@ as card facts.
 
 ## Access card facts
 
-Tool permission cards name the operation under `Action`: `read` is "Reads files",
-`write` is "Changes files", and `exec` is "Runs a command". Any other token is shown
-as is. The one path of a command is the folder it runs in and is labelled `Folder`
-(0.76.0). Since 0.90.0, every other list of paths is labelled `Files and folders`.
+Since 0.98.0, tool permission cards have no `Action` row. For one file or folder the prompt
+names its last part and the `Folder` row names the parent. There is no parent
+row for a root, which the prompt shows whole. The one path of a command is the
+folder it runs in, labelled `Folder`, and the command itself is unchanged.
+Several paths are shown one per line under `Files and folders`.
 A request that names no file says "Cedar wants to read a file, but didn't say which
 one. Only allow it if you expected this." For a write request it says "change".
 
-`Covers` says what the lasting answer allows. Since 0.90.0 a card without one omits it: cards
-for a command, for a request that names no file, and in a quick session. It's also omitted
-if the pattern equals the only path. Otherwise `Covers`
-shows `<dir>/**` as "<dir> and everything in it" and, since 0.90.0, `*` and `**` as
-"Everything". For a [Windows folder](consent-requester-v2.md#absolute-paths-0760),
-`C:\Users\zoe\garden\**` is shown as "C:\Users\zoe\garden and everything in it" and
-`C:\**` as "C:\ and everything in it". Other patterns are shown as filed, including
-patterns that mix the two forms. macOS folder cards label their folder `Folder`
-for one path and `Folders` for several.
+`Covers` spells out what the lasting answer allows when its button cannot. A
+shortened folder tree is "<folder> and everything in it", and a shortened file
+path is shown whole. `*` and `**` appear as "Everything". Other patterns are
+shown as filed, including ones that mix Windows and Unix forms. A card without
+a lasting answer has no `Covers` row. A pending card that offers a choice of
+folders has no `Covers` row either: use each option's `folder` instead. See the
+[app contract](consent-phone-v2.md) for path display with `home` and `~`.
+macOS folder cards label their folder `Folder` for one path and `Folders` for
+several.

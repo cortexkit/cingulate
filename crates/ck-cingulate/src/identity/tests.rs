@@ -202,7 +202,7 @@ impl Fixture {
         assert_eq!(self.identity().await.unwrap().subject.label, expected);
         assert_eq!(
             self.handler
-                .access_wire(&permission_record(), true, None)
+                .access_wire(&permission_record(), true, None, false)
                 .await["subject"]["label"],
             expected
         );
@@ -220,6 +220,8 @@ fn permission_record() -> AccessRecord {
         }))
         .unwrap(),
         home: None,
+        folder_choices: Default::default(),
+        granted_pattern: None,
         identity: AccessIdentity {
             principal: "reserved:aft".into(),
             scope_owner: Some("reserved:prefrontal".into()),
@@ -671,7 +673,7 @@ async fn fleet_sample_unchanged_preserves_display_names() {
     let mut record = permission_record();
     record.identity.head.as_mut().unwrap().agent_id = Some("agent_0000000000000002".into());
     assert_eq!(
-        handler.access_wire(&record, true, None).await["subject"]["label"],
+        handler.access_wire(&record, true, None, false).await["subject"]["label"],
         "Lin"
     );
     clock.advance(60_000);
@@ -685,7 +687,7 @@ async fn fleet_sample_unchanged_preserves_display_names() {
         "Ada"
     );
     assert_eq!(
-        handler.access_wire(&record, true, None).await["subject"]["label"],
+        handler.access_wire(&record, true, None, false).await["subject"]["label"],
         "Lin"
     );
     {

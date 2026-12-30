@@ -296,10 +296,9 @@ fn english_paths(card: &Value, paths: &mut BTreeSet<String>) {
     }
 }
 
-/// Code Tools files the reason of its question in English and as a phrase. The card shows the
-/// English as a fact, and the phrase has to stand at the same fact in `words`.
+/// A tool's reason is either shown with its phrase or omitted when it only repeats coverage.
 #[tokio::test]
-async fn folder_cards_of_code_tools_keep_the_words_of_their_reason() {
+async fn code_tools_cards_omit_coverage_reasons_and_keep_the_words_of_other_reasons() {
     let filings: BTreeMap<String, Value> = serde_json::from_str(include_str!(
         "../fixtures/code-tools-folder-cards-v1/access.json"
     ))
@@ -320,8 +319,17 @@ async fn folder_cards_of_code_tools_keep_the_words_of_their_reason() {
         };
         assert!(words["code"].is_string(), "{name}");
         let facts = card["facts"].as_array().unwrap();
-        let place = facts.iter().position(|fact| fact["value"] == *text);
-        let place = place.unwrap_or_else(|| panic!("{name}: {card}"));
-        assert_eq!(card["words"]["facts"][place]["value"], *words, "{name}");
+        let place = facts.iter().position(|fact| fact["label"] == "Reason");
+        if matches!(
+            name.as_str(),
+            "read-file" | "read-tree" | "write-file" | "write-tree"
+        ) {
+            assert!(place.is_none(), "{name}: {card}");
+            assert_eq!(card["reason"], *text, "{name}");
+        } else {
+            let place = place.unwrap_or_else(|| panic!("{name}: {card}"));
+            assert_eq!(facts[place]["value"], *text, "{name}");
+            assert_eq!(card["words"]["facts"][place]["value"], *words, "{name}");
+        }
     }
 }

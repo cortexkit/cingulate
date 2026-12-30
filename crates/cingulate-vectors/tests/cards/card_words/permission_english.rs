@@ -297,7 +297,7 @@ fn recorded_permission_words_recreate_every_english_text() {
             let can_have_filed_words = path
                 .parent()
                 .and_then(Path::file_name)
-                .is_some_and(|name| name == CORPUS);
+                .is_some_and(|name| name == CORPUS || name == "folder-choice-v1");
             check_recorded(&node, &path.display().to_string(), can_have_filed_words)
         } else {
             0
@@ -550,13 +550,10 @@ async fn permission_words_follow_worker_scope_and_late_names() {
 async fn permission_words_are_clean_and_all_or_nothing() {
     let cases = recorded().await;
     let hidden = result(&cases["hidden-path-app"]);
-    assert_eq!(
-        hidden["words"]["prompt"]["values"]["path"],
-        "/example/orchard/a�.txt"
-    );
+    assert_eq!(hidden["words"]["prompt"]["values"]["path"], "a�.txt");
     assert_eq!(
         hidden["words"]["options"]["allow_scope"]["label"]["values"]["file"],
-        "a�.txt"
+        "/example/orchard/a�.txt"
     );
     assert!(result(&cases["line-break-path-app"]).get("words").is_none());
     assert!(result(&cases["unworded-file-app"]).get("words").is_none());
@@ -611,7 +608,12 @@ async fn permission_words_backfill_only_matching_text_and_keep_the_first_words()
     );
     let app = get(&f, &id, json!([])).await;
     check_card(result(&app), "replayed", true);
-    let reason = &result(&app)["words"]["facts"][2]["value"];
+    let reason = &result(&app)["words"]["facts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["label"]["code"] == "reason")
+        .unwrap()["value"];
     assert_eq!(reason, &first["words"]["reason"]);
     let mut other_words = first;
     other_words["words"]["reason"]["code"] = json!("other_words");

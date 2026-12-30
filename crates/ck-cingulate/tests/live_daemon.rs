@@ -676,6 +676,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "agent-run-scopes/v1",
             "consent-card-text/v1",
             "card-words/v1",
+            "folder-choice/v1",
             "consent-card-explanations/v1",
             "consent-option-group/v1",
             "consent-single-use/v1",

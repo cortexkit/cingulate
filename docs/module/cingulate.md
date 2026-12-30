@@ -52,9 +52,10 @@ applies to every computer. You find open cards here:
   about a card opens it directly.
 
 **Choose how long to allow it.** **Allow once** covers just this request. Some cards
-also offer access for a set time, or until you revoke it. If you say no, only this
-request is refused. A **Don't allow** rule, where a card offers one, also refuses
-later requests of the same kind.
+also offer access for a set time, or until you revoke it. For a file, the lasting
+choice names the folder that it covers, and in newer versions of the apps you can pick
+a smaller or larger one. If you say no, only this request is refused. A **Don't
+allow** rule, where a card offers one, also refuses later requests of the same kind.
 
 **Verify it's you when asked.** Some choices ask for Touch ID, Face ID, Windows Hello,
 a passcode or a password. Saying no never does. If the check fails or times out,

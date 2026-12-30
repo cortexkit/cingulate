@@ -16,7 +16,11 @@ fn under_home<'a>(path: &'a str, home: &str) -> Option<&'a str> {
 }
 
 impl AccessRecord {
-    pub(super) fn filing_home(request: &AccessRequest, home: Option<&str>) -> Option<String> {
+    pub(super) fn filing_home(
+        request: &AccessRequest,
+        scopes: &[String],
+        home: Option<&str>,
+    ) -> Option<String> {
         let home = home?.trim_end_matches('/');
         if !home.starts_with('/') || !is_absolute(home) {
             return None;
@@ -27,9 +31,14 @@ impl AccessRecord {
                 paths.iter().any(|path| inside(path))
                     || absolute_covered_folder(pattern).is_some_and(inside)
             }
-            AccessRequest::MacosPermission { folder, .. } => inside(folder),
+            AccessRequest::MacosPermission { folder, .. } => folder.split('\n').any(inside),
         };
-        used.then(|| home.to_owned())
+        (used
+            || scopes
+                .iter()
+                .filter_map(|scope| absolute_covered_folder(scope))
+                .any(inside))
+        .then(|| home.to_owned())
     }
 
     pub(crate) fn display_path<'a>(&self, path: &'a str) -> Cow<'a, str> {
@@ -37,6 +46,14 @@ impl AccessRecord {
             Some(tail) => format!("~/{tail}").into(),
             None => path.into(),
         }
+    }
+}
+
+impl AccessRecord {
+    /// A macOS card can name several folders, one per line.
+    pub(crate) fn display_folders(&self, folders: &str) -> String {
+        let folders: Vec<_> = folders.split('\n').map(|f| self.display_path(f)).collect();
+        folders.join("\n")
     }
 }
 

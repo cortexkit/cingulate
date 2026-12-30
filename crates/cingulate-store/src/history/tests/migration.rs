@@ -74,7 +74,7 @@ fn answers_from_before_are_taken_over_in_order_of_time() {
     );
     assert_eq!(
         f.entry(&early)["said"]["facts"][0],
-        json!({"l":{"c":"action"},"p":[{"c":"runs_command"}]})
+        json!({"l":{"c":"folder"}})
     );
 
     // The migration is over, so the next answer goes on after these.
@@ -110,7 +110,7 @@ fn a_request_from_an_older_version_lacks_what_was_not_recorded() {
             &id,
             person(None, "allow_once"),
             Some(PHONE),
-            false,
+            Default::default(),
             PersonCheck::NotAsked,
             1001,
         )

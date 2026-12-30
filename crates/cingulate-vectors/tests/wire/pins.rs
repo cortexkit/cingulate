@@ -893,6 +893,16 @@ fn secret_program_input_manifest_is_pinned_and_covers_exact_bytes() {
 }
 
 #[test]
+fn folder_choice_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "folder-choice-v1";
+    pin(
+        name,
+        "9c2447e077148cb2f46d3314d2e4a239324fc8178b61a18d8b44cf659480f00a",
+    );
+    coverage(name, 4);
+}
+
+#[test]
 fn grant_hour_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "grant-hour-v1";
     pin(

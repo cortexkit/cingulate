@@ -4,9 +4,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
-- File questions are shorter. A question about one file names it in the sentence
-  and shows its folder below. The lasting answer names the folder or file it
-  covers, and `~` stands for your home folder on Mac and Linux.
+- Questions about files are short. The sentence names the file, its folder stands below, and "Always allow" names
+  the whole folder that it covers. On Mac and Linux, `~` stands for your home folder.
+- You can choose the folder that "Always allow" covers, in the apps that support it. It starts with the suggested one,
+  for example the project around the file.
 - An update of Approvals no longer takes half a minute while a question is open. The question stays open, as before.
 - A yes with "Verify it's you" counts on requests that show a text to read first, such as an email or a plugin's call.
   It could fail with "This request changed", because the app had opened the text again after you entered your password.

@@ -1,0 +1,3348 @@
+{
+  "desktop-with": {
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "six-folders",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+              "id": "allow_scope_1",
+              "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027/may",
+              "id": "allow_scope_2",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027",
+              "id": "allow_scope_3",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans",
+              "id": "allow_scope_4",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/orchard"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work",
+              "id": "allow_scope_6",
+              "label": "Always allow changes to everything in ~/Work"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+          ],
+          "pattern": "/Users/alice/Work/orchard/**",
+          "prompt": "ALF wants to change inventory.txt",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "suggestedIs": "project",
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard"
+                  }
+                }
+              },
+              "allow_scope_1": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/…/week-two-inventory-archive"
+                  }
+                }
+              },
+              "allow_scope_2": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans/2027/may"
+                  }
+                }
+              },
+              "allow_scope_3": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans/2027"
+                  }
+                }
+              },
+              "allow_scope_4": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans"
+                  }
+                }
+              },
+              "allow_scope_6": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "inventory.txt",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ],
+          "elicitationId": "acc_1"
+        }
+      }
+    },
+    "list": {
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "example-hash",
+              "asker": {
+                "agent_id": "agent-alf",
+                "scope_epoch": 7,
+                "scope_ref": "sc_head_alf"
+              },
+              "callKey": "six-folders",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "acc_1",
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+                }
+              ],
+              "home": "/Users/alice",
+              "kind": "tool_permission",
+              "operation": "write",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+                  "id": "allow_scope_1",
+                  "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027/may",
+                  "id": "allow_scope_2",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027",
+                  "id": "allow_scope_3",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans",
+                  "id": "allow_scope_4",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard",
+                  "id": "allow_scope",
+                  "label": "Always allow changes to everything in ~/Work/orchard"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work",
+                  "id": "allow_scope_6",
+                  "label": "Always allow changes to everything in ~/Work"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+              ],
+              "pattern": "/Users/alice/Work/orchard/**",
+              "prompt": "ALF wants to change inventory.txt",
+              "reason": "Update the orchard inventory.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "suggestedIs": "project",
+              "title": "Fonso permission",
+              "tool": "write",
+              "words": {
+                "facts": [
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "options": {
+                  "allow_once": {
+                    "label": {
+                      "code": "allow_once",
+                      "module": "cingulate"
+                    }
+                  },
+                  "allow_scope": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard"
+                      }
+                    }
+                  },
+                  "allow_scope_1": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/…/week-two-inventory-archive"
+                      }
+                    }
+                  },
+                  "allow_scope_2": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans/2027/may"
+                      }
+                    }
+                  },
+                  "allow_scope_3": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans/2027"
+                      }
+                    }
+                  },
+                  "allow_scope_4": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans"
+                      }
+                    }
+                  },
+                  "allow_scope_6": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work"
+                      }
+                    }
+                  },
+                  "deny": {
+                    "label": {
+                      "code": "do_not_allow",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "wants_to_change",
+                  "module": "cingulate",
+                  "values": {
+                    "asker": "ALF",
+                    "path": "inventory.txt",
+                    "who": "named"
+                  }
+                },
+                "title": {
+                  "code": "fonso_permission",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:folder-choice:ask-names:871287805c8b0182ac08cc125259df5b8085db7a30ed436f35308b9d09d9453e"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ]
+        }
+      }
+    },
+    "watch": {
+      "items": [
+        {
+          "type": "reread"
+        },
+        {
+          "card": {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 7,
+              "scope_ref": "sc_head_alf"
+            },
+            "callKey": "six-folders",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Folder",
+                "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+              }
+            ],
+            "home": "/Users/alice",
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+                "id": "allow_scope_1",
+                "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027/may",
+                "id": "allow_scope_2",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027",
+                "id": "allow_scope_3",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans",
+                "id": "allow_scope_4",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard",
+                "id": "allow_scope",
+                "label": "Always allow changes to everything in ~/Work/orchard"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work",
+                "id": "allow_scope_6",
+                "label": "Always allow changes to everything in ~/Work"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+            ],
+            "pattern": "/Users/alice/Work/orchard/**",
+            "prompt": "ALF wants to change inventory.txt",
+            "reason": "Update the orchard inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "suggestedIs": "project",
+            "title": "Fonso permission",
+            "tool": "write",
+            "words": {
+              "facts": [
+                {
+                  "label": {
+                    "code": "folder",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                }
+              ],
+              "options": {
+                "allow_once": {
+                  "label": {
+                    "code": "allow_once",
+                    "module": "cingulate"
+                  }
+                },
+                "allow_scope": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard"
+                    }
+                  }
+                },
+                "allow_scope_1": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/…/week-two-inventory-archive"
+                    }
+                  }
+                },
+                "allow_scope_2": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans/2027/may"
+                    }
+                  }
+                },
+                "allow_scope_3": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans/2027"
+                    }
+                  }
+                },
+                "allow_scope_4": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans"
+                    }
+                  }
+                },
+                "allow_scope_6": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work"
+                    }
+                  }
+                },
+                "deny": {
+                  "label": {
+                    "code": "do_not_allow",
+                    "module": "cingulate"
+                  }
+                }
+              },
+              "prompt": {
+                "code": "wants_to_change",
+                "module": "cingulate",
+                "values": {
+                  "asker": "ALF",
+                  "path": "inventory.txt",
+                  "who": "named"
+                }
+              },
+              "title": {
+                "code": "fonso_permission",
+                "module": "cingulate"
+              }
+            }
+          },
+          "cursor": {
+            "instance": "0123456789abcdef0123456789abcdef",
+            "version": 1
+          },
+          "type": "changed"
+        }
+      ],
+      "request": {
+        "method": "consent.watch_pending",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ]
+        }
+      }
+    }
+  },
+  "desktop-without": {
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "six-folders",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/orchard"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+          ],
+          "pattern": "/Users/alice/Work/orchard/**",
+          "prompt": "ALF wants to change inventory.txt",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "inventory.txt",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_1"
+        }
+      }
+    },
+    "list": {
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "example-hash",
+              "asker": {
+                "agent_id": "agent-alf",
+                "scope_epoch": 7,
+                "scope_ref": "sc_head_alf"
+              },
+              "callKey": "six-folders",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "acc_1",
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+                }
+              ],
+              "home": "/Users/alice",
+              "kind": "tool_permission",
+              "operation": "write",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "id": "allow_scope",
+                  "label": "Always allow changes to everything in ~/Work/orchard"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+              ],
+              "pattern": "/Users/alice/Work/orchard/**",
+              "prompt": "ALF wants to change inventory.txt",
+              "reason": "Update the orchard inventory.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "title": "Fonso permission",
+              "tool": "write",
+              "words": {
+                "facts": [
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "options": {
+                  "allow_once": {
+                    "label": {
+                      "code": "allow_once",
+                      "module": "cingulate"
+                    }
+                  },
+                  "allow_scope": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard"
+                      }
+                    }
+                  },
+                  "deny": {
+                    "label": {
+                      "code": "do_not_allow",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "wants_to_change",
+                  "module": "cingulate",
+                  "values": {
+                    "asker": "ALF",
+                    "path": "inventory.txt",
+                    "who": "named"
+                  }
+                },
+                "title": {
+                  "code": "fonso_permission",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:ask-names:871287805c8b0182ac08cc125259df5b8085db7a30ed436f35308b9d09d9453e"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      }
+    },
+    "watch": {
+      "items": [
+        {
+          "type": "reread"
+        },
+        {
+          "card": {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 7,
+              "scope_ref": "sc_head_alf"
+            },
+            "callKey": "six-folders",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Folder",
+                "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+              }
+            ],
+            "home": "/Users/alice",
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Always allow changes to everything in ~/Work/orchard"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+            ],
+            "pattern": "/Users/alice/Work/orchard/**",
+            "prompt": "ALF wants to change inventory.txt",
+            "reason": "Update the orchard inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "title": "Fonso permission",
+            "tool": "write",
+            "words": {
+              "facts": [
+                {
+                  "label": {
+                    "code": "folder",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                }
+              ],
+              "options": {
+                "allow_once": {
+                  "label": {
+                    "code": "allow_once",
+                    "module": "cingulate"
+                  }
+                },
+                "allow_scope": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard"
+                    }
+                  }
+                },
+                "deny": {
+                  "label": {
+                    "code": "do_not_allow",
+                    "module": "cingulate"
+                  }
+                }
+              },
+              "prompt": {
+                "code": "wants_to_change",
+                "module": "cingulate",
+                "values": {
+                  "asker": "ALF",
+                  "path": "inventory.txt",
+                  "who": "named"
+                }
+              },
+              "title": {
+                "code": "fonso_permission",
+                "module": "cingulate"
+              }
+            }
+          },
+          "cursor": {
+            "instance": "0123456789abcdef0123456789abcdef",
+            "version": 1
+          },
+          "type": "changed"
+        }
+      ],
+      "request": {
+        "method": "consent.watch_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      }
+    }
+  },
+  "paired_app-with": {
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "six-folders",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+              "id": "allow_scope_1",
+              "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027/may",
+              "id": "allow_scope_2",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027",
+              "id": "allow_scope_3",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans",
+              "id": "allow_scope_4",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/orchard"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work",
+              "id": "allow_scope_6",
+              "label": "Always allow changes to everything in ~/Work"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+          ],
+          "pattern": "/Users/alice/Work/orchard/**",
+          "prompt": "ALF wants to change inventory.txt",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "suggestedIs": "project",
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard"
+                  }
+                }
+              },
+              "allow_scope_1": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/…/week-two-inventory-archive"
+                  }
+                }
+              },
+              "allow_scope_2": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans/2027/may"
+                  }
+                }
+              },
+              "allow_scope_3": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans/2027"
+                  }
+                }
+              },
+              "allow_scope_4": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans"
+                  }
+                }
+              },
+              "allow_scope_6": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "inventory.txt",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ],
+          "elicitationId": "acc_1"
+        }
+      }
+    },
+    "list": {
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "example-hash",
+              "asker": {
+                "agent_id": "agent-alf",
+                "scope_epoch": 7,
+                "scope_ref": "sc_head_alf"
+              },
+              "callKey": "six-folders",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "acc_1",
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+                }
+              ],
+              "home": "/Users/alice",
+              "kind": "tool_permission",
+              "operation": "write",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+                  "id": "allow_scope_1",
+                  "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027/may",
+                  "id": "allow_scope_2",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027",
+                  "id": "allow_scope_3",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans",
+                  "id": "allow_scope_4",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard",
+                  "id": "allow_scope",
+                  "label": "Always allow changes to everything in ~/Work/orchard"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work",
+                  "id": "allow_scope_6",
+                  "label": "Always allow changes to everything in ~/Work"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+              ],
+              "pattern": "/Users/alice/Work/orchard/**",
+              "prompt": "ALF wants to change inventory.txt",
+              "reason": "Update the orchard inventory.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "suggestedIs": "project",
+              "title": "Fonso permission",
+              "tool": "write",
+              "words": {
+                "facts": [
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "options": {
+                  "allow_once": {
+                    "label": {
+                      "code": "allow_once",
+                      "module": "cingulate"
+                    }
+                  },
+                  "allow_scope": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard"
+                      }
+                    }
+                  },
+                  "allow_scope_1": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/…/week-two-inventory-archive"
+                      }
+                    }
+                  },
+                  "allow_scope_2": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans/2027/may"
+                      }
+                    }
+                  },
+                  "allow_scope_3": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans/2027"
+                      }
+                    }
+                  },
+                  "allow_scope_4": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans"
+                      }
+                    }
+                  },
+                  "allow_scope_6": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work"
+                      }
+                    }
+                  },
+                  "deny": {
+                    "label": {
+                      "code": "do_not_allow",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "wants_to_change",
+                  "module": "cingulate",
+                  "values": {
+                    "asker": "ALF",
+                    "path": "inventory.txt",
+                    "who": "named"
+                  }
+                },
+                "title": {
+                  "code": "fonso_permission",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:folder-choice:ask-names:871287805c8b0182ac08cc125259df5b8085db7a30ed436f35308b9d09d9453e"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ]
+        }
+      }
+    },
+    "watch": {
+      "items": [
+        {
+          "type": "reread"
+        },
+        {
+          "card": {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 7,
+              "scope_ref": "sc_head_alf"
+            },
+            "callKey": "six-folders",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Folder",
+                "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+              }
+            ],
+            "home": "/Users/alice",
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+                "id": "allow_scope_1",
+                "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027/may",
+                "id": "allow_scope_2",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027",
+                "id": "allow_scope_3",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans",
+                "id": "allow_scope_4",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard",
+                "id": "allow_scope",
+                "label": "Always allow changes to everything in ~/Work/orchard"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work",
+                "id": "allow_scope_6",
+                "label": "Always allow changes to everything in ~/Work"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+            ],
+            "pattern": "/Users/alice/Work/orchard/**",
+            "prompt": "ALF wants to change inventory.txt",
+            "reason": "Update the orchard inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "suggestedIs": "project",
+            "title": "Fonso permission",
+            "tool": "write",
+            "words": {
+              "facts": [
+                {
+                  "label": {
+                    "code": "folder",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                }
+              ],
+              "options": {
+                "allow_once": {
+                  "label": {
+                    "code": "allow_once",
+                    "module": "cingulate"
+                  }
+                },
+                "allow_scope": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard"
+                    }
+                  }
+                },
+                "allow_scope_1": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/…/week-two-inventory-archive"
+                    }
+                  }
+                },
+                "allow_scope_2": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans/2027/may"
+                    }
+                  }
+                },
+                "allow_scope_3": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans/2027"
+                    }
+                  }
+                },
+                "allow_scope_4": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans"
+                    }
+                  }
+                },
+                "allow_scope_6": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work"
+                    }
+                  }
+                },
+                "deny": {
+                  "label": {
+                    "code": "do_not_allow",
+                    "module": "cingulate"
+                  }
+                }
+              },
+              "prompt": {
+                "code": "wants_to_change",
+                "module": "cingulate",
+                "values": {
+                  "asker": "ALF",
+                  "path": "inventory.txt",
+                  "who": "named"
+                }
+              },
+              "title": {
+                "code": "fonso_permission",
+                "module": "cingulate"
+              }
+            }
+          },
+          "cursor": {
+            "instance": "0123456789abcdef0123456789abcdef",
+            "version": 1
+          },
+          "type": "changed"
+        }
+      ],
+      "request": {
+        "method": "consent.watch_pending",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ]
+        }
+      }
+    }
+  },
+  "paired_app-without": {
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "six-folders",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/orchard"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+          ],
+          "pattern": "/Users/alice/Work/orchard/**",
+          "prompt": "ALF wants to change inventory.txt",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "inventory.txt",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_1"
+        }
+      }
+    },
+    "list": {
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "example-hash",
+              "asker": {
+                "agent_id": "agent-alf",
+                "scope_epoch": 7,
+                "scope_ref": "sc_head_alf"
+              },
+              "callKey": "six-folders",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "acc_1",
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+                }
+              ],
+              "home": "/Users/alice",
+              "kind": "tool_permission",
+              "operation": "write",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "id": "allow_scope",
+                  "label": "Always allow changes to everything in ~/Work/orchard"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+              ],
+              "pattern": "/Users/alice/Work/orchard/**",
+              "prompt": "ALF wants to change inventory.txt",
+              "reason": "Update the orchard inventory.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "title": "Fonso permission",
+              "tool": "write",
+              "words": {
+                "facts": [
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "options": {
+                  "allow_once": {
+                    "label": {
+                      "code": "allow_once",
+                      "module": "cingulate"
+                    }
+                  },
+                  "allow_scope": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard"
+                      }
+                    }
+                  },
+                  "deny": {
+                    "label": {
+                      "code": "do_not_allow",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "wants_to_change",
+                  "module": "cingulate",
+                  "values": {
+                    "asker": "ALF",
+                    "path": "inventory.txt",
+                    "who": "named"
+                  }
+                },
+                "title": {
+                  "code": "fonso_permission",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:ask-names:871287805c8b0182ac08cc125259df5b8085db7a30ed436f35308b9d09d9453e"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      }
+    },
+    "watch": {
+      "items": [
+        {
+          "type": "reread"
+        },
+        {
+          "card": {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 7,
+              "scope_ref": "sc_head_alf"
+            },
+            "callKey": "six-folders",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Folder",
+                "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+              }
+            ],
+            "home": "/Users/alice",
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Always allow changes to everything in ~/Work/orchard"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+            ],
+            "pattern": "/Users/alice/Work/orchard/**",
+            "prompt": "ALF wants to change inventory.txt",
+            "reason": "Update the orchard inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "title": "Fonso permission",
+            "tool": "write",
+            "words": {
+              "facts": [
+                {
+                  "label": {
+                    "code": "folder",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                }
+              ],
+              "options": {
+                "allow_once": {
+                  "label": {
+                    "code": "allow_once",
+                    "module": "cingulate"
+                  }
+                },
+                "allow_scope": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard"
+                    }
+                  }
+                },
+                "deny": {
+                  "label": {
+                    "code": "do_not_allow",
+                    "module": "cingulate"
+                  }
+                }
+              },
+              "prompt": {
+                "code": "wants_to_change",
+                "module": "cingulate",
+                "values": {
+                  "asker": "ALF",
+                  "path": "inventory.txt",
+                  "who": "named"
+                }
+              },
+              "title": {
+                "code": "fonso_permission",
+                "module": "cingulate"
+              }
+            }
+          },
+          "cursor": {
+            "instance": "0123456789abcdef0123456789abcdef",
+            "version": 1
+          },
+          "type": "changed"
+        }
+      ],
+      "request": {
+        "method": "consent.watch_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      }
+    }
+  },
+  "phone-with": {
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "six-folders",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+              "id": "allow_scope_1",
+              "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027/may",
+              "id": "allow_scope_2",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans/2027",
+              "id": "allow_scope_3",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard/plans",
+              "id": "allow_scope_4",
+              "label": "Always allow changes to everything in ~/Work/orchard/plans"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/orchard",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/orchard"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work",
+              "id": "allow_scope_6",
+              "label": "Always allow changes to everything in ~/Work"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+          ],
+          "pattern": "/Users/alice/Work/orchard/**",
+          "prompt": "ALF wants to change inventory.txt",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "suggestedIs": "project",
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard"
+                  }
+                }
+              },
+              "allow_scope_1": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/…/week-two-inventory-archive"
+                  }
+                }
+              },
+              "allow_scope_2": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans/2027/may"
+                  }
+                }
+              },
+              "allow_scope_3": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans/2027"
+                  }
+                }
+              },
+              "allow_scope_4": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard/plans"
+                  }
+                }
+              },
+              "allow_scope_6": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "inventory.txt",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ],
+          "elicitationId": "acc_1"
+        }
+      }
+    },
+    "list": {
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "example-hash",
+              "asker": {
+                "agent_id": "agent-alf",
+                "scope_epoch": 7,
+                "scope_ref": "sc_head_alf"
+              },
+              "callKey": "six-folders",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "acc_1",
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+                }
+              ],
+              "home": "/Users/alice",
+              "kind": "tool_permission",
+              "operation": "write",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+                  "id": "allow_scope_1",
+                  "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027/may",
+                  "id": "allow_scope_2",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans/2027",
+                  "id": "allow_scope_3",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard/plans",
+                  "id": "allow_scope_4",
+                  "label": "Always allow changes to everything in ~/Work/orchard/plans"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work/orchard",
+                  "id": "allow_scope",
+                  "label": "Always allow changes to everything in ~/Work/orchard"
+                },
+                {
+                  "effect": "grant",
+                  "folder": "/Users/alice/Work",
+                  "id": "allow_scope_6",
+                  "label": "Always allow changes to everything in ~/Work"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+              ],
+              "pattern": "/Users/alice/Work/orchard/**",
+              "prompt": "ALF wants to change inventory.txt",
+              "reason": "Update the orchard inventory.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "suggestedIs": "project",
+              "title": "Fonso permission",
+              "tool": "write",
+              "words": {
+                "facts": [
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "options": {
+                  "allow_once": {
+                    "label": {
+                      "code": "allow_once",
+                      "module": "cingulate"
+                    }
+                  },
+                  "allow_scope": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard"
+                      }
+                    }
+                  },
+                  "allow_scope_1": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/…/week-two-inventory-archive"
+                      }
+                    }
+                  },
+                  "allow_scope_2": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans/2027/may"
+                      }
+                    }
+                  },
+                  "allow_scope_3": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans/2027"
+                      }
+                    }
+                  },
+                  "allow_scope_4": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard/plans"
+                      }
+                    }
+                  },
+                  "allow_scope_6": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work"
+                      }
+                    }
+                  },
+                  "deny": {
+                    "label": {
+                      "code": "do_not_allow",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "wants_to_change",
+                  "module": "cingulate",
+                  "values": {
+                    "asker": "ALF",
+                    "path": "inventory.txt",
+                    "who": "named"
+                  }
+                },
+                "title": {
+                  "code": "fonso_permission",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:folder-choice:ask-names:871287805c8b0182ac08cc125259df5b8085db7a30ed436f35308b9d09d9453e"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ]
+        }
+      }
+    },
+    "watch": {
+      "items": [
+        {
+          "type": "reread"
+        },
+        {
+          "card": {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 7,
+              "scope_ref": "sc_head_alf"
+            },
+            "callKey": "six-folders",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Folder",
+                "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+              }
+            ],
+            "home": "/Users/alice",
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive",
+                "id": "allow_scope_1",
+                "label": "Always allow changes to everything in ~/Work/…/week-two-inventory-archive"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027/may",
+                "id": "allow_scope_2",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans/2027/may"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans/2027",
+                "id": "allow_scope_3",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans/2027"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard/plans",
+                "id": "allow_scope_4",
+                "label": "Always allow changes to everything in ~/Work/orchard/plans"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work/orchard",
+                "id": "allow_scope",
+                "label": "Always allow changes to everything in ~/Work/orchard"
+              },
+              {
+                "effect": "grant",
+                "folder": "/Users/alice/Work",
+                "id": "allow_scope_6",
+                "label": "Always allow changes to everything in ~/Work"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+            ],
+            "pattern": "/Users/alice/Work/orchard/**",
+            "prompt": "ALF wants to change inventory.txt",
+            "reason": "Update the orchard inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "suggestedIs": "project",
+            "title": "Fonso permission",
+            "tool": "write",
+            "words": {
+              "facts": [
+                {
+                  "label": {
+                    "code": "folder",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                }
+              ],
+              "options": {
+                "allow_once": {
+                  "label": {
+                    "code": "allow_once",
+                    "module": "cingulate"
+                  }
+                },
+                "allow_scope": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard"
+                    }
+                  }
+                },
+                "allow_scope_1": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/…/week-two-inventory-archive"
+                    }
+                  }
+                },
+                "allow_scope_2": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans/2027/may"
+                    }
+                  }
+                },
+                "allow_scope_3": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans/2027"
+                    }
+                  }
+                },
+                "allow_scope_4": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard/plans"
+                    }
+                  }
+                },
+                "allow_scope_6": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work"
+                    }
+                  }
+                },
+                "deny": {
+                  "label": {
+                    "code": "do_not_allow",
+                    "module": "cingulate"
+                  }
+                }
+              },
+              "prompt": {
+                "code": "wants_to_change",
+                "module": "cingulate",
+                "values": {
+                  "asker": "ALF",
+                  "path": "inventory.txt",
+                  "who": "named"
+                }
+              },
+              "title": {
+                "code": "fonso_permission",
+                "module": "cingulate"
+              }
+            }
+          },
+          "cursor": {
+            "instance": "0123456789abcdef0123456789abcdef",
+            "version": 1
+          },
+          "type": "changed"
+        }
+      ],
+      "request": {
+        "method": "consent.watch_pending",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ]
+        }
+      }
+    }
+  },
+  "phone-without": {
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "six-folders",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_1",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/orchard"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+          ],
+          "pattern": "/Users/alice/Work/orchard/**",
+          "prompt": "ALF wants to change inventory.txt",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/orchard"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "inventory.txt",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [],
+          "elicitationId": "acc_1"
+        }
+      }
+    },
+    "list": {
+      "reply": {
+        "result": {
+          "records": [
+            {
+              "argsHash": "example-hash",
+              "asker": {
+                "agent_id": "agent-alf",
+                "scope_epoch": 7,
+                "scope_ref": "sc_head_alf"
+              },
+              "callKey": "six-folders",
+              "createdAtMs": 10000,
+              "default": "deny",
+              "elicitationId": "acc_1",
+              "facts": [
+                {
+                  "label": "Folder",
+                  "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+                }
+              ],
+              "home": "/Users/alice",
+              "kind": "tool_permission",
+              "operation": "write",
+              "options": [
+                {
+                  "effect": "grant",
+                  "id": "allow_once",
+                  "label": "Allow once"
+                },
+                {
+                  "effect": "grant",
+                  "id": "allow_scope",
+                  "label": "Always allow changes to everything in ~/Work/orchard"
+                },
+                {
+                  "effect": "decline",
+                  "id": "deny",
+                  "label": "Don't allow"
+                }
+              ],
+              "paths": [
+                "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+              ],
+              "pattern": "/Users/alice/Work/orchard/**",
+              "prompt": "ALF wants to change inventory.txt",
+              "reason": "Update the orchard inventory.",
+              "requesterLabel": "reserved:aft",
+              "requesterName": "Agent Foundational Toolkit",
+              "state": "pending",
+              "subject": {
+                "agentId": "agent-alf",
+                "headAgentId": "agent-alf",
+                "label": "ALF"
+              },
+              "title": "Fonso permission",
+              "tool": "write",
+              "words": {
+                "facts": [
+                  {
+                    "label": {
+                      "code": "folder",
+                      "module": "cingulate"
+                    },
+                    "value": "as_written"
+                  }
+                ],
+                "options": {
+                  "allow_once": {
+                    "label": {
+                      "code": "allow_once",
+                      "module": "cingulate"
+                    }
+                  },
+                  "allow_scope": {
+                    "label": {
+                      "code": "always_allow_changes_to_everything_in",
+                      "module": "cingulate",
+                      "values": {
+                        "folder": "~/Work/orchard"
+                      }
+                    }
+                  },
+                  "deny": {
+                    "label": {
+                      "code": "do_not_allow",
+                      "module": "cingulate"
+                    }
+                  }
+                },
+                "prompt": {
+                  "code": "wants_to_change",
+                  "module": "cingulate",
+                  "values": {
+                    "asker": "ALF",
+                    "path": "inventory.txt",
+                    "who": "named"
+                  }
+                },
+                "title": {
+                  "code": "fonso_permission",
+                  "module": "cingulate"
+                }
+              }
+            }
+          ],
+          "revision": "pending-v1:1:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a:ask-names:871287805c8b0182ac08cc125259df5b8085db7a30ed436f35308b9d09d9453e"
+        }
+      },
+      "request": {
+        "method": "consent.list_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      }
+    },
+    "watch": {
+      "items": [
+        {
+          "type": "reread"
+        },
+        {
+          "card": {
+            "argsHash": "example-hash",
+            "asker": {
+              "agent_id": "agent-alf",
+              "scope_epoch": 7,
+              "scope_ref": "sc_head_alf"
+            },
+            "callKey": "six-folders",
+            "createdAtMs": 10000,
+            "default": "deny",
+            "elicitationId": "acc_1",
+            "facts": [
+              {
+                "label": "Folder",
+                "value": "~/Work/orchard/plans/2027/may/week-two-inventory-archive"
+              }
+            ],
+            "home": "/Users/alice",
+            "kind": "tool_permission",
+            "operation": "write",
+            "options": [
+              {
+                "effect": "grant",
+                "id": "allow_once",
+                "label": "Allow once"
+              },
+              {
+                "effect": "grant",
+                "id": "allow_scope",
+                "label": "Always allow changes to everything in ~/Work/orchard"
+              },
+              {
+                "effect": "decline",
+                "id": "deny",
+                "label": "Don't allow"
+              }
+            ],
+            "paths": [
+              "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+            ],
+            "pattern": "/Users/alice/Work/orchard/**",
+            "prompt": "ALF wants to change inventory.txt",
+            "reason": "Update the orchard inventory.",
+            "requesterLabel": "reserved:aft",
+            "requesterName": "Agent Foundational Toolkit",
+            "state": "pending",
+            "subject": {
+              "agentId": "agent-alf",
+              "headAgentId": "agent-alf",
+              "label": "ALF"
+            },
+            "title": "Fonso permission",
+            "tool": "write",
+            "words": {
+              "facts": [
+                {
+                  "label": {
+                    "code": "folder",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                }
+              ],
+              "options": {
+                "allow_once": {
+                  "label": {
+                    "code": "allow_once",
+                    "module": "cingulate"
+                  }
+                },
+                "allow_scope": {
+                  "label": {
+                    "code": "always_allow_changes_to_everything_in",
+                    "module": "cingulate",
+                    "values": {
+                      "folder": "~/Work/orchard"
+                    }
+                  }
+                },
+                "deny": {
+                  "label": {
+                    "code": "do_not_allow",
+                    "module": "cingulate"
+                  }
+                }
+              },
+              "prompt": {
+                "code": "wants_to_change",
+                "module": "cingulate",
+                "values": {
+                  "asker": "ALF",
+                  "path": "inventory.txt",
+                  "who": "named"
+                }
+              },
+              "title": {
+                "code": "fonso_permission",
+                "module": "cingulate"
+              }
+            }
+          },
+          "cursor": {
+            "instance": "0123456789abcdef0123456789abcdef",
+            "version": 1
+          },
+          "type": "changed"
+        }
+      ],
+      "request": {
+        "method": "consent.watch_pending",
+        "params": {
+          "clientFeatures": []
+        }
+      }
+    }
+  },
+  "rtl-folder": {
+    "file": {
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_2"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "example-hash",
+          "call_key": "rtl-folder",
+          "kind": "tool_permission",
+          "operation": "write",
+          "paths": [
+            "/Users/alice/Work/מסמכים/notes/plan.md"
+          ],
+          "pattern": "/Users/alice/Work/מסמכים/notes/**",
+          "reason": "Update the orchard inventory.",
+          "scopes": [
+            "/Users/alice/Work/מסמכים/notes/**",
+            "/Users/alice/Work/מסמכים/**"
+          ],
+          "suggested_is": "folder",
+          "tool": "write",
+          "words": {
+            "reason": {
+              "code": "permission_write_tree"
+            }
+          }
+        }
+      }
+    },
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "rtl-folder",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_2",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "~/Work/מסמכים/notes"
+            }
+          ],
+          "home": "/Users/alice",
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/מסמכים/notes",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in ~/Work/מסמכים/notes"
+            },
+            {
+              "effect": "grant",
+              "folder": "/Users/alice/Work/מסמכים",
+              "id": "allow_scope_2",
+              "label": "Always allow changes to everything in ~/Work/מסמכים"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "/Users/alice/Work/מסמכים/notes/plan.md"
+          ],
+          "pattern": "/Users/alice/Work/מסמכים/notes/**",
+          "prompt": "ALF wants to change plan.md",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "suggestedIs": "folder",
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/מסמכים/notes"
+                  }
+                }
+              },
+              "allow_scope_2": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "~/Work/מסמכים"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "plan.md",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ],
+          "elicitationId": "acc_2"
+        }
+      }
+    }
+  },
+  "six-folders": {
+    "reply": {
+      "result": {
+        "elicitation_id": "acc_1"
+      }
+    },
+    "request": {
+      "method": "consent.request",
+      "params": {
+        "args_hash": "example-hash",
+        "call_key": "six-folders",
+        "kind": "tool_permission",
+        "operation": "write",
+        "paths": [
+          "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/inventory.txt"
+        ],
+        "pattern": "/Users/alice/Work/orchard/**",
+        "reason": "Update the orchard inventory.",
+        "scopes": [
+          "/Users/alice/Work/orchard/plans/2027/may/week-two-inventory-archive/**",
+          "/Users/alice/Work/orchard/plans/2027/may/**",
+          "/Users/alice/Work/orchard/plans/2027/**",
+          "/Users/alice/Work/orchard/plans/**",
+          "/Users/alice/Work/orchard/**",
+          "/Users/alice/Work/**"
+        ],
+        "suggested_is": "project",
+        "tool": "write",
+        "words": {
+          "reason": {
+            "code": "permission_write_tree"
+          }
+        }
+      }
+    }
+  },
+  "windows-drive": {
+    "file": {
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_3"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "example-hash",
+          "call_key": "windows-drive",
+          "kind": "tool_permission",
+          "operation": "write",
+          "paths": [
+            "C:\\Users\\zoe\\garden\\notes\\plan.md"
+          ],
+          "pattern": "C:\\Users\\zoe\\garden\\notes\\**",
+          "reason": "Update the orchard inventory.",
+          "scopes": [
+            "C:\\Users\\zoe\\garden\\notes\\**",
+            "C:\\Users\\zoe\\garden\\**"
+          ],
+          "suggested_is": "folder",
+          "tool": "write",
+          "words": {
+            "reason": {
+              "code": "permission_write_tree"
+            }
+          }
+        }
+      }
+    },
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "windows-drive",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_3",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "C:\\Users\\zoe\\garden\\notes"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "folder": "C:\\Users\\zoe\\garden\\notes",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in C:\\Users\\zoe\\garden\\notes"
+            },
+            {
+              "effect": "grant",
+              "folder": "C:\\Users\\zoe\\garden",
+              "id": "allow_scope_2",
+              "label": "Always allow changes to everything in C:\\Users\\zoe\\garden"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "C:\\Users\\zoe\\garden\\notes\\plan.md"
+          ],
+          "pattern": "C:\\Users\\zoe\\garden\\notes\\**",
+          "prompt": "ALF wants to change plan.md",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "suggestedIs": "folder",
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "C:\\Users\\zoe\\garden\\notes"
+                  }
+                }
+              },
+              "allow_scope_2": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "C:\\Users\\zoe\\garden"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "plan.md",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ],
+          "elicitationId": "acc_3"
+        }
+      }
+    }
+  },
+  "windows-share": {
+    "file": {
+      "reply": {
+        "result": {
+          "elicitation_id": "acc_4"
+        }
+      },
+      "request": {
+        "method": "consent.request",
+        "params": {
+          "args_hash": "example-hash",
+          "call_key": "windows-share",
+          "kind": "tool_permission",
+          "operation": "write",
+          "paths": [
+            "\\\\server\\share\\garden\\notes\\plan.md"
+          ],
+          "pattern": "\\\\server\\share\\garden\\notes\\**",
+          "reason": "Update the orchard inventory.",
+          "scopes": [
+            "\\\\server\\share\\garden\\notes\\**",
+            "\\\\server\\share\\garden\\**"
+          ],
+          "suggested_is": "folder",
+          "tool": "write",
+          "words": {
+            "reason": {
+              "code": "permission_write_tree"
+            }
+          }
+        }
+      }
+    },
+    "get": {
+      "reply": {
+        "result": {
+          "argsHash": "example-hash",
+          "asker": {
+            "agent_id": "agent-alf",
+            "scope_epoch": 7,
+            "scope_ref": "sc_head_alf"
+          },
+          "callKey": "windows-share",
+          "createdAtMs": 10000,
+          "default": "deny",
+          "elicitationId": "acc_4",
+          "facts": [
+            {
+              "label": "Folder",
+              "value": "\\\\server\\share\\garden\\notes"
+            }
+          ],
+          "kind": "tool_permission",
+          "operation": "write",
+          "options": [
+            {
+              "effect": "grant",
+              "id": "allow_once",
+              "label": "Allow once"
+            },
+            {
+              "effect": "grant",
+              "folder": "\\\\server\\share\\garden\\notes",
+              "id": "allow_scope",
+              "label": "Always allow changes to everything in \\\\server\\share\\garden\\notes"
+            },
+            {
+              "effect": "grant",
+              "folder": "\\\\server\\share\\garden",
+              "id": "allow_scope_2",
+              "label": "Always allow changes to everything in \\\\server\\share\\garden"
+            },
+            {
+              "effect": "decline",
+              "id": "deny",
+              "label": "Don't allow"
+            }
+          ],
+          "paths": [
+            "\\\\server\\share\\garden\\notes\\plan.md"
+          ],
+          "pattern": "\\\\server\\share\\garden\\notes\\**",
+          "prompt": "ALF wants to change plan.md",
+          "reason": "Update the orchard inventory.",
+          "requesterLabel": "reserved:aft",
+          "requesterName": "Agent Foundational Toolkit",
+          "state": "pending",
+          "subject": {
+            "agentId": "agent-alf",
+            "headAgentId": "agent-alf",
+            "label": "ALF"
+          },
+          "suggestedIs": "folder",
+          "title": "Fonso permission",
+          "tool": "write",
+          "words": {
+            "facts": [
+              {
+                "label": {
+                  "code": "folder",
+                  "module": "cingulate"
+                },
+                "value": "as_written"
+              }
+            ],
+            "options": {
+              "allow_once": {
+                "label": {
+                  "code": "allow_once",
+                  "module": "cingulate"
+                }
+              },
+              "allow_scope": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "\\\\server\\share\\garden\\notes"
+                  }
+                }
+              },
+              "allow_scope_2": {
+                "label": {
+                  "code": "always_allow_changes_to_everything_in",
+                  "module": "cingulate",
+                  "values": {
+                    "folder": "\\\\server\\share\\garden"
+                  }
+                }
+              },
+              "deny": {
+                "label": {
+                  "code": "do_not_allow",
+                  "module": "cingulate"
+                }
+              }
+            },
+            "prompt": {
+              "code": "wants_to_change",
+              "module": "cingulate",
+              "values": {
+                "asker": "ALF",
+                "path": "plan.md",
+                "who": "named"
+              }
+            },
+            "title": {
+              "code": "fonso_permission",
+              "module": "cingulate"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "consent.get",
+        "params": {
+          "clientFeatures": [
+            "folder-choice"
+          ],
+          "elicitationId": "acc_4"
+        }
+      }
+    }
+  }
+}

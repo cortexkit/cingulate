@@ -70,8 +70,8 @@ mod storage_full_tests;
 #[cfg(test)]
 mod test_support;
 pub use access::{
-    AccessAnswer, AccessIdentity, AccessMutation, AccessPage, AccessRecord, AnswerAttempt, Notice,
-    ScopeIdentity, QUICK_SESSION,
+    AccessAnswer, AccessAnswerSurface, AccessIdentity, AccessMutation, AccessPage, AccessRecord,
+    AnswerAttempt, Notice, ScopeIdentity, QUICK_SESSION,
 };
 pub use app_features::{AppFeatures, AppKind, APP_SEEN_MS, MAX_FEATURE_CHARS};
 pub use card_picks::{

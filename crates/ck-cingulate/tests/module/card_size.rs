@@ -76,10 +76,10 @@ fn grow(f: &Fixture, id: &str) {
 #[tokio::test]
 async fn a_card_larger_than_two_mib_when_read_is_refused_and_leaves_nothing() {
     let f = Fixture::open(Some("m1")).await;
-    // One path is served three times: as filed, in the sentence and as a fact.
-    let path = format!("/{}", "x".repeat(MAX_SERVED_CARD_BYTES / 3));
+    // The path is served whole and split between the sentence and its Folder row.
+    let path = format!("/{}", "x".repeat(MAX_SERVED_CARD_BYTES / 2));
     refused(&f, &agent(), permission(&path)).await;
-    let path = format!("/{}", "x".repeat(MAX_SERVED_CARD_BYTES / 3 - 2_000));
+    let path = format!("/{}", "x".repeat(MAX_SERVED_CARD_BYTES / 2 - 2_000));
     let ask = ok(&f.handler, &agent(), "consent.request", permission(&path)).await;
     let ask = ask["elicitation_id"].as_str().unwrap().to_owned();
 

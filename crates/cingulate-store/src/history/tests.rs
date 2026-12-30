@@ -174,6 +174,7 @@ impl Scratch {
                 identity,
                 AccessRequest::decode(request).unwrap(),
                 None,
+                Default::default(),
                 1000,
             )
             .unwrap()
@@ -255,7 +256,7 @@ fn a_permission_request_says_who_answered_and_from_where() {
             &phone,
             person(None, "deny"),
             Some(PHONE),
-            false,
+            Default::default(),
             PersonCheck::NotAsked,
             1001,
         )
@@ -265,7 +266,10 @@ fn a_permission_request_says_who_answered_and_from_where() {
             &here,
             person(Some("operator_app"), "allow_scope"),
             None,
-            true,
+            crate::AccessAnswerSurface {
+                operator: true,
+                folder_choice: false,
+            },
             PersonCheck::Passed,
             1002,
         )

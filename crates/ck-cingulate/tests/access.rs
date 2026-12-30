@@ -752,7 +752,7 @@ async fn a_permission_card_names_the_project_of_the_asking_session() {
             .await;
         assert_eq!(card["subject"]["label"], expected);
         assert_eq!(
-            card["facts"][1],
+            card["facts"][0],
             json!({"label":"Folder", "value":"/tmp/work"})
         );
         let list = f.ok(&phone(), "consent.list_pending", json!({})).await;

@@ -467,6 +467,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "agent-run-scopes/v1".into(),
                 "consent-card-text/v1".into(),
                 "card-words/v1".into(),
+                "folder-choice/v1".into(),
                 "consent-card-explanations/v1".into(),
                 "consent-option-group/v1".into(),
                 "consent-single-use/v1".into(),
@@ -1513,6 +1514,10 @@ const STORE_ERROR: &str = "elicitation_store_error";
 fn store_error(error: cingulate_store::Error) -> Refusal {
     let refusal = Refusal::new(error.code(), error.to_string());
     match error {
+        // The folder field path is a JSON message, not a Display string with a code prefix.
+        cingulate_store::Error::Refused(error) if error.reason == Some("folder_choice_invalid") => {
+            error
+        }
         cingulate_store::Error::Refused(error) => Refusal {
             reason: error.reason,
             causes: error.causes,
@@ -2269,6 +2274,12 @@ impl Handler {
             false
         };
         if method == "consent.request" {
+            if let Some(field) = ["scopes", "suggested_is"]
+                .into_iter()
+                .find(|field| params.get(field).is_some())
+            {
+                return Err(cingulate_decode::folder_choice::invalid_field(field));
+            }
             if params.get("kind").and_then(Value::as_str) == Some(recovery_transfer::KIND)
                 && !recovery_transfer::filer(stamp)
             {
@@ -3279,6 +3290,10 @@ impl Handler {
                     if option_group {
                         revision.push_str(":option-group");
                     }
+                    let folder_choice = feature_declared(&params, access::FOLDER_CHOICE);
+                    if folder_choice {
+                        revision.push_str(":folder-choice");
+                    }
                     if secret_use && stamp.is_vault_statement_approver() {
                         revision.push_str(":secret-use");
                         if feature_declared(&params, secret_use::FEATURE) {
@@ -3440,6 +3455,7 @@ impl Handler {
                                     &record,
                                     blocks.get(&record.elicitation_id).copied(),
                                     &access_names.by_agent,
+                                    folder_choice,
                                 ),
                             };
                             cingulate_store::omit_package_bodies(&mut value);
@@ -4281,7 +4297,7 @@ mod tests {
             }))
             .unwrap();
             let mut record = store
-                .access_create(identity, request, None, 1)
+                .access_create(identity, request, None, Default::default(), 1)
                 .unwrap()
                 .record;
             if kind == "worker" {

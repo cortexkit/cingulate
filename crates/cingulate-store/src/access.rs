@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use cingulate_decode::{
+    folder_choice::{invalid_field, FolderChoices},
     hidden_characters::replace_sentence_hidden,
     paths::common_windows_folder,
     words::{self, CardText},
@@ -18,6 +19,7 @@ use crate::{
 };
 
 mod display_paths;
+mod folder_choice;
 use display_paths::{absolute_covered_folder, button_path, parent_and_name};
 
 /// What people read in place of a name when a session without an agent asks.
@@ -77,6 +79,10 @@ pub struct AccessRecord {
     pub request: AccessRequest,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home: Option<String>,
+    #[serde(flatten)]
+    pub folder_choices: FolderChoices,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub granted_pattern: Option<String>,
     pub identity: AccessIdentity,
     pub created_at_ms: i64,
     pub state: String,
@@ -195,14 +201,15 @@ impl AccessRecord {
         }
     }
 
-    pub fn user_choice_not_offered(&self, choice: &str) -> bool {
+    pub fn user_choice_not_offered(&self, choice: &str, folder_choice: bool) -> bool {
         // Without a file, nobody could say what a lasting answer allows.
         let no_file = || matches!(&self.request, AccessRequest::ToolPermission { paths, .. } if paths.is_empty());
-        choice == "allow_scope" && (self.quick_session() || self.command().is_some() || no_file())
+        (choice == "allow_scope" && (self.quick_session() || self.command().is_some() || no_file()))
+            || (Self::numbered_scope(choice) && self.scope_option(choice, folder_choice).is_none())
     }
 
     fn user_answers(&self) -> Vec<&'static str> {
-        if self.user_choice_not_offered("allow_scope") {
+        if self.user_choice_not_offered("allow_scope", false) {
             vec!["allow_once", "deny"]
         } else {
             vec!["allow_once", "allow_scope", "deny"]
@@ -224,7 +231,7 @@ impl AccessRecord {
         }
     }
     pub fn wire(&self, phone: bool, block: Option<i64>) -> Value {
-        self.wire_with_names(phone, block, None, None)
+        self.wire_with_names(phone, block, None, None, false)
     }
 
     pub fn requester_read_wire(&self, block: Option<i64>) -> Value {
@@ -243,7 +250,17 @@ impl AccessRecord {
         asker_name: Option<&str>,
         subject_name: Option<&str>,
     ) -> Value {
-        self.wire_with_names(true, block, asker_name, subject_name)
+        self.phone_wire_with_features(block, asker_name, subject_name, false)
+    }
+
+    pub fn phone_wire_with_features(
+        &self,
+        block: Option<i64>,
+        asker_name: Option<&str>,
+        subject_name: Option<&str>,
+        folder_choice: bool,
+    ) -> Value {
+        self.wire_with_names(true, block, asker_name, subject_name, folder_choice)
     }
 
     fn wire_with_names(
@@ -252,6 +269,7 @@ impl AccessRecord {
         block: Option<i64>,
         asker_name: Option<&str>,
         subject_name: Option<&str>,
+        folder_choice: bool,
     ) -> Value {
         let mut value = serde_json::to_value(&self.request).expect("access request serialization");
         let object = value.as_object_mut().expect("access request object");
@@ -301,6 +319,11 @@ impl AccessRecord {
             if let Some(home) = &self.home {
                 object.insert("home".into(), json!(home));
             }
+            if folder_choice {
+                if let Some(suggested) = self.folder_choices.suggested_is {
+                    object.insert("suggested_is".into(), json!(suggested));
+                }
+            }
             if let Some(Value::String(text)) = object.get_mut("no_answer") {
                 *text = replace_sentence_hidden(text);
             }
@@ -334,8 +357,8 @@ impl AccessRecord {
                 // Only a user answer selects a phone choice. A head denial or
                 // withdrawal closes the card without attributing a choice to the user.
                 let state = if self.answered_by.as_deref() == Some("user") {
-                    if let Some(outcome) = &self.outcome {
-                        object.insert("answered_choice_id".into(), json!(outcome));
+                    if let Some(id) = self.answered_choice_id() {
+                        object.insert("answered_choice_id".into(), json!(id));
                     }
                     "answered"
                 } else {
@@ -343,7 +366,8 @@ impl AccessRecord {
                 };
                 object.insert("state".into(), json!(state));
             }
-            let (title, prompt, mut facts) = self.phone_description(asker_name, subject_name);
+            let (title, prompt, mut facts) =
+                self.phone_description(asker_name, subject_name, folder_choice);
             if let Some(note) = &self.escalation_note {
                 facts.push(Pair::labeled("Fonso's note", "fonso_note", note));
             }
@@ -364,21 +388,20 @@ impl AccessRecord {
                     }))
                     .collect::<Vec<_>>()),
             );
-            // Keep the user leg's choices after settlement so phones can name
-            // the selected option without making the settled ask answerable again.
-            let answers = if self.reached_user() && !self.request.informational() {
-                self.user_answers()
-            } else {
-                self.answers()
-            };
             let mut choice_words = serde_json::Map::new();
-            let options: Vec<_> = answers
+            let options: Vec<_> = self.phone_answers(folder_choice)
                 .into_iter()
                 .filter(|&id| id != "escalate")
                 .map(|id| {
                     let (label, effect) = self.shown_choice(id);
                     choice_words.insert(id.into(), json!({"label":label.phrase}));
-                    json!({"id": id, "label": replace_sentence_hidden(&label.text), "effect": effect})
+                    let mut option = json!({"id": id, "label": replace_sentence_hidden(&label.text), "effect": effect});
+                    if folder_choice {
+                        if let Some(scope) = self.scope_option(id, true) {
+                            option["folder"] = json!(scope.folder);
+                        }
+                    }
+                    option
                 })
                 .collect();
             object.insert("options".into(), json!(options));
@@ -413,8 +436,30 @@ impl AccessRecord {
             crate::card_size::project_own_words(&mut card, card_words);
             card
         } else {
+            if let Some(pattern) = &self.granted_pattern {
+                value["granted_pattern"] = json!(pattern);
+            }
             value
         }
+    }
+
+    fn phone_answers(&self, folder_choice: bool) -> Vec<&str> {
+        if !self.reached_user() || self.request.informational() {
+            return self.answers();
+        }
+        if !self.folder_choices.scopes.is_empty() {
+            if self.state == "settled" && self.answered_by.as_deref() == Some("user") {
+                return self.answered_choice_id().into_iter().collect();
+            }
+            if self.pending() && folder_choice {
+                return std::iter::once("allow_once")
+                    .chain(self.scope_options().map(|option| option.id))
+                    .chain(std::iter::once("deny"))
+                    .collect();
+            }
+        }
+        // Older cards keep their choices after settlement so apps can name the answer.
+        self.user_answers()
     }
 
     fn fact_words(&self, fact: &Pair) -> Value {
@@ -434,9 +479,12 @@ impl AccessRecord {
     }
     /// The label and the effect of an answer, as apps show it.
     pub(crate) fn shown_choice(&self, id: &str) -> (CardText, &'static str) {
+        if let Some(scope) = self.scope_option(id, true) {
+            return (self.lasting_choice(Some(scope.pattern)), "grant");
+        }
         match id {
             // A lead can answer a command of its worker with `allow_scope`.
-            "allow_scope" if self.command().is_none() => (self.lasting_choice(), "grant"),
+            "allow_scope" if self.command().is_none() => (self.lasting_choice(None), "grant"),
             "allow_scope" | "allow_once" => (CardText::fixed("Allow once", "allow_once"), "grant"),
             _ => (CardText::fixed("Don't allow", "do_not_allow"), "decline"),
         }
@@ -445,7 +493,7 @@ impl AccessRecord {
     /// What the answer allows beyond this one call, and until when. A main agent's session
     /// has no end, so the permission stays until the person removes it. A worker's ends
     /// with the worker. A Covers row spells out any path that won't fit on the button.
-    fn lasting_choice(&self) -> CardText {
+    fn lasting_choice(&self, chosen_pattern: Option<&str>) -> CardText {
         let AccessRequest::ToolPermission {
             operation,
             paths,
@@ -455,9 +503,11 @@ impl AccessRecord {
         else {
             return CardText::new("Allow", None);
         };
+        let pattern = chosen_pattern.unwrap_or(pattern);
         let folder = absolute_covered_folder(pattern).map(|p| button_path(self.display_path(p)));
         let file = paths
-            .contains(pattern)
+            .iter()
+            .any(|path| path == pattern)
             .then(|| button_path(self.display_path(pattern)));
         let worker = self.identity.scope_kind == "worker";
         let label = |what: &str| {
@@ -561,6 +611,7 @@ impl AccessRecord {
         &self,
         asker_name: Option<&str>,
         lead_name: Option<&str>,
+        folder_choice: bool,
     ) -> (CardText, CardText, Vec<Pair>) {
         match &self.request {
             AccessRequest::ToolPermission {
@@ -628,8 +679,11 @@ impl AccessRecord {
                 ) {
                     facts.push(Pair::labeled("Reason", "reason", reason));
                 }
-                if !self.user_choice_not_offered("allow_scope") {
-                    if let Some(covers) = self.covers_fact(pattern, paths) {
+                if !self.user_choice_not_offered("allow_scope", false) {
+                    if let Some(covers) = self
+                        .covered_pattern(pattern, folder_choice)
+                        .and_then(|pattern| self.covers_fact(pattern, paths))
+                    {
                         facts.push(covers);
                     }
                 }
@@ -641,7 +695,7 @@ impl AccessRecord {
                 steps,
                 ..
             } => {
-                let folder = self.display_path(folder);
+                let folder = self.display_folders(folder);
                 // The card names one folder; a joined value would name several.
                 let (label, code) = if folder.lines().count() == 1 {
                     ("Folder", "folder")
@@ -656,7 +710,7 @@ impl AccessRecord {
                         json!({"program":program,"folder":folder}),
                     ),
                     vec![
-                        Pair::labeled(label, code, folder.as_ref()),
+                        Pair::labeled(label, code, folder),
                         Pair::labeled("Reason", "reason", steps),
                     ],
                 )
@@ -791,6 +845,9 @@ impl AccessRecord {
         }
         if purpose == "settled" {
             fields["outcome"] = json!(self.outcome);
+            if let Some(pattern) = &self.granted_pattern {
+                fields["granted_pattern"] = json!(pattern);
+            }
             if let Some(by) = &self.answered_by {
                 fields["answered_by"] = json!(by);
             }
@@ -850,6 +907,12 @@ pub struct AccessAnswer {
     pub answer: String,
     pub note: Option<String>,
     pub answered_by: Option<ScopeIdentity>,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct AccessAnswerSurface {
+    pub operator: bool,
+    pub folder_choice: bool,
 }
 #[derive(Debug, Clone)]
 pub struct AccessMutation {
@@ -949,6 +1012,7 @@ impl ConsentStore {
         identity: AccessIdentity,
         request: AccessRequest,
         home: Option<&str>,
+        folder_choices: FolderChoices,
         now: i64,
     ) -> Result<AccessMutation> {
         self.transaction(|tx| {
@@ -960,6 +1024,7 @@ impl ConsentStore {
                 let mut record = load(tx, &id)?.ok_or_else(|| {
                     crate::refuse("elicitation_store_error", "this permission request was filed by a newer version")
                 })?;
+                record.check_folder_replay(&request, &folder_choices)?;
                 // Several sessions can wait for the same folder on one card, and
                 // the card closes when its asker ends. The session that asked
                 // last is the one that still needs it.
@@ -981,11 +1046,13 @@ impl ConsentStore {
                 params![identity.principal, serde_json::to_string(&identity.asker)?],
             )?;
             let seq = crate::numbers::next_id(tx)?;
-            let home = AccessRecord::filing_home(&request, home);
-            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, home, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
+            let home = AccessRecord::filing_home(&request, &folder_choices.scopes, home);
+            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, home, folder_choices, granted_pattern: None, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
             record.follow_everyday_check(self.everyday_check());
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
-            crate::card_size::check([record.phone_wire(None, None, None), record.requester_read_wire(None)], 0)?;
+            let folder_card = (!record.folder_choices.scopes.is_empty())
+                .then(|| record.phone_wire_with_features(None, None, None, true));
+            crate::card_size::check([record.phone_wire(None, None, None), record.requester_read_wire(None)].into_iter().chain(folder_card), 0)?;
             let (folder, program) = match &record.request { AccessRequest::MacosPermission { folder, program, .. } => (Some(folder), Some(program)), _ => (None, None) };
             tx.execute("INSERT INTO access_asks(elicitation_id,principal,owner,call_key,folder,program,state,record_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", params![record.elicitation_id,record.identity.principal,serde_json::to_string(&record.identity.asker)?,record.request.call_key(),folder,program,record.state,serde_json::to_string(&record)?])?;
             enqueue(tx, &record, if record.state == "pending:head" { "head_ask" } else { "user_ask" })?;
@@ -1029,7 +1096,14 @@ impl ConsentStore {
         answer: AccessAnswer,
         now: i64,
     ) -> Result<Option<AccessMutation>> {
-        self.access_answer_with_presence(id, answer, None, false, PersonCheck::NotAsked, now)
+        self.access_answer_with_presence(
+            id,
+            answer,
+            None,
+            AccessAnswerSurface::default(),
+            PersonCheck::NotAsked,
+            now,
+        )
     }
 
     /// Operator authority and verified presence come from the serving module,
@@ -1040,7 +1114,7 @@ impl ConsentStore {
         id: &str,
         answer: AccessAnswer,
         device: Option<&str>,
-        operator_authorized: bool,
+        surface: AccessAnswerSurface,
         check: PersonCheck,
         now: i64,
     ) -> Result<Option<AccessMutation>> {
@@ -1048,7 +1122,9 @@ impl ConsentStore {
             let Some(mut record) = load(tx, id)? else {
                 return Ok(None);
             };
-            let grant = matches!(answer.answer.as_str(), "allow_once" | "allow_scope");
+            let chosen = record.scope_option(&answer.answer, surface.folder_choice);
+            let grant =
+                chosen.is_some() || matches!(answer.answer.as_str(), "allow_once" | "allow_scope");
             let requires_presence = grant && record.requires_presence();
             let code = if !record.pending() {
                 Some("conflict")
@@ -1080,19 +1156,22 @@ impl ConsentStore {
                     None
                 }
             } else if answer.surface != "user"
-                || (answer.principal != "reserved:callosum" && !operator_authorized)
+                || (answer.principal != "reserved:callosum" && !surface.operator)
                 || record.state != "pending:user"
             {
                 Some("access_wrong_leg")
-            } else if record.user_choice_not_offered(&answer.answer) {
+            } else if record.user_choice_not_offered(&answer.answer, surface.folder_choice) {
                 Some(CardAnswerRefusal::ChoiceNotOffered.code())
-            } else if !record.answers().contains(&answer.answer.as_str()) {
+            } else if chosen.is_none() && !record.answers().contains(&answer.answer.as_str()) {
                 Some("elicitation_invalid_choice")
             } else if grant && !check.allows(requires_presence) {
                 Some("elicitation_presence_required")
             } else {
                 None
             };
+            let granted_pattern = chosen
+                .filter(|_| code.is_none())
+                .map(|scope| scope.pattern.to_owned());
             record.push_attempt(AnswerAttempt {
                 via: answer.via,
                 device: device.map(str::to_owned),
@@ -1120,7 +1199,13 @@ impl ConsentStore {
                     record.note = answer.note;
                     record.presence = requires_presence.then(|| "verified".to_owned());
                     record.answered_uptime_ms = Some(self.answer_uptime_ms());
-                    settle(tx, &mut record, &answer.answer, now)?;
+                    let outcome = if granted_pattern.is_some() {
+                        "allow_scope"
+                    } else {
+                        &answer.answer
+                    };
+                    record.granted_pattern = granted_pattern;
+                    settle(tx, &mut record, outcome, now)?;
                 }
             } else {
                 save(tx, &record)?;
@@ -1286,23 +1371,29 @@ impl ConsentStore {
         &self,
         principal: &str,
         request: &AccessRequest,
+        folder_choices: &FolderChoices,
     ) -> Result<Option<AccessMutation>> {
         let Some(key) = request.call_key() else {
             return Ok(None);
         };
         if request.words().is_none() {
-            return Ok(self
+            return self
                 .access_by_call_key(principal, key)?
-                .map(|record| AccessMutation {
-                    record,
-                    changed: false,
-                    code: None,
-                }));
+                .map(|record| {
+                    record.check_folder_replay(request, folder_choices)?;
+                    Ok(AccessMutation {
+                        record,
+                        changed: false,
+                        code: None,
+                    })
+                })
+                .transpose();
         }
         self.transaction(|tx| {
             let Some(mut record) = by_call_key(tx, principal, key)? else {
                 return Ok(None);
             };
+            record.check_folder_replay(request, folder_choices)?;
             let changed = record.request.backfill_words(request);
             if changed {
                 save(tx, &record)?;
@@ -1346,6 +1437,8 @@ mod phone_tests {
             elicitation_id: "acc_test".into(),
             request: AccessRequest::decode(request).unwrap(),
             home: None,
+            folder_choices: FolderChoices::default(),
+            granted_pattern: None,
             identity: AccessIdentity {
                 principal: "reserved:aft".into(),
                 scope_owner: Some("reserved:prefrontal".into()),
@@ -1470,6 +1563,7 @@ mod phone_tests {
                 case.identity.clone(),
                 case.request.clone(),
                 Some("/home/zoe"),
+                Default::default(),
                 1,
             )
             .unwrap();
@@ -1477,7 +1571,13 @@ mod phone_tests {
         drop(store);
         let store = ConsentStore::open(&descriptor, 2).unwrap().0;
         let replay = store
-            .access_create(case.identity, case.request.clone(), Some("/home/new"), 2)
+            .access_create(
+                case.identity,
+                case.request.clone(),
+                Some("/home/new"),
+                Default::default(),
+                2,
+            )
             .unwrap();
         assert_eq!(replay.record.elicitation_id, id);
         assert_eq!(replay.record.wire(true, None)["home"], "/home/zoe");
@@ -1487,8 +1587,22 @@ mod phone_tests {
         );
         assert!(replay.record.wire(false, None).get("home").is_none());
         for home in [Some("/"), Some("home/zoe"), None] {
-            assert!(AccessRecord::filing_home(&case.request, home).is_none());
+            assert!(AccessRecord::filing_home(&case.request, &[], home).is_none());
         }
+    }
+
+    #[test]
+    fn a_macos_card_shortens_each_of_its_folders() {
+        let mut card = record(json!({"kind":"macos_permission", "program":"Cedar Sync",
+            "folder":"/Volumes/Garden\n/Users/zoe/Documents\n/Users/zoe/Desktop",
+            "steps":"Open System Settings."}));
+        card.home = AccessRecord::filing_home(&card.request, &[], Some("/Users/zoe"));
+        let shown = card.wire(true, None);
+        assert_eq!(shown["home"], "/Users/zoe");
+        assert_eq!(
+            shown["facts"][0],
+            json!({"label":"Folders", "value":"/Volumes/Garden\n~/Documents\n~/Desktop"})
+        );
     }
 
     #[test]

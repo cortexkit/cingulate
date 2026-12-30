@@ -27,9 +27,9 @@ pub(crate) fn check_record(record: &ElicitationRecord) -> Result<()> {
 
 /// Refuse a card that would be too large in one of its served forms. `signing` is
 /// what permissions add to a form that these don't show.
-pub(crate) fn check(served: [Value; 2], signing: usize) -> Result<()> {
-    for card in &served {
-        if serde_json::to_vec(card)?.len() + signing > MAX_SERVED_CARD_BYTES {
+pub(crate) fn check(served: impl IntoIterator<Item = Value>, signing: usize) -> Result<()> {
+    for card in served {
+        if serde_json::to_vec(&card)?.len() + signing > MAX_SERVED_CARD_BYTES {
             return Err(refuse(
                 "elicitation_request_too_large",
                 "the card would be larger than 2 MiB when it is read",

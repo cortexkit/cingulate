@@ -4,10 +4,10 @@
 use std::collections::BTreeSet;
 
 use super::*;
-use cingulate_decode::{validate_note, AccessRequest, SignedThings};
+use cingulate_decode::{folder_choice::FolderChoices, validate_note, AccessRequest, SignedThings};
 use cingulate_store::{
-    AccessAnswer, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt, PersonCheck,
-    ScopeIdentity, PREFRONTAL_MODULE,
+    AccessAnswer, AccessAnswerSurface, AccessIdentity, AccessMutation, AccessRecord, AnswerAttempt,
+    PersonCheck, ScopeIdentity, PREFRONTAL_MODULE,
 };
 use subc_client_rs::{
     consumer::{CallError, CallOptions, ConsumerOptions, SubcConsumer},
@@ -27,6 +27,7 @@ pub enum ScopeLife {
 }
 
 pub(super) const NAMES_TIMEOUT: Duration = Duration::from_millis(500);
+pub(super) const FOLDER_CHOICE: &str = "folder-choice";
 const ASKER_BATCH_SIZE: usize = 16;
 const ASKER_PASS_BUDGET: Duration = Duration::from_secs(1);
 const ASKER_PROBE_BUDGET: Duration = Duration::from_millis(250);
@@ -581,9 +582,11 @@ impl Handler {
         record: &AccessRecord,
         block: Option<i64>,
         names: &BTreeMap<String, String>,
+        folder_choice: bool,
     ) -> Value {
         let names = AccessPhoneNames::new(record, names);
-        let mut value = record.phone_wire(block, names.asker, names.subject);
+        let mut value =
+            record.phone_wire_with_features(block, names.asker, names.subject, folder_choice);
         if let Some(name) = requester_name(&record.identity.principal) {
             value["requesterName"] = json!(name);
         }
@@ -595,12 +598,13 @@ impl Handler {
         record: &AccessRecord,
         phone: bool,
         block: Option<i64>,
+        folder_choice: bool,
     ) -> Value {
         if phone {
             let names = self
                 .agent_names(access_named_agents(record), name_deadline())
                 .await;
-            Self::access_phone_wire(record, block, &names)
+            Self::access_phone_wire(record, block, &names, folder_choice)
         } else {
             record.wire(false, block)
         }
@@ -647,18 +651,25 @@ impl Handler {
                             "scope is not owned by reserved:prefrontal",
                         ));
                     }
+                    let mut body = params.clone();
+                    let home = self.inner.options.home.as_deref();
+                    let choices = FolderChoices::take(
+                        &mut body,
+                        scope.kind == ScopeKind::Head && scope.attributes.agent_id.is_some(),
+                        home,
+                    )?;
                     if scope.kind == ScopeKind::Worker && scope.parent.is_none() {
                         return Err(Refusal::new(
                             "access_no_head",
                             "worker has no stamped parent head",
                         ));
                     }
-                    let request = AccessRequest::decode(params.clone())?;
+                    let request = AccessRequest::decode(body)?;
                     // Recover the original record before asking the daemon whether
                     // the worker's supervising session still exists. Its ending must
                     // not prevent a restarted requester from recovering a settled answer.
                     if let Some(mutation) = self
-                        .with_store(|store| store.access_replay(stamp.label(), &request))
+                        .with_store(|store| store.access_replay(stamp.label(), &request, &choices))
                         .await?
                     {
                         self.access_changed(&mutation);
@@ -670,7 +681,8 @@ impl Handler {
                             store.access_create(
                                 identity,
                                 request,
-                                self.inner.options.home.as_deref(),
+                                home,
+                                choices,
                                 self.inner.options.clock.now_ms(),
                             )
                         })
@@ -687,6 +699,9 @@ impl Handler {
         let id = id.expect("access id");
         Some(
             async {
+                let folder_choice = operator_surface
+                    && matches!(method, "consent.get" | "consent.answer")
+                    && checked_feature_declared(params, FOLDER_CHOICE).unwrap_or(false);
                 match method {
                     "consent.answer" => {
                         let surface = if operator_surface {
@@ -719,7 +734,12 @@ impl Handler {
                                 "conflict"
                             };
                             let value = self
-                                .access_wire(&record, operator_surface, self.block_until(id))
+                                .access_wire(
+                                    &record,
+                                    operator_surface,
+                                    self.block_until(id),
+                                    folder_choice,
+                                )
                                 .await;
                             return Ok(json!({"ok":false,"code":code,"elicitation":value}));
                         }
@@ -810,14 +830,15 @@ impl Handler {
                         let paired_app = stamp.paired_app_device().is_some();
                         let presence_card = if surface == "user"
                             && (stamp.is_alfonso_desktop() || paired_app)
-                            && matches!(answer.answer.as_str(), "allow_once" | "allow_scope")
+                            && AccessRecord::grant_choice_id(&answer.answer)
                         {
                             self.with_store(|store| store.access_get(id))
                                 .await?
                                 .filter(|record| {
                                     record.state == "pending:user"
                                         && !record.request.informational()
-                                        && !record.user_choice_not_offered(&answer.answer)
+                                        && !record
+                                            .user_choice_not_offered(&answer.answer, folder_choice)
                                         && record.requires_presence()
                                 })
                         } else {
@@ -842,7 +863,10 @@ impl Handler {
                                     id,
                                     answer,
                                     stamp.answering_device(),
-                                    operator_surface,
+                                    AccessAnswerSurface {
+                                        operator: operator_surface,
+                                        folder_choice,
+                                    },
                                     check,
                                     self.inner.options.clock.now_ms(),
                                 )
@@ -856,7 +880,12 @@ impl Handler {
                             return Ok(json!({"ok":false,"code":"access_wrong_leg"}));
                         }
                         let value = self
-                            .access_wire(&mutation.record, operator_surface, self.block_until(id))
+                            .access_wire(
+                                &mutation.record,
+                                operator_surface,
+                                self.block_until(id),
+                                folder_choice,
+                            )
                             .await;
                         if let Some(code) = &mutation.code {
                             Ok(json!({"ok":false,"code":code,"elicitation":value}))
@@ -927,7 +956,12 @@ impl Handler {
                                     .await
                             }
                             _ if operator_surface => Ok(self
-                                .access_wire(&record, operator_surface, self.block_until(id))
+                                .access_wire(
+                                    &record,
+                                    operator_surface,
+                                    self.block_until(id),
+                                    folder_choice,
+                                )
                                 .await),
                             _ => Ok(record.requester_read_wire(self.block_until(id))),
                         }
@@ -1205,6 +1239,82 @@ impl Handler {
 mod tests {
     use super::*;
     use subc_protocol::ErrorBody;
+
+    #[tokio::test]
+    async fn a_numbered_folder_needs_and_accepts_desktop_verification() {
+        use subc_protocol::scope::{ScopeAttributes, ScopeStamp};
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_str().unwrap();
+        let handler = Handler::new(Options {
+            data_home: root.into(),
+            sweep_timer: false,
+            ..Options::default()
+        });
+        handler
+            .try_open(&cingulate_store::storage_descriptor(None, root))
+            .await
+            .unwrap();
+        let asker = Stamp {
+            principal: Some("reserved:aft".into()),
+            scope: Some(
+                ScopeStamp::new(
+                    Principal::Reserved {
+                        module_id: PREFRONTAL_MODULE.into(),
+                    },
+                    "head",
+                    1,
+                    ScopeKind::Head,
+                )
+                .with_owner_authorized(true)
+                .with_attributes(ScopeAttributes::new().with_agent_id(Some("agent-test".into()))),
+            ),
+            ..Stamp::default()
+        };
+        let desktop = Stamp {
+            principal: Some("direct".into()),
+            operator_surface: true,
+            operator_app: Some("alfonso-desktop".into()),
+            ..Stamp::default()
+        };
+        let filed = handler
+            .dispatch(
+                &asker,
+                "consent.request",
+                json!({
+                    "kind":"tool_permission", "call_key":"folder-verification", "tool":"read",
+                    "operation":"read", "paths":["/garden/notes/plan.md"], "pattern":"/garden/**",
+                    "scopes":["/garden/notes/**","/garden/**"], "reason":"Read the plan.",
+                    "args_hash":"example", "require_presence":true,
+                }),
+            )
+            .await
+            .unwrap();
+        let answer = json!({"elicitationId":filed["elicitation_id"],"choiceId":"allow_scope_1","clientFeatures":[FOLDER_CHOICE]});
+        let refused = handler
+            .dispatch(&desktop, "consent.answer", answer.clone())
+            .await
+            .unwrap();
+        assert_eq!(refused["code"], "elicitation_presence_required");
+        let checked = handler
+            .dispatch_with_context(
+                &desktop,
+                "consent.answer",
+                answer,
+                None,
+                std::future::ready(true),
+            )
+            .await
+            .unwrap();
+        assert_eq!(checked["ok"], true);
+        assert_eq!(checked["elicitation"]["presence"], "verified");
+        assert_eq!(checked["elicitation"]["answeredChoiceId"], "allow_scope_1");
+        let read = handler
+            .dispatch(&asker, "consent.get", filed)
+            .await
+            .unwrap();
+        assert_eq!(read["granted_pattern"], "/garden/notes/**");
+    }
 
     #[test]
     fn only_an_answer_from_core_concerns_a_single_notice() {

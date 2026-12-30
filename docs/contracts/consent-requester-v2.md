@@ -1369,9 +1369,24 @@ requests gets `elicitation_too_many_open` for another one (0.76.0).
 | `paths` | Required array of at most 16 [absolute paths](#absolute-paths-0760). For `exec` exactly one: the folder in which the command runs. The card shows it as "Folder", and a person needs it to judge the command. Approvals doesn't check the number: `read` and `write` without a path are shown as a request that didn't say which file. |
 | `command` | Required for `exec`, forbidden otherwise; nonblank, at most 600 characters. |
 | `reason` | Required nonblank single line, at most 160 characters; no CR, LF or NUL. |
-| `args_hash`, `pattern` | Required nonblank strings, opaque to Cingulate. AFT owns hash and pattern semantics. |
+| `args_hash`, `pattern` | Required nonblank strings. AFT owns hash and pattern semantics. With `scopes`, `pattern` must be one of them, letter for letter. Otherwise it is opaque to Cingulate. |
 | `schema_pin` | Optional nonblank string; opaque. |
 | `head_policy` | Required on workers only: `allow` or `not_held`. AFT attests whether the head holds a covering permission. |
+| `scopes` | (0.98.0) With capability `folder-choice/v1`: 2 to 8 absolute folder trees for `read` or `write` with at least one path and a stamped main agent (`head` with an agent id). |
+| `suggested_is` | (0.98.0) Optional `project` or `folder`, only with `scopes`; describes `pattern`. |
+
+Only send `scopes` or `suggested_is` if Approvals declares `folder-choice/v1`.
+File `scopes` from narrowest to widest. Each must be an absolute folder followed
+by `/**` (`\**` for a canonical Windows drive or share path). Use literal folder
+parts, no `.` or `..`, empty components or other glob syntax. Each folder must
+be strictly inside the next by whole path parts. Windows comparison ignores
+case, and drive and share roots are kept separate. The requester chooses the
+folders and does not offer a system folder, a volume, home or a folder above
+home. Approvals refuses roots, and refuses home or any folder containing it
+when this computer's home is known, so a person cannot let a Fonso into their
+whole home folder. A broken folder-choice field is `invalid_params`, with the
+field path, e.g. `{"field":"scopes[1]"}`. Commands, workers and quick sessions
+can't file `scopes`: such a filing is refused, so leave the member out there.
 
 A person's options are `allow_once` (effect `grant`) and `deny` (effect
 `decline`, default). `allow_scope` (effect `grant`) is also offered except in
@@ -1413,6 +1428,13 @@ cards with U+FFFD (see [Hidden characters in card text](#hidden-characters-in-ca
 while stored request fields such as `command`, `paths` and `reason` stay as filed.
 A replay must still be an admitted scoped AFT
 request; a settled replay does not require its original head to remain live.
+If the question has `scopes`, a replay must match `pattern`, `scopes` and
+`suggested_is`; a mismatch is `invalid_params` and does not change the question.
+A question without them keeps its one folder, even if a replay files `scopes`. That
+happens when Approvals was updated while it was open. Its answer has no
+`granted_pattern`, so a lasting yes allows only that call.
+Approvals stores these new fields outside the strict request object, so older
+versions can still read the request and offer only `pattern`.
 
 ### Absolute paths (0.76.0)
 
@@ -1449,6 +1471,15 @@ States are `pending:head`, `pending:user`, `settled`,
 `refused:access_withdrawn`. An answer never changes
 the recorded asker scope. A user's `allow_scope` on an escalated ask applies to
 the worker, not its head. Cingulate stores no grants and performs no operation.
+
+On a question filed with `scopes`, any lasting answer still has outcome
+`allow_scope`. Its `granted_pattern` is the exact filed pattern for the folder
+the person chose, even when they chose the suggested one. It accompanies the
+outcome on requester get, await and withdraw replies, and in `fields` of the
+settled notice. Save only `granted_pattern`, never substitute the suggested
+`pattern`. If `scopes` was filed but an `allow_scope` outcome has no
+`granted_pattern` (for example after going back to an older Approvals), do not
+save a permission: allow only this call. No other outcome gains permission.
 
 Get/await require the raising **principal**, not a mutable transport session.
 Another principal refuses `elicitation_not_owner`; an unknown id refuses

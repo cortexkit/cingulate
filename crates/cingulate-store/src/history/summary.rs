@@ -234,7 +234,7 @@ pub(super) fn of_request(record: &crate::AccessRecord) -> Summary {
         AccessRequest::MacosPermission {
             folder, program, ..
         } => {
-            let folder = record.display_path(folder);
+            let folder = record.display_folders(folder);
             Summary::new(
                 format!("Let {program} access {folder}"),
                 Phrase::with(
