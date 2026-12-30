@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.98.0 (ck-cingulate), 0.19.69 (cingulate-vectors)
+
 - Questions about files are short. The sentence names the file, its folder stands below, and "Always allow" names
   the whole folder that it covers. On Mac and Linux, `~` stands for your home folder.
 - You can choose the folder that "Always allow" covers, in the apps that support it. It starts with the suggested one,
