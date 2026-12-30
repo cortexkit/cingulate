@@ -421,13 +421,35 @@ mod tests {
 
     #[test]
     fn a_key_that_only_another_computer_vouches_for_answers_no_card() {
-        let key = |fingerprint: &str| json!({"fingerprint":fingerprint, "public_key_b64url":"AAAA", "registered_at_ms":1});
-        let mut foreign = key("bb");
-        foreign["box_id"] = json!("0000000000000000000000000000000b");
-        let keys = DeviceKeys::read(json!({"devices":[key("aa"), foreign]})).unwrap();
-        assert!(keys.device("aa").is_some());
-        assert!(keys.device("bb").is_none());
-        assert!(keys.tap_device("bb").is_none());
+        let recorded: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/own-app-key-v1/key-book.json"
+        ))
+        .unwrap();
+        let listed = &recorded["capable_approvals"]["devices"][0];
+        assert!(listed["box_id"].is_string());
+        let fingerprint = listed["fingerprint"].as_str().unwrap();
+        let counts_from = |book: &Value| {
+            let keys = DeviceKeys::read(book.clone()).unwrap_or_else(|| panic!("{book}"));
+            assert!(keys.tap_device(fingerprint).is_none());
+            keys.device(fingerprint).map(|key| key.registered_at_ms)
+        };
+        assert_eq!(counts_from(&recorded["capable_approvals"]), None);
+        assert_eq!(counts_from(&recorded["older_approvals"]), None);
+
+        // The same key can belong to an app that is paired with this computer. Once that
+        // app is removed, the other computer still vouches for the key.
+        let cases = recorded["same_key_continuity"].as_array().unwrap();
+        let read: Vec<_> = cases
+            .iter()
+            .map(|case| (case["name"].as_str().unwrap(), counts_from(&case["guard"])))
+            .collect();
+        assert_eq!(
+            read,
+            [
+                ("device_removed_at_150", None),
+                ("device_paired_again_at_300", Some(120))
+            ]
+        );
     }
 
     #[test]
