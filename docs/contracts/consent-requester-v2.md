@@ -950,6 +950,12 @@ notices only `consent_answered` does (0.87.0). The only other value is
 [Sign-in button](#sign-in-button-0740); 0.74.0). The filer decides whether to
 file again.
 
+**The filer gets no `card-settled` event for this.** Like every withdrawal, it only
+produces the `prefrontal` one, and `consent.answers` doesn't list the card. So when
+Approvals registers again after a restart, read each of your cards that were open with
+`consent.get`. Until Approvals has withdrawn them, it refuses calls with
+`consent_unavailable`, so the first reply already has the new state.
+
 The person's side (marker, `consent.preview_open` and the answer challenge)
 is in [the phone contract](consent-phone-v2.md#temporary-previews-0500). See
 the [served samples](../../test-vectors/transient-preview-v1/README.md).
