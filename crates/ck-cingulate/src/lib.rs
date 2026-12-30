@@ -17,7 +17,7 @@ use async_trait::async_trait;
 use cingulate_decode::{
     card_features::{
         self, CONFIG_PLAN_FILES, FLOW_ENTRY_STATEMENTS, FLOW_INSTALL_FLEET_STATEMENTS,
-        FLOW_INSTALL_GRANTS, SECRET_HOUR, SECRET_SIGN_IN,
+        FLOW_INSTALL_GRANTS, SECRET_HOUR, SECRET_PROGRAM_INPUT, SECRET_SIGN_IN,
     },
     ConsentRequest, OptionGroup, Refusal, SandboxEscape, SignedBy,
 };
@@ -503,6 +503,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // "For an hour" can count from the person's yes on a computer that shares
                 // permissions. The vault waits for this before it offers it.
                 "secret-hour/v1".into(),
+                "secret-program-input/v1".into(),
                 // The same for a permission of a Fonso on all its chats: the device builds
                 // its record at the yes. The vault waits for this before it files one.
                 "grant-hour/v1".into(),
@@ -2773,6 +2774,15 @@ impl Handler {
                     ));
                 }
                 if choice.is_some_and(|choice| choice != "decline")
+                    && record.request.offers_program_input()?
+                    && !feature_declared(&params, SECRET_PROGRAM_INPUT)
+                {
+                    return Err(causes::missing_client_feature(
+                        "elicitation_invalid_choice",
+                        "allowing a program to get a saved password requires clientFeatures secret-program-input; without it the card is Decline-only",
+                    ));
+                }
+                if choice.is_some_and(|choice| choice != "decline")
                     && record.request.offers_grant_hour()
                     && !feature_declared(&params, GRANT_HOUR)
                 {
@@ -3625,6 +3635,7 @@ impl Handler {
                                 secret_use_signature,
                                 params.get("inputs"),
                                 card_answer,
+                                secret_use_names.program_input.as_deref(),
                                 now,
                             )
                         } else {

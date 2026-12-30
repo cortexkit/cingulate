@@ -85,6 +85,15 @@ pub(super) fn read_statement(
             rule_refusal("bytes must equal their canonical JSON encoding")
         }
         StatementError::Rules(problem) => rule_refusal(problem),
+        StatementError::ProgramMember(_)
+        | StatementError::ProgramPathLength(_)
+        | StatementError::ProgramPathAbsolute(_)
+        | StatementError::ProgramPathDotPart(_)
+        | StatementError::ProgramFileSamePath
+        | StatementError::ProgramSha256
+        | StatementError::ProgramArgCount
+        | StatementError::ProgramArgBytes
+        | StatementError::ProgramHidden(_) => rule_refusal(&error.to_string()),
         _ => invalid(),
     })
 }
@@ -303,6 +312,21 @@ impl SecretUse {
         Ok(statements
             .iter()
             .any(|statement| matches!(statement.0.body(), Body::AgentSecret(body) if body.sign_in)))
+    }
+
+    /// Where the program runs. All statements on a card name the same computer.
+    pub fn program_input_computer(&self) -> Result<Option<String>, Refusal> {
+        use cingulate_statements::LocalProgram;
+
+        Ok(self
+            .parse_statements(StatementValidation::Retained)?
+            .iter()
+            .find_map(|statement| match statement.0.body() {
+                Body::LocalProgram(body) if matches!(body.program, LocalProgram::File { .. }) => {
+                    Some(body.member_id.clone())
+                }
+                _ => None,
+            }))
     }
 
     pub fn expires_at_ms(&self) -> Result<i64, Refusal> {

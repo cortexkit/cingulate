@@ -34,6 +34,24 @@ pub enum StatementError {
     Methods(&'static str),
     /// The places where the secret may be used are malformed.
     Destination(&'static str),
+    /// A program-input member is missing, extra or malformed.
+    ProgramMember(&'static str),
+    /// A program-input path is empty or longer than 1,024 bytes.
+    ProgramPathLength(&'static str),
+    /// A program-input path is not absolute.
+    ProgramPathAbsolute(&'static str),
+    /// A program-input path contains a `.` or `..` component.
+    ProgramPathDotPart(&'static str),
+    /// The resolved file is spelled the same as the command path.
+    ProgramFileSamePath,
+    /// The program checksum is not 64 lowercase hex digits.
+    ProgramSha256,
+    /// The program has more than 64 arguments.
+    ProgramArgCount,
+    /// The program's arguments total more than 2,048 bytes.
+    ProgramArgBytes,
+    /// A program-input path or argument cannot be shown as written.
+    ProgramHidden(&'static str),
     /// A member of a vault access statement breaks its grammar.
     VaultAccess(&'static str),
     /// A member of a recovery transfer statement breaks its grammar.
@@ -57,6 +75,15 @@ impl StatementError {
             Self::Flow => "flow",
             Self::Methods(_) => "methods",
             Self::Destination(_) => "destination",
+            Self::ProgramMember(_) => "program_member",
+            Self::ProgramPathLength(_) => "program_path_length",
+            Self::ProgramPathAbsolute(_) => "program_path_absolute",
+            Self::ProgramPathDotPart(_) => "program_path_dot_part",
+            Self::ProgramFileSamePath => "program_file_same_path",
+            Self::ProgramSha256 => "program_sha256",
+            Self::ProgramArgCount => "program_arg_count",
+            Self::ProgramArgBytes => "program_arg_bytes",
+            Self::ProgramHidden(_) => "program_hidden",
             Self::VaultAccess(_) => "vault_access",
             Self::RecoveryTransfer(_) => "recovery_transfer",
         }
@@ -76,6 +103,23 @@ impl fmt::Display for StatementError {
             Self::Coverage => "the statement's coverage is unknown",
             Self::Durations => "the statement's durations are not allowed",
             Self::Flow => "the statement's flow identity is malformed",
+            Self::ProgramMember(member) => return write!(formatter, "invalid {member}"),
+            Self::ProgramPathLength(member) => {
+                return write!(formatter, "{member} must be 1 to 1024 bytes")
+            }
+            Self::ProgramPathAbsolute(member) => {
+                return write!(formatter, "{member} must be absolute")
+            }
+            Self::ProgramPathDotPart(member) => {
+                return write!(formatter, "{member} must not contain . or .. parts")
+            }
+            Self::ProgramFileSamePath => "run.file must differ from run.path",
+            Self::ProgramSha256 => "run.sha256 must be 64 lowercase hex digits",
+            Self::ProgramArgCount => "run.args must have at most 64 arguments",
+            Self::ProgramArgBytes => "run.args must total at most 2048 bytes",
+            Self::ProgramHidden(member) => {
+                return write!(formatter, "{member} contains an invisible character")
+            }
             Self::VaultAccess(problem) => {
                 return write!(formatter, "invalid vault access statement: {problem}")
             }

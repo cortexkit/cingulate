@@ -151,6 +151,22 @@ fn members_are_exactly_those_of_the_version() {
     assert!(checked > 700, "{checked}");
 }
 
+/// `run` says what a program gets that reads a saved password. An app shows nothing of
+/// it for another request, so there it has to be refused, also where the reader knows it.
+#[test]
+fn only_a_program_that_reads_a_password_has_a_run() {
+    for (name, statement) in ALL {
+        for run in [
+            json!({"path": "/bin/restic", "sha256": "ab".repeat(32), "args": []}),
+            Value::Null,
+        ] {
+            let mut changed = value(statement);
+            changed["run"] = run;
+            refused(name, "/run added", statement, &canonical(&changed));
+        }
+    }
+}
+
 /// The same JSON with every object's members in the reverse order.
 fn reversed(value: &Value) -> String {
     match value {

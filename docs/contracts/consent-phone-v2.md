@@ -2332,6 +2332,64 @@ unknown duration, so it offers only Decline. Then say that the app needs an upda
 of a main agent, `local_choices` could also contain `hour` from 0.87.0 to 0.91.0. No
 vault has sent that, and it is refused now.
 
+### A program with a saved password (0.97.0)
+
+A program can read a saved password from its standard input. Each run asks
+again, and a yes to it never creates a lasting permission. It is a `secret_use`
+card with the same answer and device rules as sudo. Both
+`ck-secret-local-use-statement/v1` and its fleet form `/v2` can carry it;
+`cingulate-statements` 0.5.0 reads it as `LocalProgram::File`.
+
+The statement has `program: "file"`, `use: "program_input"`, a `secret` of kind
+`agent_api_key`, and `durations: ["once"]` in both versions. It has `workdir`,
+`purpose`, `expects` and `undoable`, but no `command`, `target` or `key`.
+`member_id` is the computer whose vault asks and where the program runs, so there is never
+an `asking_member_id`. The closed `run` has just `path`,
+optional `file`, `sha256` and `args`. `path` is the path in the command, and
+`file` is the resolved path, present only when it differs. The SHA-256 belongs
+to the resolved file. A different way of passing a password is not `program_input`.
+
+| Member | Rule |
+|---|---|
+| `run.path`, `run.file`, `workdir` | Absolute, 1 to 1,024 UTF-8 bytes, no `.` or `..` part. On Windows either slash separates parts. `run.file` cannot equal `run.path`. |
+| `run.sha256` | Exactly 64 lowercase hex digits. |
+| `run.args` | An array of 0 to 64 strings totaling at most 2,048 UTF-8 bytes. An empty string is allowed. |
+| Paths and arguments | No controls, format characters, line or paragraph separators, default-ignorable characters, U+2800, or spaces other than U+0020. Read them with the same fixed rules as `cingulate-statements`, without repairing or normalizing the signed text. |
+| `purpose`, `expects`, `undoable` | As for sudo. |
+
+Show what the program receives, for example:
+
+| Part | English |
+|---|---|
+| Title | Cedar wants to run restic with “restic-repo” |
+| Line below | restic gets “restic-repo” itself. CortexKit can't check what it does with it. |
+| Program | `/opt/homebrew/bin/restic`, and on a second row, if present, `/opt/homebrew/Cellar/restic/0.20.0/bin/restic` |
+| Arguments | A separate line for each argument. If there are none: “Arguments: none”. |
+| Folder | `/home/alice` |
+| Computer | Studio |
+| The Fonso's words, expected, can be undone | As on a sudo card. |
+| Buttons | Allow once, Don't allow |
+
+Use `ProgramRun::name()` in the title and `ProgramRun::argument_lines()` for the
+arguments. An argument stands as it is, unless it is empty or contains a space or `"`. Such
+a one stands in double quotes, with `\"` and `\\` for the quotes and backslashes inside.
+One empty argument is `""`, not “none”. Do not join the lines
+with spaces or show the checksum. For presence confirmation, use the same
+“Verify it's you” flow as sudo. The card waits at most ten minutes, and a signed
+fleet `once` envelope ends 600,000 ms from its `issued_at_ms`.
+
+Declare `secret-program-input` in `clientFeatures`, in addition to
+`secret-use-approval` and `secret-use-envelope`. Approvals advertises
+`secret-program-input/v1`. With the card's other required features but without
+this one, list, watch and get serve the card unchanged, and Decline works.
+Any other answer refuses `elicitation_invalid_choice` and leaves it open.
+If the app cannot read the program, only offer Decline and say the app needs an update.
+
+History says “Used by restic on Studio”, with Program, Arguments and Folder
+rows. It keeps the computer name from the answer for older readers; a newer
+reader uses the current name when it has one. See the [samples on all three
+routes](../../test-vectors/secret-program-input-v1/README.md).
+
 #### The envelope of a fleet statement
 
 For either fleet statement version, set the envelope's `device_fingerprint` to
@@ -2341,7 +2399,7 @@ route's 32-hex pairing fingerprint. Only `once`, `session` and, since 0.87.0,
 [`hour`](#an-hour-from-the-yes-0870) are valid fleet
 envelope durations: `grant_expires_at_ms` must equal `issued_at_ms` plus 600,000
 ms for `once`, 3,600,000 ms for `hour` or 86,400,000 ms for `session`. The duration must still be offered
-by the statement (a local v2 sudo or SSH statement offers only `once`).
+by the statement (a local v2 sudo, SSH or file statement offers only `once`).
 `permanent` uses a grant alternative, not a fleet envelope. A fingerprint or expiry
 that violates these rules refuses `elicitation_invalid_answer`. Cingulate checks
 the fingerprint's shape, not whether the vault trusts that key. Legacy envelope

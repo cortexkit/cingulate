@@ -25,7 +25,7 @@ pub struct Statement {
 pub enum Body {
     /// A saved secret for a Fonso.
     AgentSecret(AgentSecret),
-    /// A sudo password or an SSH signature on one computer.
+    /// A password or an SSH signature for a program on one computer.
     LocalProgram(LocalUse),
     /// A saved secret for an automation.
     FlowSecret(FlowSecret),

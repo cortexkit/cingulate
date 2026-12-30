@@ -1,6 +1,6 @@
 [package]
 name = "cingulate-statements"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/cortexkit/cingulate"
@@ -13,3 +13,6 @@ serde = { version = "1", features = ["derive"] }
 serde_jcs = "0.2"
 serde_json = "1"
 sha2 = "0.10"
+
+[dev-dependencies]
+regex = "1"

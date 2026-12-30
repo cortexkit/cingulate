@@ -249,7 +249,7 @@ impl ConsentStore {
                 }
             }
             record.recovery_transfer_answer = Some(StoredAnswer { route, signed });
-            self.commit_answer(tx, &mut record, id, now_ms)?;
+            self.commit_answer(tx, &mut record, id, now_ms, None)?;
             Ok(Mutation {
                 settlements: vec![record.clone()],
                 value: AnswerOutcome::Answered(record),

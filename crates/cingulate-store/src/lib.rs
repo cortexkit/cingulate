@@ -764,6 +764,7 @@ impl ConsentStore {
         record: &mut ElicitationRecord,
         choice: &str,
         now_ms: i64,
+        program_computer: Option<&str>,
     ) -> Result<()> {
         record.answered_uptime_ms = Some(self.answer_uptime_ms());
         terminal(
@@ -774,7 +775,7 @@ impl ConsentStore {
             now_ms,
             now_ms,
         )?;
-        history::record_card(tx, record)
+        history::record_card(tx, record, program_computer)
     }
 
     /// Rows this connection has written since it opened, counting trigger
@@ -1445,6 +1446,7 @@ impl ConsentStore {
             inputs,
             card_answer,
             GrantApproval::None,
+            None,
             now_ms,
         )
     }
@@ -1461,6 +1463,7 @@ impl ConsentStore {
         signature: Option<&str>,
         inputs: Option<&Value>,
         card_answer: CardPicksAnswer<'_>,
+        program_computer: Option<&str>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         self.answer_card(
@@ -1472,6 +1475,7 @@ impl ConsentStore {
             inputs,
             card_answer,
             GrantApproval::None,
+            program_computer,
             now_ms,
         )
     }
@@ -1492,6 +1496,7 @@ impl ConsentStore {
             None,
             CardPicksAnswer::default(),
             GrantApproval::Card(signature),
+            None,
             now_ms,
         )
     }
@@ -1513,6 +1518,7 @@ impl ConsentStore {
             None,
             CardPicksAnswer::default(),
             approval,
+            None,
             now_ms,
         )
     }
@@ -1541,6 +1547,7 @@ impl ConsentStore {
             inputs,
             card_answer,
             GrantApproval::Options(signatures),
+            None,
             now_ms,
         )
     }
@@ -1569,6 +1576,7 @@ impl ConsentStore {
             None,
             card_answer,
             GrantApproval::FlowInstall(signatures),
+            None,
             now_ms,
         )
     }
@@ -1584,6 +1592,7 @@ impl ConsentStore {
         inputs: Option<&Value>,
         card_answer: CardPicksAnswer<'_>,
         grant_approval: GrantApproval<'_>,
+        program_computer: Option<&str>,
         now_ms: i64,
     ) -> Result<Mutation<AnswerOutcome>> {
         let AnswerProvenance { device, surface } = provenance;
@@ -1794,6 +1803,7 @@ impl ConsentStore {
                     &mut record,
                     choice,
                     now_ms,
+                    program_computer,
                 )?;
                 for (grant_id, bytes) in containers() {
                     let queued = tx.execute(

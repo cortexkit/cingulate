@@ -771,6 +771,20 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0]["kind"], "vault_recovery_transfer");
     phrases(&entries[0]["words"], &mut found);
+    // The allowed card's history lists arguments; the declined card's history says "none".
+    let program: Value = serde_json::from_slice(
+        &std::fs::read(crate::support::corpus("secret-program-input-v1").join("routes.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    for history in ["history", "declineHistory"] {
+        let entries = program["paired-phone"][history]["reply"]["result"]["entries"]
+            .as_array()
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        completeness::words_english::assert_entry(&entries[0], filed_english);
+        phrases(&entries[0]["words"], &mut found);
+    }
     // The reports have their own corpus, checked against the real handler.
     for file in [
         "plugin-on.json",

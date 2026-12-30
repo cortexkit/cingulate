@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **0.5.0:** Read a single run of a program that gets a saved password on
+  standard input. Two breaking changes: `LocalProgram` is still exhaustive
+  and now has a `File` case, and `command` moved from `LocalUse` into `Sudo`
+  and `Ssh`. Match the new case, show what the program receives, and use
+  `ProgramRun::argument_lines` rather than joining the arguments. Until your app
+  can show the new case, let the person only decline.
+
 - **0.4.0:** Read `ck-vault-recovery-transfer-statement/v1` and build or read its
   signed allow envelope. **Show both computers' signed names and ids:** use
   `RecoveryTransfer::short_ids` beside the names. The envelope reader checks the

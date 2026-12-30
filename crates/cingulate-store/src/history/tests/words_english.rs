@@ -117,7 +117,7 @@ fn read(
         }
         "what_for" | "always_programs" | "project" | "also_in_worktrees" | "setting"
         | "settings_file" | "back_to_version" | "new_program" | "how_long" | "computers"
-        | "holder_computer" => label(&json!({"c":code,"v":v})),
+        | "holder_computer" | "program_path" | "arguments" => label(&json!({"c":code,"v":v})),
         "named_in" => format!("{} in {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_to" => format!("{} to {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_on" => format!("{} on {}", thing(&v["subject"]), thing(&v["resource"])),
@@ -142,6 +142,7 @@ fn read(
                 "for_a_day" => "day",
                 "sign_in_with_this_login" => "sign_in",
                 "used_by_sudo_on" => "sudo_on",
+                "used_by_program_on" => "program_on",
                 "used_by_ssh_for" => "ssh_for",
                 "settings_file_changes" => "file_changes",
                 "settings_file_accepted" => "file_accepted",

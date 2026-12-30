@@ -264,8 +264,12 @@ struct Row {
 }
 
 /// Write the entry of a card that was just answered.
-pub(crate) fn record_card(conn: &Connection, record: &ElicitationRecord) -> Result<()> {
-    insert(conn, &record.elicitation_id, card(record))
+pub(crate) fn record_card(
+    conn: &Connection,
+    record: &ElicitationRecord,
+    program_computer: Option<&str>,
+) -> Result<()> {
+    insert(conn, &record.elicitation_id, card(record, program_computer))
 }
 
 /// Write the entry of a permission request that a person or a Fonso answered.
@@ -325,7 +329,7 @@ pub(crate) fn register_migration(conn: &Connection) -> rusqlite::Result<()> {
             let text = |index| context.get_raw(index).as_str().ok();
             let row = match (text(0), text(1), text(2)) {
                 (Some("card"), Some(id), Some(raw)) => {
-                    unreadable::decode(id, raw).and_then(|record| card(&record))
+                    unreadable::decode(id, raw).and_then(|record| card(&record, None))
                 }
                 (Some("request"), Some(id), Some(raw)) => {
                     unreadable::decode(id, raw).and_then(|record| request(&record))
@@ -356,7 +360,7 @@ pub(crate) fn unregister_migration(conn: &Connection) -> rusqlite::Result<()> {
     conn.remove_function(ABOUT_MIGRATION_FUNCTION, 2)
 }
 
-fn card(record: &ElicitationRecord) -> Option<Row> {
+fn card(record: &ElicitationRecord, program_computer: Option<&str>) -> Option<Row> {
     if record.state != State::Answered {
         return None;
     }
@@ -401,7 +405,7 @@ fn card(record: &ElicitationRecord) -> Option<Row> {
     };
     let subject = &record.subject;
     let head_agent_id = known(&subject.head_agent_id);
-    let asked = details::of_card(record, id);
+    let asked = details::of_card(record, id, program_computer);
     let summary = summary::of_card(record, id);
     let full = asked.ok().zip(summary.ok()).map(|(asked, summary)| Entry {
         summary,

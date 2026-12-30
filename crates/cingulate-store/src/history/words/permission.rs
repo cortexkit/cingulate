@@ -15,6 +15,8 @@ pub(super) fn label(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
     let text = match code {
         "action" => "Action",
         "command" => "Command",
+        "program_path" => "Program",
+        "arguments" => "Arguments",
         "folder" => "Folder",
         "reason" => "Reason",
         "covers" => "Covers",
@@ -71,6 +73,7 @@ pub(super) fn value(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "runs_command" => (code, "Runs a command"),
         "everything" => (code, "Everything"),
         "once" => (code, "Once"),
+        "no_arguments" => (code, "none"),
         "hour" => ("for_an_hour", "For an hour"),
         "day" => ("for_a_day", "For a day"),
         "until_revoked" => (code, "Until you revoke it"),
@@ -143,6 +146,25 @@ fn value_with_facts(code: &str, v: &Value, stored: &str, known: &HistoryNames) -
                 "used_by_sudo_on",
                 json!({"computer":computer}),
                 text,
+            ));
+        }
+        "program_on" => {
+            let program = text(v, "program")?;
+            let computer = &v["computer"];
+            let id = text(computer, "id")?;
+            let captured = text(computer, "name")?;
+            let name = known.computers.get(id).map_or(captured, String::as_str);
+            let spelling = Spelling::join(
+                [
+                    Spelling::plain(format!("Used by {program} on ")),
+                    Spelling::slot(captured.to_owned(), name),
+                ],
+                "",
+            );
+            return Some(Spoken::spelled(
+                "used_by_program_on",
+                json!({"program": program, "computer": {"id": id, "name": name}}),
+                spelling,
             ));
         }
         "ssh_for" => {

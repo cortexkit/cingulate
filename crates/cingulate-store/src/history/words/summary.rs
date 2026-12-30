@@ -42,6 +42,11 @@ pub(super) fn of(
             v.clone(),
             format!("Use \"{}\" for sudo", field("secret")?),
         ),
+        "use_secret_for_program" => (
+            "history_use_secret_for_program",
+            v.clone(),
+            format!("Use \"{}\" for {}", field("secret")?, field("program")?),
+        ),
         "use_secret_for_ssh" => (
             "history_use_secret_for_ssh",
             v.clone(),

@@ -362,6 +362,8 @@ pub(super) const PHRASES: &[Phrase] = &[
         .with_values(&[SECRET, PLACES]),
     Phrase::new("history_use_secret_for_sudo", "title", "A request to use a saved password with sudo. secret is the saved password's name, not the password.")
         .with_values(&[SECRET]),
+    Phrase::new("history_use_secret_for_program", "title", "A request to run program with a saved password named secret.")
+        .with_values(&[SECRET, name("program")]),
     Phrase::new("history_use_secret_for_ssh", "title", "A request to connect with SSH. secret is the saved key's name, user is the account on the other computer, and host is its address.")
         .with_values(&[SECRET, name("user"), name("host")]),
     Phrase::new("history_use_secrets", "title", "A request to use several saved secrets at once. count is how many.")
@@ -418,6 +420,11 @@ pub(super) const PHRASES: &[Phrase] = &[
     Phrase::new("sign_in_with_this_login", "value", "A saved login may be used to sign in, rather than to read its secret."),
     Phrase::new("used_by_sudo_on", "value", "A password may be used with sudo on computer, the named computer where the command runs.")
         .with_values(&[COMPUTER]),
+    Phrase::new("used_by_program_on", "value", "The named program gets a saved password on computer, the named computer where it runs.")
+        .with_values(&[name("program"), COMPUTER]),
+    Phrase::new("program_path", "label", "Beside the program's path or the resolved file's path."),
+    Phrase::new("arguments", "label", "Beside the program's arguments, one per line."),
+    Phrase::new("no_arguments", "value", "Beside Arguments when there are no arguments."),
     Phrase::new("used_by_ssh_for", "value", "A key may be used to connect with SSH. user is the account, host is the address and port is the numeric network port.")
         .with_values(&[name("user"), name("host"), name("port")]),
     Phrase::new("may_read_entry", "value", "The program may read one saved entry. entry is its name in the vault.")

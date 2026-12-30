@@ -771,7 +771,7 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "60e74fbc6ecccd288d9cfc3b5c891f00d919bbc4d22323ea942329a15c9ad712",
+        "19b7db3a97e1c3b383ac941942a83b06d28bdf01adfef1daf1e2615cd436fe17",
     );
     coverage(causes, 17);
 }
@@ -880,6 +880,16 @@ fn secret_hour_manifest_is_pinned_and_covers_exact_bytes() {
         "567df8f51be7614200edc6177d74747b46215e6b43bdc92d22d56dec297c799d",
     );
     coverage(name, 2);
+}
+
+#[test]
+fn secret_program_input_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "secret-program-input-v1";
+    pin(
+        name,
+        "791d6284467a9f7b1f8da476227c9c37ea0961954fec7fa3302d742e6a73caa5",
+    );
+    coverage(name, 4);
 }
 
 #[test]

@@ -101,29 +101,55 @@ fn facts(statement: &Statement) -> Value {
             "durations": duration_facts(&body.durations),
         }),
         Body::LocalProgram(body) => {
-            let program = match &body.program {
+            let (program, command) = match &body.program {
                 LocalProgram::Sudo {
                     secret,
                     user,
                     purpose,
                     expects,
                     undoable,
-                } => json!({"kind": "sudo", "secret": secret_facts(secret), "user": user,
-                "purpose": purpose, "expects": expects, "undoable": match undoable {
-                    Undoable::Yes => "yes",
-                    Undoable::No => "no",
-                    Undoable::Unknown => "unknown",
-                }}),
+                    command,
+                } => (
+                    json!({"kind": "sudo", "secret": secret_facts(secret), "user": user,
+                    "purpose": purpose, "expects": expects, "undoable": match undoable {
+                        Undoable::Yes => "yes",
+                        Undoable::No => "no",
+                        Undoable::Unknown => "unknown",
+                    }}),
+                    Some(command),
+                ),
                 LocalProgram::Ssh {
                     key,
                     user,
                     host,
                     port,
-                } => json!({"kind": "ssh", "user": user, "host": host, "port": port,
+                    command,
+                } => (
+                    json!({"kind": "ssh", "user": user, "host": host, "port": port,
                     "key": {"credential_id": key.credential_id, "incarnation": key.incarnation,
                         "fingerprint": key.fingerprint}}),
+                    Some(command),
+                ),
+                LocalProgram::File {
+                    secret,
+                    run,
+                    purpose,
+                    expects,
+                    undoable,
+                } => (
+                    json!({
+                        "kind": "file", "secret": secret_facts(secret), "purpose": purpose, "expects": expects,
+                        "undoable": match undoable {
+                            Undoable::Yes => "yes",
+                            Undoable::No => "no",
+                            Undoable::Unknown => "unknown",
+                        },
+                        "run": {"path": run.path, "file": run.file, "sha256": run.sha256, "args": run.args}
+                    }),
+                    None,
+                ),
             };
-            json!({
+            let mut facts = json!({
                 "kind": "local_program",
                 "version": body.version,
                 "member_id": body.member_id,
@@ -132,10 +158,13 @@ fn facts(statement: &Statement) -> Value {
                 "agent_id": body.agent_id,
                 "coverage": coverage_facts(body.coverage),
                 "program": program,
-                "command": body.command,
                 "workdir": body.workdir,
                 "durations": duration_facts(&body.durations),
-            })
+            });
+            if let Some(command) = command {
+                facts["command"] = json!(command);
+            }
+            facts
         }
         Body::FlowSecret(body) => json!({
             "kind": "flow_secret",

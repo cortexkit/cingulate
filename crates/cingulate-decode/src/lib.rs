@@ -1099,6 +1099,14 @@ impl ConsentRequest {
         }))
     }
 
+    /// Whether a yes gives a saved password directly to a program.
+    pub fn offers_program_input(&self) -> Result<bool, Refusal> {
+        match &self.secret_use {
+            Some(body) => Ok(body.program_input_computer()?.is_some()),
+            None => Ok(false),
+        }
+    }
+
     /// Whether the card offers a permission for an hour whose record the device builds
     /// at the yes. Only an app that declares `grant-hour` can sign that.
     pub fn offers_grant_hour(&self) -> bool {

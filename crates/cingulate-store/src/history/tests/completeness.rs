@@ -45,6 +45,8 @@ fn label(phrase: &Value) -> String {
         return label.into();
     }
     match code {
+        "program_path" => "Program",
+        "arguments" => "Arguments",
         "folders" => "Folders",
         "what_for" => "What for",
         "always_programs" => "Always allowed programs",
@@ -115,10 +117,16 @@ fn value(phrase: &Value) -> Option<String> {
         "may_see_entry" => format!("see that {} exists", text(v, "entry")),
         "may_see_category" => format!("see every entry of {}", text(v, "category")),
         "once" => "Once".into(),
+        "no_arguments" => "none".into(),
         "hour" => "For an hour".into(),
         "day" => "For a day".into(),
         "until_revoked" => "Until you revoke it".into(),
         "sudo_on" => format!("Used by sudo on {}", computer(&v["computer"])),
+        "program_on" => format!(
+            "Used by {} on {}",
+            text(v, "program"),
+            computer(&v["computer"])
+        ),
         "ssh_for" => format!(
             "Used by SSH for {}@{}:{}",
             text(v, "user"),
@@ -182,6 +190,7 @@ fn summary(phrase: &Value) -> Option<String> {
         "use_secret" => format!("Use \"{}\" for {}", secret(), places()),
         "sign_in_with" => format!("Sign in to {} with \"{}\"", places(), secret()),
         "use_secret_for_sudo" => format!("Use \"{}\" for sudo", secret()),
+        "use_secret_for_program" => format!("Use \"{}\" for {}", secret(), text(v, "program")),
         "use_secret_for_ssh" => {
             let (user, host) = (text(v, "user"), text(v, "host"));
             format!("Use \"{}\" for SSH to {user}@{host}", secret())

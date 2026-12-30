@@ -293,6 +293,13 @@ fn one_secret(statement: &Statement) -> Summary {
                     json!({"secret": key.credential_id, "user": user, "host": host}),
                 ),
             ),
+            LocalProgram::File { secret, run, .. } => Summary::new(
+                format!("Use \"{}\" for {}", secret.name, run.name()),
+                Phrase::with(
+                    "use_secret_for_program",
+                    json!({"secret":secret.name, "program":run.name()}),
+                ),
+            ),
         },
         // No other statement can be on a card of this kind.
         _ => Summary::new("Use a saved secret", None),

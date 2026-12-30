@@ -22,6 +22,8 @@ pub(super) type MemberComputers = BTreeMap<String, IssuingComputer>;
 pub(super) struct VaultComputers {
     pub(super) secret_use: MemberComputers,
     pub(super) recovery_passkey: MemberComputers,
+    /// The name of the computer where the answered card's program runs.
+    pub(super) program_input: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -176,18 +178,22 @@ impl Handler {
         };
         let mut members = BTreeSet::new();
         let mut passkey_members = BTreeSet::new();
+        let mut program_member = None;
         for record in records {
             if let Some(body) = record.request.secret_use.as_ref().filter(|_| statements) {
                 // A card that a newer version stored may not be readable after the
                 // way back. It has no name then, and the others keep theirs.
                 members.extend(body.fleet_member_id().ok().flatten());
+                if method == "consent.answer" {
+                    program_member = body.program_input_computer().ok().flatten();
+                }
             }
             if let Some(body) = &record.request.vault_recovery_passkey {
                 passkey_members.extend(body.member_id().ok());
             }
         }
         let mut names = VaultComputers::default();
-        if members.is_empty() && passkey_members.is_empty() {
+        if members.is_empty() && passkey_members.is_empty() && program_member.is_none() {
             return Ok(names);
         }
         if let Some(reply) = self
@@ -196,6 +202,9 @@ impl Handler {
         {
             for computer in std::iter::once(reply.local).chain(reply.computers) {
                 let member_id = format!("fed-computer:{}", computer.fingerprint);
+                if program_member.as_deref() == Some(member_id.as_str()) {
+                    names.program_input = computer.name.clone();
+                }
                 if passkey_members.remove(&member_id) {
                     names.recovery_passkey.insert(
                         member_id.clone(),

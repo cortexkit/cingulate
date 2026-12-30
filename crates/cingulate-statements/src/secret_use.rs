@@ -1,5 +1,5 @@
 //! Statements that a Fonso's request writes: a saved secret for a web service,
-//! and a sudo password or an SSH signature on one computer.
+//! or a password or signature for a program on one computer.
 
 use std::collections::HashSet;
 
@@ -12,8 +12,9 @@ use crate::{
         asking_computer, asking_fits, computer, members, present, ulid, Coverage, Destination,
         Duration, Scope, Secret, WrittenUse,
     },
+    program_run,
     statement::{Read, Version},
-    Body, StatementError,
+    Body, ProgramRun, StatementError,
 };
 
 /// A Fonso, or one of its workers, asks to use a saved secret
@@ -62,11 +63,8 @@ pub struct LocalUse {
     pub agent_id: Option<String>,
     pub coverage: Coverage,
     pub program: LocalProgram,
-    /// Text from the Fonso: show all of it. It comes exactly as the vault wrote it,
-    /// so make control, direction and zero-width characters visible before drawing
-    /// it. Otherwise the command can look different from what runs.
-    pub command: String,
-    /// The folder the command runs in; draw it as carefully as `command`.
+    /// The folder the program runs in. For sudo and SSH, make control, direction
+    /// and zero-width characters visible before drawing it.
     pub workdir: String,
     /// Offer exactly these, never a list of the app's own.
     pub durations: Vec<Duration>,
@@ -81,11 +79,14 @@ pub enum LocalProgram {
         secret: Secret,
         /// The account the command runs as.
         user: String,
+        /// Show this whole text as written, making control, direction and zero-width
+        /// characters visible so the command cannot look different from what runs.
+        command: String,
         /// Why the Fonso wants to run it, in its own words; draw it as carefully
-        /// as [`LocalUse::command`].
+        /// as the command.
         purpose: String,
         /// What the Fonso expects to happen, in its own words; may be empty. Draw
-        /// it as carefully as [`LocalUse::command`].
+        /// it as carefully as the command.
         expects: String,
         undoable: Undoable,
     },
@@ -95,6 +96,22 @@ pub enum LocalProgram {
         user: String,
         host: String,
         port: u16,
+        /// Show this whole text as written, making control, direction and zero-width
+        /// characters visible so the command cannot look different from what runs.
+        command: String,
+    },
+    /// A single run reads the saved password itself from standard input. Say so on
+    /// the card, or let the person only decline.
+    File {
+        /// The password that the program gets. Its `kind` is always `agent_api_key`, the
+        /// vault's word for any key or password that a person saved for Fonsos.
+        secret: Secret,
+        run: ProgramRun,
+        /// Why the Fonso wants to run it. Make hidden characters visible as for sudo.
+        purpose: String,
+        /// What the Fonso expects; may be empty. Draw it as carefully as `purpose`.
+        expects: String,
+        undoable: Undoable,
     },
 }
 
@@ -144,6 +161,8 @@ struct Members {
     program: Option<Program>,
     key: Option<SshKey>,
     target: Option<Target>,
+    #[serde(rename = "run")]
+    _run: Option<serde::de::IgnoredAny>,
     command: Option<String>,
     workdir: Option<String>,
     purpose: Option<String>,
@@ -178,14 +197,16 @@ pub(crate) use word;
 enum Program {
     Sudo,
     Ssh,
+    File,
 }
-word!(Program { "sudo" => Sudo, "ssh" => Ssh });
+word!(Program { "sudo" => Sudo, "ssh" => Ssh, "file" => File });
 
 enum LocalWord {
     SudoPassword,
     SshSign,
+    ProgramInput,
 }
-word!(LocalWord { "sudo_password" => SudoPassword, "ssh_sign" => SshSign });
+word!(LocalWord { "sudo_password" => SudoPassword, "ssh_sign" => SshSign, "program_input" => ProgramInput });
 
 word!(Undoable { "yes" => Yes, "no" => No, "unknown" => Unknown });
 
@@ -262,6 +283,22 @@ pub(crate) fn read(version: Version, value: &Value) -> Read {
     let form = StatementError::Form;
     let local = matches!(version, Version::Local(_));
     let fleet = matches!(version, Version::Use(4) | Version::Local(2));
+    let run = if local && value["program"] == "file" {
+        // Check these before deserializing fields that belong to sudo or SSH,
+        // so even a null or ill-typed field is refused as an extra member. The
+        // program runs on the vault's own computer, so no other one can have asked.
+        for member in ["command", "target", "key", "asking_member_id"] {
+            if value.get(member).is_some() {
+                return Err(StatementError::ProgramMember(member));
+            }
+        }
+        if value["use"] != "program_input" {
+            return Err(StatementError::ProgramMember("use"));
+        }
+        Some(program_run::read(value)?)
+    } else {
+        None
+    };
     let statement: Members = members(value)?;
     // `null` says that there is no Fonso; a missing key says nothing.
     if value.get("agent_id").is_none() {
@@ -318,7 +355,7 @@ pub(crate) fn read(version: Version, value: &Value) -> Read {
     };
 
     match version {
-        Version::Local(version) => read_local(version, value, statement, coverage, durations)
+        Version::Local(version) => read_local(version, value, statement, coverage, durations, run)
             .map(|body| (Body::LocalProgram(body), broken)),
         Version::Use(version) => {
             let (body, destination) =
@@ -336,8 +373,8 @@ fn read_agent_secret(
     coverage: Coverage,
     durations: Vec<Duration>,
 ) -> Result<(AgentSecret, Option<StatementError>), StatementError> {
-    const LOCAL_MEMBERS: [&str; 8] = [
-        "program", "key", "target", "command", "workdir", "purpose", "expects", "undoable",
+    const LOCAL_MEMBERS: [&str; 9] = [
+        "program", "key", "target", "run", "command", "workdir", "purpose", "expects", "undoable",
     ];
     let form = StatementError::Form;
     let secret = statement.secret.ok_or(form)?;
@@ -379,14 +416,15 @@ fn read_agent_secret(
     Ok((body, broken))
 }
 
-/// The vault limits the texts and checks the target's grammar when it writes the
-/// statement. Only the members and the closed program/use pairs are checked here.
+/// For sudo and SSH the vault checks the target and text grammar before filing.
+/// File paths and arguments have their own rules, checked by `program_run::read`.
 fn read_local(
     version: u8,
     value: &Value,
     statement: Members,
     coverage: Coverage,
     durations: Vec<Duration>,
+    run: Option<ProgramRun>,
 ) -> Result<LocalUse, StatementError> {
     let form = StatementError::Form;
     let absent = |names: &[&str]| names.iter().all(|name| value.get(name).is_none());
@@ -400,10 +438,10 @@ fn read_local(
     let program = match (
         statement.program.ok_or(form)?,
         statement.r#use,
-        statement.target.ok_or(form)?,
+        statement.target,
     ) {
-        (Program::Sudo, Use::Local(LocalWord::SudoPassword), Target::Sudo { user })
-            if absent(&["key"]) =>
+        (Program::Sudo, Use::Local(LocalWord::SudoPassword), Some(Target::Sudo { user }))
+            if absent(&["key", "run"]) =>
         {
             if durations != [Duration::Once] {
                 return Err(StatementError::Durations);
@@ -414,6 +452,7 @@ fn read_local(
                     .filter(|secret| secret.kind == "local_program")
                     .ok_or(form)?,
                 user,
+                command: statement.command.ok_or(form)?,
                 purpose: statement
                     .purpose
                     .filter(|purpose| !purpose.is_empty())
@@ -422,8 +461,8 @@ fn read_local(
                 undoable: statement.undoable.ok_or(form)?,
             }
         }
-        (Program::Ssh, Use::Local(LocalWord::SshSign), Target::Ssh { user, host, port })
-            if absent(&["secret", "expects", "undoable", "purpose"]) =>
+        (Program::Ssh, Use::Local(LocalWord::SshSign), Some(Target::Ssh { user, host, port }))
+            if absent(&["secret", "expects", "undoable", "purpose", "run"]) =>
         {
             // New vaults offer only `once`; older ones also offered these.
             let known = durations.iter().all(|duration| {
@@ -440,6 +479,29 @@ fn read_local(
                 user,
                 host,
                 port,
+                command: statement.command.ok_or(form)?,
+            }
+        }
+        (Program::File, Use::Local(LocalWord::ProgramInput), None) => {
+            if durations != [Duration::Once] {
+                return Err(StatementError::Durations);
+            }
+            LocalProgram::File {
+                secret: statement
+                    .secret
+                    .filter(|secret| secret.kind == "agent_api_key")
+                    .ok_or(StatementError::ProgramMember("secret.kind"))?,
+                run: run.ok_or(StatementError::ProgramMember("run"))?,
+                purpose: statement
+                    .purpose
+                    .filter(|purpose| !purpose.is_empty())
+                    .ok_or(StatementError::ProgramMember("purpose"))?,
+                expects: statement
+                    .expects
+                    .ok_or(StatementError::ProgramMember("expects"))?,
+                undoable: statement
+                    .undoable
+                    .ok_or(StatementError::ProgramMember("undoable"))?,
             }
         }
         _ => return Err(form),
@@ -453,7 +515,6 @@ fn read_local(
         agent_id: statement.agent_id,
         coverage,
         program,
-        command: statement.command.ok_or(form)?,
         workdir: statement.workdir.ok_or(form)?,
         durations,
         request_expires_at_ms: statement.request_expires_at_ms,

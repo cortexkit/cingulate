@@ -587,6 +587,11 @@
       "about": "The finished answer for a revoked permission."
     },
     {
+      "code": "arguments",
+      "as": "label",
+      "about": "Beside the program's arguments, one per line."
+    },
+    {
       "code": "automation_version",
       "as": "value",
       "about": "The permission applies only to version, the automation's numeric version, on computer, the named computer where it is installed.",
@@ -1271,6 +1276,21 @@
       ]
     },
     {
+      "code": "history_use_secret_for_program",
+      "as": "title",
+      "about": "A request to run program with a saved password named secret.",
+      "values": [
+        {
+          "name": "program",
+          "type": "name"
+        },
+        {
+          "name": "secret",
+          "type": "name"
+        }
+      ]
+    },
+    {
       "code": "history_use_secret_for_ssh",
       "as": "title",
       "about": "A request to connect with SSH. secret is the saved key's name, user is the account on the other computer, and host is its address.",
@@ -1476,6 +1496,11 @@
       "about": "Beside the program that would be added to the vault."
     },
     {
+      "code": "no_arguments",
+      "as": "value",
+      "about": "Beside Arguments when there are no arguments."
+    },
+    {
       "code": "no_longer_counts",
       "as": "label",
       "about": "Introduces the sentence of a lifted Don't allow rule. The rule no longer applies."
@@ -1538,6 +1563,11 @@
           "type": "name"
         }
       ]
+    },
+    {
+      "code": "program_path",
+      "as": "label",
+      "about": "Beside the program's path or the resolved file's path."
     },
     {
       "code": "project",
@@ -1884,6 +1914,22 @@
       "values": [
         {
           "name": "folder",
+          "type": "name"
+        }
+      ]
+    },
+    {
+      "code": "used_by_program_on",
+      "as": "value",
+      "about": "The named program gets a saved password on computer, the named computer where it runs.",
+      "values": [
+        {
+          "name": "computer",
+          "type": "thing",
+          "of": "computer"
+        },
+        {
+          "name": "program",
           "type": "name"
         }
       ]

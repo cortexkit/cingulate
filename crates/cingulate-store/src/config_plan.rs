@@ -235,7 +235,7 @@ impl ConsentStore {
             ConfigPlanAnswerRoute::LocalDesktop => (None, Some("operator_app".to_owned())),
         };
         record.presence = requires_presence.then(|| "verified".to_owned());
-        self.commit_answer(tx, &mut record, choice, now_ms)?;
+        self.commit_answer(tx, &mut record, choice, now_ms, None)?;
         Ok(Mutation {
             value: AnswerOutcome::Answered(record.clone()),
             settlements: vec![record],

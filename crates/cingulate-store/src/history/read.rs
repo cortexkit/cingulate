@@ -347,6 +347,7 @@ impl HistoryEntry {
     pub fn collect_named(&self, agents: &mut BTreeSet<String>, computers: &mut BTreeSet<String>) {
         if !self.said.is_null() {
             words::collect_named(&self.said, agents, computers);
+            computers.extend(words::program_computers(&self.said).map(|(id, _)| id.to_owned()));
             return;
         }
         composed(&mut self.wire.clone(), |text| {
@@ -413,13 +414,20 @@ impl HistoryEntry {
         let mut ids = BTreeSet::new();
         self.collect_named(&mut BTreeSet::new(), &mut ids);
         let fingerprints: Vec<_> = ids.iter().map(|id| fingerprint(id).to_owned()).collect();
+        let captured: BTreeMap<_, _> = words::program_computers(&self.said).collect();
         let computer = |id: &str| {
-            names.computers.get(id).cloned().unwrap_or_else(|| {
-                format!(
-                    "Unknown computer ‹{}›",
-                    short_id(fingerprint(id), &fingerprints)
-                )
-            })
+            names
+                .computers
+                .get(id)
+                .map(String::as_str)
+                .or_else(|| captured.get(id).copied())
+                .map(str::to_owned)
+                .unwrap_or_else(|| {
+                    format!(
+                        "Unknown computer ‹{}›",
+                        short_id(fingerprint(id), &fingerprints)
+                    )
+                })
         };
         if self.said.is_null() {
             composed(&mut self.wire, |text| {

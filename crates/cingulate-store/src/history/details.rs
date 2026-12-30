@@ -54,7 +54,11 @@ fn what_for(words: &str) -> Option<Pair> {
     (!words.trim().is_empty()).then(|| Pair::labeled("What for", "what_for", lines(words)))
 }
 
-pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked> {
+pub(super) fn of_card(
+    record: &ElicitationRecord,
+    choice: &str,
+    program_computer: Option<&str>,
+) -> Result<Asked> {
     let request = &record.request;
     let mut asked = Asked::default();
     let details = &mut asked.details;
@@ -87,7 +91,7 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
     }
     if let Some(flow) = request.retained_flow_install_secrets()? {
         for item in &flow.approvals.items {
-            secret(&statement(&item.statement_b64url)?, details);
+            secret(&statement(&item.statement_b64url)?, details, None);
         }
         for grant in &flow.grants {
             let payload = grant.body.payload()?;
@@ -96,7 +100,12 @@ pub(super) fn of_card(record: &ElicitationRecord, choice: &str) -> Result<Asked>
         }
     }
     if let Some(body) = &request.secret_use {
-        secret_use(body, record.secret_use_answer.as_ref(), &mut asked)?;
+        secret_use(
+            body,
+            record.secret_use_answer.as_ref(),
+            &mut asked,
+            program_computer,
+        )?;
     }
     let signed = signed_options(record, choice)?;
     permissions(&signed_payloads(&signed)?, None, &mut asked.details);
@@ -398,7 +407,12 @@ pub(super) fn statement(encoded: &str) -> Result<Statement> {
         .map_err(|_| Unreadable)
 }
 
-fn secret_use(body: &SecretUse, answer: Option<&SecretUseAnswer>, asked: &mut Asked) -> Result<()> {
+fn secret_use(
+    body: &SecretUse,
+    answer: Option<&SecretUseAnswer>,
+    asked: &mut Asked,
+    program_computer: Option<&str>,
+) -> Result<()> {
     // An answer on the vault's own computer goes to the vault first, and
     // Approvals learns neither the items nor the duration.
     let allowed = answer.filter(|answer| answer.decision == "allow");
@@ -414,7 +428,7 @@ fn secret_use(body: &SecretUse, answer: Option<&SecretUseAnswer>, asked: &mut As
         } else {
             &mut asked.details
         };
-        secret(&statement(&item.statement_b64url)?, list);
+        secret(&statement(&item.statement_b64url)?, list, program_computer);
     }
     // The words that apps show for the durations of a secret card.
     let (duration, code) = match allowed.and_then(|answer| answer.duration.as_deref()) {
@@ -430,44 +444,96 @@ fn secret_use(body: &SecretUse, answer: Option<&SecretUseAnswer>, asked: &mut As
     Ok(())
 }
 
-fn secret(statement: &Statement, list: &mut Vec<Pair>) {
+fn secret(statement: &Statement, list: &mut Vec<Pair>, program_computer: Option<&str>) {
     let (name, destination) = match statement.body() {
         Body::AgentSecret(body) => (&body.secret.name, &body.destination),
         Body::FlowSecret(body) => (&body.secret.name, &body.destination),
         Body::FlowCredential(body) => (&body.credential.name, &body.destination),
         Body::FlowConnection(body) => (&body.connection.name, &body.destination),
         Body::LocalProgram(body) => {
-            let mut why = None;
-            list.push(match &body.program {
+            let place = body.asking_member_id.as_ref().unwrap_or(&body.member_id);
+            let why = match &body.program {
                 LocalProgram::Sudo {
-                    secret, purpose, ..
+                    secret,
+                    purpose,
+                    command: text,
+                    ..
                 } => {
-                    why = what_for(purpose);
-                    // The command runs where the Fonso asked for it.
-                    let place = body.asking_member_id.as_ref().unwrap_or(&body.member_id);
-                    Pair::new(
-                        line(&secret.name),
-                        format!("Used by sudo on {}", computer(place)),
-                        Line::default(),
-                    )
-                    .with_value(sudo_on(place))
+                    list.push(
+                        Pair::new(
+                            line(&secret.name),
+                            format!("Used by sudo on {}", computer(place)),
+                            Line::default(),
+                        )
+                        .with_value(sudo_on(place)),
+                    );
+                    list.push(command(text));
+                    what_for(purpose)
                 }
                 LocalProgram::Ssh {
                     key,
                     user,
                     host,
                     port,
-                } => Pair::new(
-                    line(&key.credential_id),
-                    format!("Used by SSH for {}@{}:{port}", line(user), line(host)),
-                    Line::default(),
-                )
-                .with_value(Phrase::with(
-                    "ssh_for",
-                    json!({"user": user, "host": host, "port": port}),
-                )),
-            });
-            list.push(command(&body.command));
+                    command: text,
+                } => {
+                    list.push(
+                        Pair::new(
+                            line(&key.credential_id),
+                            format!("Used by SSH for {}@{}:{port}", line(user), line(host)),
+                            Line::default(),
+                        )
+                        .with_value(Phrase::with(
+                            "ssh_for",
+                            json!({"user": user, "host": host, "port": port}),
+                        )),
+                    );
+                    list.push(command(text));
+                    None
+                }
+                LocalProgram::File {
+                    secret,
+                    run,
+                    purpose,
+                    ..
+                } => {
+                    // Store a full sentence for readers that don't know this phrase.
+                    let name = match program_computer {
+                        Some(name) => line(name),
+                        None => {
+                            let id = place.strip_prefix("fed-computer:").unwrap_or(place);
+                            format!(
+                                "Unknown computer ‹{}›",
+                                line(cingulate_grant::short_id(id, &[]))
+                            )
+                        }
+                    };
+                    let program = run.name();
+                    list.push(
+                        Pair::new(
+                            line(&secret.name),
+                            format!("Used by {program} on {name}"),
+                            Line::default(),
+                        )
+                        .with_value(Phrase::with(
+                            "program_on",
+                            json!({"program":program, "computer":thing(place, Some(&name))}),
+                        )),
+                    );
+                    list.push(Pair::labeled("Program", "program_path", run.path.clone()));
+                    if let Some(file) = &run.file {
+                        list.push(Pair::labeled("Program", "program_path", file.clone()));
+                    }
+                    let args = run.argument_lines();
+                    list.push(if args.is_empty() {
+                        Pair::labeled("Arguments", "arguments", "none")
+                            .with_value(Phrase::new("no_arguments"))
+                    } else {
+                        Pair::labeled("Arguments", "arguments", args.join("\n"))
+                    });
+                    what_for(purpose)
+                }
+            };
             list.push(Pair::labeled("Folder", "folder", line(&body.workdir)));
             list.extend(why);
             return;

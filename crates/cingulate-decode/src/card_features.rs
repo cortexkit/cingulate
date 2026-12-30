@@ -9,6 +9,7 @@ pub const FLOW_INSTALL_FLEET_STATEMENTS: &str = "flow-install-fleet-statements";
 pub const FLOW_INSTALL_GRANTS: &str = "flow-install-grants";
 pub const SANDBOX_ESCAPE: &str = "sandbox-escape-approval";
 pub const SECRET_HOUR: &str = "secret-hour";
+pub const SECRET_PROGRAM_INPUT: &str = "secret-program-input";
 pub const SECRET_SIGN_IN: &str = "secret-sign-in";
 pub const SECRET_USE: &str = "secret-use-approval";
 pub const SECRET_USE_ENVELOPE: &str = "secret-use-envelope";
@@ -38,6 +39,7 @@ impl ConsentRequest {
                 need(SECRET_USE_ENVELOPE, body.fleet_member_id()?.is_some());
                 need(SECRET_SIGN_IN, self.covers_signing_in()?);
                 need(SECRET_HOUR, self.offers_local_hour()?);
+                need(SECRET_PROGRAM_INPUT, self.offers_program_input()?);
             }
             if let Some(body) = self.retained_flow_install_secrets()? {
                 need(FLOW_ENTRY_STATEMENTS, body.requires_entry_statements);

@@ -158,8 +158,29 @@ fn recorded_statements_are_read_by_the_crate_exactly_when_approvals_files_them()
     // What Approvals said to each statement before it used the crate, and to the
     // later ones about ports when they were recorded. It keeps the comparison
     // honest now that both sides share a reader.
-    let before: BTreeMap<String, Value> =
+    let mut before: BTreeMap<String, Value> =
         serde_json::from_str(include_str!("../fixtures/vault-statement-refusals.json")).unwrap();
+    // The program-input samples record their filing refusals alongside the statements.
+    let program_refusals: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../../test-vectors/secret-program-input-v1/refusals.json"
+    ))
+    .unwrap();
+    for case in program_refusals {
+        let filing = &case["filing"];
+        let encoded = filing["params"]["secret_use"]["items"][0]["statement_b64url"]
+            .as_str()
+            .unwrap();
+        let refusal = &filing["reply"]["error"];
+        let old = before.insert(
+            sha256(&URL_SAFE_NO_PAD.decode(encoded).unwrap()),
+            refusal.clone(),
+        );
+        assert!(
+            old.is_none(),
+            "duplicate recorded statement: {}",
+            case["case"]
+        );
+    }
     let mut seen = BTreeSet::new();
     let mut read = BTreeMap::<&str, usize>::new();
     let mut refused = 0;
@@ -191,9 +212,14 @@ fn recorded_statements_are_read_by_the_crate_exactly_when_approvals_files_them()
             }
             (Err(_), Err(refusal)) => {
                 refused += 1;
-                let refusal = json!({"code": refusal.code, "message": refusal.message,
-                    "reason": refusal.reason});
-                assert_eq!(expected, Some(&refusal), "{place}: {digest}");
+                let expected =
+                    expected.unwrap_or_else(|| panic!("unrecorded refusal: {place}: {digest}"));
+                assert_eq!(expected["code"], refusal.code, "{place}: {digest}");
+                assert_eq!(expected["message"], refusal.message, "{place}: {digest}");
+                // The live handler's error does not send the decoder's internal reason.
+                if let Some(reason) = expected.get("reason") {
+                    assert_eq!(*reason, json!(refusal.reason), "{place}: {digest}");
+                }
                 seen.insert(digest);
             }
             _ => unreachable!("both sides agree"),

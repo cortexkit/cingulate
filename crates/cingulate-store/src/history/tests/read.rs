@@ -92,6 +92,74 @@ fn only_our_own_positions_are_read() {
     }
 }
 
+#[test]
+fn a_program_history_entry_remains_complete_when_its_phrase_is_unknown() {
+    let f = Scratch::new();
+    let mut filing = sample(
+        "secret-program-input-v1/routes.json",
+        "/local-desktop/file/params",
+    );
+    let item = &mut filing["secret_use"]["items"][0];
+    let bytes = URL_SAFE_NO_PAD
+        .decode(item["statement_b64url"].as_str().unwrap())
+        .unwrap();
+    let mut statement: Value = serde_json::from_slice(&bytes).unwrap();
+    statement["request_expires_at_ms"] = json!(601_000);
+    let bytes = cingulate_grant::canonicalize(&serde_json::to_vec(&statement).unwrap()).unwrap();
+    item["statement_b64url"] = json!(URL_SAFE_NO_PAD.encode(bytes));
+    let id = f.file(filing);
+    let computer = statement["member_id"].as_str().unwrap();
+    let answer = f
+        .db()
+        .answer_secret_use(
+            &id,
+            "decline",
+            AnswerProvenance {
+                device: None,
+                surface: Some("operator_app"),
+            },
+            None,
+            None,
+            None,
+            CardPicksAnswer::default(),
+            Some("Studio"),
+            1_001,
+        )
+        .unwrap();
+    assert!(matches!(answer.value, AnswerOutcome::Answered(_)));
+
+    let stored = f.entry(&id);
+    assert_eq!(stored["details"][0]["value"], "Used by restic on Studio");
+    let original = &f.shown()[0];
+    assert_eq!(original["details"][0]["value"], "Used by restic on Studio");
+    super::completeness::words_english::assert_entry(original, |_, _, _| None);
+
+    let known = HistoryNames {
+        computers: [(computer.to_owned(), "Workshop".into())].into(),
+        ..HistoryNames::default()
+    };
+    let latest = read(&f, HistoryFilter::default(), None, 1)
+        .entries
+        .remove(0)
+        .show(&known);
+    assert_eq!(latest["details"][0]["value"], "Used by restic on Workshop");
+    super::completeness::words_english::assert_entry(&latest, |_, _, _| None);
+
+    // Hide the code from the reader without changing the saved English or facts.
+    f.sql(
+        "UPDATE answer_history SET entry_json=json_set(entry_json,
+        '$.said.details[0].p[0].c', 'unrecognized_program_phrase')",
+    );
+    let earlier = read(&f, HistoryFilter::default(), None, 1)
+        .entries
+        .remove(0)
+        .show(&known);
+    assert_eq!(earlier["details"], original["details"]);
+    assert_eq!(earlier["summary"], original["summary"]);
+    assert!(earlier.get("words").is_none());
+    assert!(!earlier.to_string().contains("{computer:"));
+}
+
 const FILTERS: [(Option<bool>, Option<&str>); 6] = [
     (None, None),
     (Some(true), None),

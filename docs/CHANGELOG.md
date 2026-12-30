@@ -4,6 +4,13 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- If you list a program for a saved password, Approvals asks every time a Fonso
+  wants to run it with that password. The card shows the program, its arguments
+  and where it will run. You can allow that run once or say no. This needs the
+  next versions of Credential Vault and of your apps.
+  For developers: `secret-program-input/v1`, the app feature `secret-program-input`,
+  `cingulate-statements` 0.5.0, and the `secret-program-input-v1` samples.
+
 ## 0.96.0 (ck-cingulate), 0.19.67 (cingulate-vectors)
 
 - A question about your settings no longer says "this computer" on your phone or on another computer, where that was the

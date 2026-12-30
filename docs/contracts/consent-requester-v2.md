@@ -1982,6 +1982,38 @@ never an allow. Handler-generated examples of all three requester reads after
 desktop, phone and expired settlements, and after presence-checked desktop
 answers, are in [desktop-answers-requester-v1](../../test-vectors/desktop-answers-requester-v1/README.md).
 
+### A program with a saved password (0.97.0)
+
+When a Fonso wants to run a listed program with a saved password, the vault
+first checks that `catalog.list` advertises `secret-program-input/v1`. Then it
+asks `consent.app_features` with
+`{"features":["secret-use-approval","secret-use-envelope","secret-program-input"]}`.
+File only if at least one app lacks none of these features. Other apps can
+still decline. If no app can show the card, don't file and tell the Fonso why.
+
+File a `secret_use` card as for sudo, not a `grant` or grant alternative. Use
+`ck-secret-local-use-statement/v2` from the vault's own route in fleet mode;
+version 1 uses the same scoped route as sudo. In both versions write
+`program: "file"`, `use: "program_input"`, `durations: ["once"]` and an
+`agent_api_key` secret. The password goes to the program's standard input.
+Write only the program path, the resolved file if different, its lowercase
+64-hex SHA-256 and the exact argument array in `run`. Keep the absolute paths,
+byte and argument limits, and character rules of the
+[app contract](consent-phone-v2.md#a-program-with-a-saved-password-0970),
+and the same `purpose`, `expects` and `undoable` rules as sudo. Don't pass a
+shell command, target, key, `asking_member_id` or the password itself in the statement.
+
+The vault checks the file against the checksum recorded when the person listed
+the program. If it changed, refuse `program_changed` without filing; the person
+can confirm the new version separately. Don't change the password's website
+destinations or lasting permissions when adding a program.
+
+Give the request ten minutes. Use sudo's envelope, expiry, resending and
+withdrawal rules, including the vault's `dedup_key`. An expired or withdrawn
+card never grants a run. A signed `once` envelope has a 600,000 ms window;
+as for sudo, the vault verifies the answer before giving the program the
+password. See [handler samples](../../test-vectors/secret-program-input-v1/README.md).
+
 ## Vault access requester (0.29.0)
 
 Only the vault's `reserved:claustrum` module route may file `vault_access`.

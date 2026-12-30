@@ -317,6 +317,20 @@ pub(super) fn collect_named(
     }
 }
 
+/// A program row retains the name it had when answered, even if a later reader
+/// cannot find the computer. Its id still lets the reader show a current name.
+pub(super) fn program_computers(said: &Value) -> impl Iterator<Item = (&str, &str)> {
+    ["details", "refused"]
+        .into_iter()
+        .flat_map(move |member| said[member].as_array().into_iter().flatten())
+        .flat_map(|row| row["p"].as_array().into_iter().flatten())
+        .filter(|phrase| phrase["c"] == "program_on")
+        .filter_map(|phrase| {
+            let computer = &phrase["v"]["computer"];
+            Some((computer["id"].as_str()?, computer["name"].as_str()?))
+        })
+}
+
 /// English still needs the name slots when some other field prevents translating
 /// the entry. Resolve each independently, with the caller's English fallbacks.
 pub(super) fn resolve(entry: &mut Entry, said: &Value, names: &HistoryNames) {

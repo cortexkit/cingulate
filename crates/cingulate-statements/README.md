@@ -63,6 +63,19 @@ the deadline.
 A `grant` card's `local_statement_b64url`: decode it with
 `Statement::decode_b64url` and turn it into a set with `StatementSet::from`.
 
+A local use names `LocalProgram::Sudo`, `LocalProgram::Ssh` or
+`LocalProgram::File`. For sudo and SSH, read `command` from the matched variant
+and `workdir` from `LocalUse`. For `File`, say that the program gets the saved
+password itself on standard input and that the app cannot check what it does
+with it. Show `run.path`, then `run.file` if present, and show each line from
+`run.argument_lines()` separately (show “none” for no arguments). Use `run.name()`
+in the title. Don't show the checksum. These paths and arguments are already
+checked for invisible characters; still make hidden characters in `purpose`
+and `expects` visible as for sudo. Offer only Allow once and Don't allow. Add
+the app feature `secret-program-input` to `clientFeatures` when your app can
+show this card. If an app cannot show any case, it must only let the person
+decline.
+
 ## Rules
 
 1. A statement's bytes stay as they were given; they are hashed, never written again.

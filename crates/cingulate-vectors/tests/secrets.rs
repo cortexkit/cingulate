@@ -41,6 +41,8 @@ mod recovery_transfer;
 mod recovery_transfer_served;
 #[path = "support/secret_hour.rs"]
 mod secret_hour;
+#[path = "support/secret_program_input.rs"]
+mod secret_program_input;
 #[path = "support/secret_rule_port.rs"]
 mod secret_rule_port;
 #[path = "support/secret_sign_in.rs"]
@@ -78,6 +80,7 @@ mod secrets {
     mod secret_card_day;
     mod secret_fleet_readers;
     mod secret_hour;
+    mod secret_program_input;
     mod secret_rule_port;
     mod secret_sign_in;
     mod secret_use;
