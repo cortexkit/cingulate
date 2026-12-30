@@ -2178,6 +2178,12 @@ the signature, route, proof of current eligible registration or pairing, live
 request, statement, system check and deadline itself. No Approvals reply alone
 authorizes release. Approvals never receives key material.
 
+For a yes on the local route, Approvals checks only that `signature_b64url` has the form
+of a signature: ASN.1 DER for P-256, not the raw 64 bytes, or 256 bytes for RSA. It
+doesn't verify it, and it doesn't compare the envelope's `device_fingerprint` with the
+keys that it knows. So after its own "Verify it's you", the vault can sign the yes with a
+key that only the vault knows.
+
 The opening notice to Agent Coordination names only Credential Vault in its
 text, and carries the deadline, `fields.devices` (including an empty array), and
 `fields.local_desktop` to route the notification. Older versions can ignore the routing

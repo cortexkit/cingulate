@@ -77,6 +77,7 @@ mod secrets {
     mod local_secret_use;
     mod multi_host_secrets;
     mod recovery_transfer;
+    mod recovery_transfer_local_yes;
     mod secret_card_day;
     mod secret_fleet_readers;
     mod secret_hour;
