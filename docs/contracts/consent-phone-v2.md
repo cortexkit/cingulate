@@ -1003,9 +1003,11 @@ The params are closed. On a pending card the reply is
 `challenge` is 32 bytes from a CSPRNG, issued for this open and held only in
 Approvals' memory, bound to the card, its current preview and the opening
 device: the paired route's device fingerprint, or the verified local desktop.
-Devices open separately and concurrently; each holds at most one live
-challenge per card, and a new open by the same device replaces its earlier
-one.
+Devices open separately and concurrently. All challenges of a device for a card
+count while the card is open, up to the last 16 (0.98.0). So an app may drop the
+text while its window isn't the active one, for example behind the window for
+"Verify it's you", and open it again. Before 0.98.0 only the newest one counted, and
+an answer that was on its way was refused with `elicitation_card_changed`.
 
 | Refusal | Cause |
 |---|---|
@@ -1018,14 +1020,14 @@ one.
 ### Answering
 
 An approving answer (a choice with effect `grant`) on a pending card adds
-`previewChallenge`: the challenge this device's latest open returned for this
-card. A decline needs none. These refusals record nothing and return the
+`previewChallenge`: a challenge that an open on this device returned for this
+card, best the latest. A decline needs none. These refusals record nothing and return the
 current card (marker only), which stays pending:
 
 | Code | Meaning |
 |---|---|
 | `elicitation_preview_required` | The approve has no `previewChallenge`. A reader that missed the marker is refused here too. |
-| `elicitation_card_changed` | The challenge isn't a live one issued to this device for this card and its current preview: another card's (even with identical text), another device's, one replaced by a newer open, or one from before a restart. A card that was asked again with other content is a new card with an id of its own, so its challenge is another one, too. Open the card again. |
+| `elicitation_card_changed` | The challenge isn't a live one issued to this device for this card and its current preview: another card's (even with identical text), another device's, or one from before a restart. A card that was asked again with other content is a new card with an id of its own, so its challenge is another one, too. Open the card again. |
 
 A bad challenge never settles a card and never reopens a settled one.
 `previewChallenge` on a decline, on a card without a temporary preview, or as

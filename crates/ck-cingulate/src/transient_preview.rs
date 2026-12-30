@@ -6,7 +6,11 @@
 //! challenge, which an approving answer from that device must echo. Nothing
 //! here is written to the store, logged or sent in a notice.
 
-use std::{collections::HashMap, fmt, sync::Arc};
+use std::{
+    collections::{HashMap, VecDeque},
+    fmt,
+    sync::Arc,
+};
 
 use cingulate_decode::{Refusal, TransientPreview};
 use cingulate_store::{CardAnswerRefusal, ElicitationRecord, State};
@@ -42,9 +46,14 @@ fn os_challenge() -> [u8; 32] {
 struct Held {
     digest: String,
     preview: TransientPreview,
-    /// The live challenge for each device that opened the text, as lowercase hex.
-    challenges: HashMap<String, String>,
+    /// The challenges of each device that opened the text, as lowercase hex, the oldest
+    /// first.
+    challenges: HashMap<String, VecDeque<String>>,
 }
+
+/// How many openings of one card count for one device. An app may close the text each
+/// time its window loses the focus.
+const OPENINGS: usize = 16;
 
 pub(crate) struct Previews {
     cards: HashMap<String, Held>,
@@ -153,13 +162,20 @@ impl Previews {
         }
     }
 
-    /// Issue a fresh challenge to `device`, replacing its earlier one, and
-    /// return `{label, text, challenge}`. `None` when the text is not held.
+    /// Issue a fresh challenge to `device` and return `{label, text, challenge}`.
+    /// `None` when the text is not held. Earlier challenges of the device stay valid:
+    /// the text of a card never changes, so each one proves the same. And the window
+    /// that asks "Verify it's you" can make an app open the text again while an answer
+    /// with the earlier challenge is on its way.
     pub(crate) fn open(&mut self, record: &ElicitationRecord, device: &str) -> Option<Value> {
         self.current(record)?;
         let challenge = hex(self.random());
         let held = self.cards.get_mut(&record.elicitation_id)?;
-        held.challenges.insert(device.to_owned(), challenge.clone());
+        let issued = held.challenges.entry(device.to_owned()).or_default();
+        if issued.len() == OPENINGS {
+            issued.pop_front();
+        }
+        issued.push_back(challenge.clone());
         Some(json!({
             "label": held.preview.label,
             "text": held.preview.text,
@@ -167,8 +183,8 @@ impl Previews {
         }))
     }
 
-    /// Check an approving answer's challenge against the one issued to
-    /// `device` for this card and its current preview.
+    /// Check an approving answer's challenge against those issued to `device`
+    /// for this card and its current preview.
     pub(crate) fn check(
         &self,
         record: &ElicitationRecord,
@@ -176,10 +192,13 @@ impl Previews {
         challenge: Option<&str>,
     ) -> Result<(), ChallengeRefusal> {
         let challenge = challenge.ok_or(ChallengeRefusal::Missing)?;
-        let live = device
+        let issued = device
             .and_then(|device| self.current(record)?.challenges.get(device))
             .ok_or(ChallengeRefusal::NotLive)?;
-        if constant_time_eq(live.as_bytes(), challenge.as_bytes()) {
+        let matches = issued.iter().fold(false, |found, live| {
+            found | constant_time_eq(live.as_bytes(), challenge.as_bytes())
+        });
+        if matches {
             Ok(())
         } else {
             Err(ChallengeRefusal::NotLive)
@@ -275,7 +294,7 @@ impl Handler {
     }
 
     /// The refusal for an approving answer on a pending card with a temporary
-    /// preview whose `previewChallenge` is missing or not the live challenge
+    /// preview whose `previewChallenge` is missing or not a live challenge
     /// this device was issued for the card's current preview. `None` lets the
     /// answer proceed, including on a settled card, where a repeat of the
     /// recorded choice returns that record and needs no challenge.

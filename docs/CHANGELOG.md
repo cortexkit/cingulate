@@ -5,6 +5,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 ## Unreleased
 
 - An update of Approvals no longer takes half a minute while a question is open. The question stays open, as before.
+- A yes with "Verify it's you" counts on requests that show a text to read first, such as an email or a plugin's call.
+  It could fail with "This request changed", because the app had opened the text again after you entered your password.
 
 ## 0.97.0 (ck-cingulate), 0.19.68 (cingulate-vectors)
 

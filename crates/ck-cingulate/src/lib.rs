@@ -3460,8 +3460,8 @@ impl Handler {
                         stamp,
                         &params,
                     )?;
-                    // A challenge replaced or dropped while a presence prompt
-                    // was open no longer approves.
+                    // A challenge dropped while a presence prompt was open, because the
+                    // card was settled or got another preview, no longer approves.
                     if let Some((card, refusal)) = record.as_ref().and_then(|card| {
                         self.preview_challenge_refusal(
                             stamp,

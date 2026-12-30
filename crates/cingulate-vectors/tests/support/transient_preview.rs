@@ -418,15 +418,6 @@ async fn two_devices() -> Value {
         open(&f, "paired_desktop", &paired_desktop(), &id).await;
     let (reopen_phone, phone_again) = open(&f, "phone", &phone(), &id).await;
     assert_ne!(phone_again, phone_challenge);
-    let replaced = capture(
-        &f,
-        "phone",
-        &phone(),
-        "consent.answer",
-        answer(&id, "create_once", Some(&phone_challenge)),
-    )
-    .await;
-    answer_refused(&replaced, "elicitation_card_changed");
     let second = capture(
         &f,
         "second_phone",
@@ -438,31 +429,30 @@ async fn two_devices() -> Value {
     answer_refused(&second, "elicitation_card_changed");
     let approve = capture(
         &f,
+        "phone",
+        &phone(),
+        "consent.answer",
+        answer(&id, "create_once", Some(&phone_challenge)),
+    )
+    .await;
+    assert_eq!(result(&approve)["ok"], true);
+    let repeat = capture(
+        &f,
         "paired_desktop",
         &paired_desktop(),
         "consent.answer",
         answer(&id, "create_once", Some(&desktop_challenge)),
     )
     .await;
-    assert_eq!(result(&approve)["ok"], true);
-    let phone_repeat = capture(
-        &f,
-        "phone",
-        &phone(),
-        "consent.answer",
-        answer(&id, "create_once", Some(&phone_again)),
-    )
-    .await;
-    assert_eq!(result(&phone_repeat)["alreadyAnswered"], true);
+    assert_eq!(result(&repeat)["alreadyAnswered"], true);
     json!({
         "file": file_case,
         "phone_open": open_phone,
         "paired_desktop_open": open_desktop,
         "phone_reopen": reopen_phone,
-        "phone_replaced_challenge": replaced,
         "second_phone_with_phones_challenge": second,
-        "paired_desktop_approve": approve,
-        "phone_repeat_after_settlement": phone_repeat,
+        "phone_approve_with_first_challenge": approve,
+        "paired_desktop_repeat_after_settlement": repeat,
     })
 }
 

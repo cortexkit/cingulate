@@ -641,7 +641,7 @@ fn transient_preview_manifest_covers_exact_bytes() {
     let name = "transient-preview-v1";
     pin(
         name,
-        "9d809e27aaa73e00600aa6663845679f41ead88ac9b7d8ee67f96879c4628c41",
+        "b2bfdee7b4d0da7a6b51b758476634d40fd250e7c37dcb23821ddf3d5c623050",
     );
     coverage(name, 13);
 }

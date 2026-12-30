@@ -631,18 +631,8 @@ async fn devices_open_separately_and_each_challenge_binds_its_device() {
     .await;
     assert_pending_refusal(&other_phone, "elicitation_card_changed");
 
-    // A new open by the same device replaces its earlier challenge.
     let reopened = open(&f, &paired_phone(), &id).await;
     assert_ne!(reopened["challenge"], phone["challenge"]);
-    let stale = answer(
-        &f,
-        &paired_phone(),
-        &id,
-        "allow_once",
-        Some(&phone["challenge"]),
-    )
-    .await;
-    assert_pending_refusal(&stale, "elicitation_card_changed");
 
     // The desktop's own challenge is still live and approves.
     let approved = answer(
@@ -692,6 +682,36 @@ async fn devices_open_separately_and_each_challenge_binds_its_device() {
     assert_eq!(bare_repeat["alreadyAnswered"], true);
     let conflict = answer(&f, &paired_phone(), &id, "deny", None).await;
     assert_eq!(conflict["code"], "conflict");
+}
+
+/// An app may drop the text when its window isn't the active one, and open it again
+/// afterwards. The window for the password is such a moment, and the answer that it was
+/// for carries the challenge from before.
+#[tokio::test]
+async fn an_answer_counts_with_any_opening_of_the_same_device() {
+    for (openings_after, accepted) in [(1, true), (15, true), (16, false)] {
+        let f = Fixture::open(Some("m1")).await;
+        let id = f.request(&direct(), preview_body(TEXT)).await;
+        let first = open(&f, &local_desktop(), &id).await["challenge"].clone();
+        for _ in 0..openings_after {
+            assert_ne!(
+                open(&f, &local_desktop(), &id).await["challenge"],
+                first,
+                "each opening has a challenge of its own"
+            );
+        }
+        // Another device can use none of them, and its openings push none of them out.
+        let other = answer(&f, &paired_desktop(), &id, "allow_once", Some(&first)).await;
+        assert_pending_refusal(&other, "elicitation_card_changed");
+        open(&f, &paired_desktop(), &id).await;
+        let reply = answer(&f, &local_desktop(), &id, "allow_once", Some(&first)).await;
+        if accepted {
+            assert_eq!(reply["ok"], true, "{openings_after}: {reply}");
+            assert_eq!(reply["elicitation"]["state"], "answered");
+        } else {
+            assert_pending_refusal(&reply, "elicitation_card_changed");
+        }
+    }
 }
 
 #[tokio::test]
