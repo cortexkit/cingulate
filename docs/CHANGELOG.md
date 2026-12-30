@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.99.0 (ck-cingulate), 0.19.70 (cingulate-vectors)
+
 - The history says what a request warned you about, for example that you had removed this automation before.
 - When a command in the terminal ends permissions for several keys at once, the history names each key and counts them
   right. Before, it showed one line without a name.
