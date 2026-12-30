@@ -272,9 +272,9 @@ fn secret_use_fleet_statements_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "secret-use-fleet-statements-v1";
     pin(
         name,
-        "6aedebca41f6bc7d327cd52a10a0a9479ff4be599e7b2a1456a78d5f014a0e78",
+        "c1ee969a3b7e47180cd0fa41ae54f062816f2d7f1d6464a104d67324a0b4d0a4",
     );
-    coverage(name, 76);
+    coverage(name, 77);
 }
 
 #[test]

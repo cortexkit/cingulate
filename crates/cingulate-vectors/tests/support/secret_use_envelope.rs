@@ -877,6 +877,7 @@ async fn record_fleet() -> std::collections::BTreeMap<String, Vec<u8>> {
     null_agent_samples(&mut files).await;
     unsigned_fleet_answer_samples(&mut files).await;
     local_desktop_samples(&mut files).await;
+    local_desktop_ended_samples(&mut files).await;
     paired_v4_answer_samples(&mut files).await;
     non_vault_filing_refusal_samples(&mut files).await;
 
@@ -1354,6 +1355,61 @@ async fn local_desktop_samples(files: &mut std::collections::BTreeMap<String, Ve
             insert(files, &format!("{prefix}-{name}-requester-get.json"), &read);
         }
     }
+}
+
+/// How this computer's trusted Desktop reads a fleet card that has ended, for example
+/// after the reply to its own answer was lost.
+async fn local_desktop_ended_samples(files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    use ck_cingulate::Clock;
+
+    let features = json!(["secret-use-approval", FEATURE]);
+    let desktop = local_desktop();
+    let mut ended = serde_json::Map::new();
+    for (case, state, choice) in [
+        ("allowed", "answered", Some("allow")),
+        ("declined", "answered", Some("decline")),
+        ("withdrawn", "withdrawn", None),
+        ("expired", "expired", None),
+    ] {
+        let f = vault_fixture().await;
+        let id = f.request(&vault(), vault_filing(&fleet_statement())).await;
+        let get = json!({"elicitationId":id,"clientFeatures":features});
+        if let Some(choice) = choice {
+            let mut answer = get.clone();
+            answer["choiceId"] = json!(choice);
+            assert_eq!(f.ok(&desktop, "consent.answer", answer).await["ok"], true);
+        } else if case == "withdrawn" {
+            f.ok(&vault(), "consent.withdraw", json!({"elicitation_id":id}))
+                .await;
+        } else {
+            let open = f.ok(&desktop, "consent.get", get.clone()).await;
+            f.clock.set(open["expiresAtMs"].as_i64().unwrap());
+        }
+        let read = capture(&f, &desktop, "consent.get", get.clone()).await;
+        let card = &read["reply"]["result"];
+        assert_eq!(card["state"], state, "{case}: {read}");
+        assert_eq!(card["answeredChoiceId"].as_str(), choice, "{case}: {read}");
+        ended.insert(case.into(), read);
+
+        // An ended card can be read for a day, counted from when it ended.
+        let day = f.clock.now_ms() + cingulate_store::RETENTION_MS;
+        f.clock.set(day - 1);
+        assert_eq!(
+            f.ok(&desktop, "consent.get", get.clone()).await["state"],
+            state,
+            "{case}"
+        );
+        f.clock.set(day);
+        let gone = capture(&f, &desktop, "consent.get", get).await;
+        assert_eq!(
+            gone["reply"]["error"]["code"], "elicitation_not_found",
+            "{case}: {gone}"
+        );
+        if case == "allowed" {
+            ended.insert("allowed_a_day_later".into(), gone);
+        }
+    }
+    insert(files, "local-desktop-v4-ended.json", &Value::Object(ended));
 }
 
 pub fn finish_corpus(

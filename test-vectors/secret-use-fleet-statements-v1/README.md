@@ -105,6 +105,9 @@ unmatched example falls back to `Unknown computer ‹33333333›`.
   `signature-refusal.json`, an `allow` carrying `envelope_b64url` and
   `signature_b64url`, refused `elicitation_invalid_answer` because only a
   paired phone or Desktop can sign. Both refusals leave both cards pending.
+- `local-desktop-v4-ended.json`: `consent.get` from the same Desktop after the card has
+  ended: allowed, declined, withdrawn by the vault and expired. An ended card can be read
+  for 24 hours. After that it is `elicitation_not_found`, as for an unknown id.
 
 ## Changes since the `secret-use-fleet-statements-v1` tag
 
