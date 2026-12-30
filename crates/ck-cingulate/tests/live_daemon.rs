@@ -740,6 +740,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "option-presence/v1",
             "option-grant/v1",
             "fleet-guard-tap/v1",
+            "own-app-keys/v1",
             "scope-workdir/v1",
             "scope-federated/v1",
             "deny-revoke-check/v1",

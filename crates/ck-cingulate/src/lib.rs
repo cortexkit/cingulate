@@ -543,6 +543,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 OPTION_PRESENCE_CAPABILITY.into(),
                 option_grants::CAPABILITY.into(),
                 option_grants::TAP_KEYS_CAPABILITY.into(),
+                option_grants::OWN_APP_KEYS_CAPABILITY.into(),
                 "scope-workdir/v1".into(),
                 "scope-federated/v1".into(),
                 // Revoke events carry `check: "device"` after a passed device check.

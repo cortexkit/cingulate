@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- For developers: `own-app-keys/v1`. The key book of Connected Devices can name the Alfonso of another computer, which
+  counts for shared permissions. Approvals doesn't accept its key for an answer to a card.
+
 ## 0.98.0 (ck-cingulate), 0.19.69 (cingulate-vectors)
 
 - Questions about files are short. The sentence names the file, its folder stands below, and "Always allow" names

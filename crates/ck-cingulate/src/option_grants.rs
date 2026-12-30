@@ -34,6 +34,8 @@ pub(crate) const FEATURE: &str = "option-grant";
 /// declares this, because it promises to keep them apart from the keys that ask for
 /// the check.
 pub(crate) const TAP_KEYS_CAPABILITY: &str = "fleet-guard-tap/v1";
+/// Only a reader that declares this gets keys that another computer vouches for.
+pub(crate) const OWN_APP_KEYS_CAPABILITY: &str = "own-app-keys/v1";
 /// What to do about a signature that was made with a tap where that isn't enough.
 pub(crate) const TAP_REFUSED: &str =
     "a tap isn't enough for this answer; sign again with the key that asks for \"Verify it's you\"";
@@ -212,10 +214,15 @@ impl DeviceKeys {
             public_key_b64url: String,
             registered_at_ms: u64,
             removed_after: Option<u64>,
+            /// The key of the Alfonso on another computer, which that computer vouches
+            /// for. It counts for shared permissions. But nobody paired that Alfonso
+            /// with this computer, so it can't answer a card here.
+            box_id: Option<Value>,
         }
         let keys = |devices: Vec<Device>| {
             devices
                 .into_iter()
+                .filter(|device| device.box_id.is_none())
                 .map(|device| {
                     let key = DeviceKey {
                         public_key: URL_SAFE_NO_PAD.decode(device.public_key_b64url).ok()?,
@@ -410,6 +417,17 @@ mod tests {
             }
         }
         assert!(with_second_keys > 0);
+    }
+
+    #[test]
+    fn a_key_that_only_another_computer_vouches_for_answers_no_card() {
+        let key = |fingerprint: &str| json!({"fingerprint":fingerprint, "public_key_b64url":"AAAA", "registered_at_ms":1});
+        let mut foreign = key("bb");
+        foreign["box_id"] = json!("0000000000000000000000000000000b");
+        let keys = DeviceKeys::read(json!({"devices":[key("aa"), foreign]})).unwrap();
+        assert!(keys.device("aa").is_some());
+        assert!(keys.device("bb").is_none());
+        assert!(keys.tap_device("bb").is_none());
     }
 
     #[test]
