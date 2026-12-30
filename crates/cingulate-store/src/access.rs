@@ -20,7 +20,7 @@ use crate::{
 
 mod display_paths;
 mod folder_choice;
-use display_paths::{absolute_covered_folder, button_path, parent_and_name};
+use display_paths::{absolute_covered_folder, button_path, parent_and_name, LONGEST_ON_BUTTON};
 
 /// What people read in place of a name when a session without an agent asks.
 pub const QUICK_SESSION: &str = "Quick session";
@@ -580,29 +580,43 @@ impl AccessRecord {
         )
     }
 
-    fn covers_fact(&self, pattern: &str, paths: &[String]) -> Option<Pair> {
+    /// Whether the button of a lasting answer names all that this pattern covers.
+    fn button_says_all(&self, pattern: &str, paths: &[String]) -> bool {
+        let named = paths.iter().find(|path| *path == pattern);
+        absolute_covered_folder(pattern)
+            .or(named.map(String::as_str))
+            .is_some_and(|path| self.display_path(path).chars().count() <= LONGEST_ON_BUTTON)
+    }
+
+    fn covers_fact(&self, pattern: &str, paths: &[String]) -> Pair {
         if let Some(dir) = absolute_covered_folder(pattern) {
             let dir = self.display_path(dir);
-            if dir.chars().count() <= 48 {
-                return None;
-            }
-            return Some(
-                Pair::labeled("Covers", "covers", format!("{dir} and everything in it"))
-                    .with_value(Phrase::with(
-                        "folder_and_everything",
-                        json!({"folder": dir}),
-                    )),
-            );
-        }
-        if paths.iter().any(|path| path == pattern) {
-            let file = self.display_path(pattern);
-            return (file.chars().count() > 48).then(|| Pair::labeled("Covers", "covers", file));
-        }
-        Some(if matches!(pattern, "*" | "**") {
+            Pair::labeled("Covers", "covers", format!("{dir} and everything in it")).with_value(
+                Phrase::with("folder_and_everything", json!({"folder": dir})),
+            )
+        } else if paths.iter().any(|path| path == pattern) {
+            Pair::labeled("Covers", "covers", self.display_path(pattern))
+        } else if matches!(pattern, "*" | "**") {
             Pair::labeled("Covers", "covers", "Everything").with_value(Phrase::new("everything"))
         } else {
             Pair::labeled("Covers", "covers", pattern)
-        })
+        }
+    }
+
+    /// As `phone_description`, for the history. There, a lasting answer always has the row
+    /// "Covers": not every app shows in its history which button was pressed.
+    pub(crate) fn history_description(&self) -> (CardText, CardText, Vec<Pair>) {
+        let (title, prompt, mut facts) = self.phone_description(None, None, true);
+        if let AccessRequest::ToolPermission { pattern, paths, .. } = &self.request {
+            let lasting = self.outcome.as_deref() == Some("allow_scope")
+                && !self.user_choice_not_offered("allow_scope", false);
+            if let Some(pattern) = self.covered_pattern(pattern, true).filter(|_| lasting) {
+                if self.button_says_all(pattern, paths) {
+                    facts.push(self.covers_fact(pattern, paths));
+                }
+            }
+        }
+        (title, prompt, facts)
     }
 
     /// Title, prompt and facts as apps show them, before hidden characters are
@@ -682,9 +696,9 @@ impl AccessRecord {
                 if !self.user_choice_not_offered("allow_scope", false) {
                     if let Some(covers) = self
                         .covered_pattern(pattern, folder_choice)
-                        .and_then(|pattern| self.covers_fact(pattern, paths))
+                        .filter(|pattern| !self.button_says_all(pattern, paths))
                     {
-                        facts.push(covers);
+                        facts.push(self.covers_fact(covers, paths));
                     }
                 }
                 (title, prompt, facts)
@@ -1169,9 +1183,7 @@ impl ConsentStore {
             } else {
                 None
             };
-            let granted_pattern = chosen
-                .filter(|_| code.is_none())
-                .map(|scope| scope.pattern.to_owned());
+            let chosen_pattern = chosen.map(|scope| scope.pattern.to_owned());
             record.push_attempt(AnswerAttempt {
                 via: answer.via,
                 device: device.map(str::to_owned),
@@ -1199,12 +1211,12 @@ impl ConsentStore {
                     record.note = answer.note;
                     record.presence = requires_presence.then(|| "verified".to_owned());
                     record.answered_uptime_ms = Some(self.answer_uptime_ms());
-                    let outcome = if granted_pattern.is_some() {
+                    let outcome = if chosen_pattern.is_some() {
                         "allow_scope"
                     } else {
                         &answer.answer
                     };
-                    record.granted_pattern = granted_pattern;
+                    record.granted_pattern = chosen_pattern;
                     settle(tx, &mut record, outcome, now)?;
                 }
             } else {
@@ -1588,6 +1600,31 @@ mod phone_tests {
         assert!(replay.record.wire(false, None).get("home").is_none());
         for home in [Some("/"), Some("home/zoe"), None] {
             assert!(AccessRecord::filing_home(&case.request, &[], home).is_none());
+        }
+    }
+
+    #[test]
+    fn a_path_that_goes_up_again_is_shown_whole() {
+        for (path, prompt, folder) in [
+            (
+                "/Users/zoe/../anna/plan.md",
+                "A Fonso wants to read plan.md",
+                Some("/Users/zoe/../anna"),
+            ),
+            (
+                "/Users/zoe/garden/..",
+                "A Fonso wants to read /Users/zoe/garden/..",
+                None,
+            ),
+        ] {
+            let mut card = tool("read", json!([path]), None);
+            // Another path of the card can lie in the home folder.
+            card.home = Some("/Users/zoe".into());
+            let shown = card.wire(true, None);
+            assert_eq!(shown["prompt"], prompt);
+            let facts = shown["facts"].as_array().unwrap();
+            let row = facts.iter().find(|fact| fact["label"] == "Folder");
+            assert_eq!(row.and_then(|row| row["value"].as_str()), folder);
         }
     }
 

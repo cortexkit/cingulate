@@ -751,7 +751,7 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "56d213c575ea803f8532e3e7b5eeb75fde3d6c94a150e2cce2e253feddace8d6",
+        "80bfba3b9a4ed5a918d8d616a90ce6feb1ba52265c3c2ee2b6d47e0756a42cd6",
     );
     coverage(name, 8);
 }
@@ -897,7 +897,7 @@ fn folder_choice_manifest_is_pinned_and_covers_exact_bytes() {
     let name = "folder-choice-v1";
     pin(
         name,
-        "9c2447e077148cb2f46d3314d2e4a239324fc8178b61a18d8b44cf659480f00a",
+        "37673808465d79cb92614634ea5a86872fffeb778fcf0d4d3a6dfbe297fe2d17",
     );
     coverage(name, 4);
 }

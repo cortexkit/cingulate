@@ -1,15 +1,19 @@
 use std::borrow::Cow;
 
 use cingulate_decode::paths::{covered_folder, is_absolute};
-use cingulate_grant::paths::WindowsPath;
+use cingulate_grant::paths::{is_plain_part, WindowsPath};
 
 use super::{AccessRecord, AccessRequest};
+
+/// A longer path is shortened on a button, and the row "Covers" shows it whole.
+pub(super) const LONGEST_ON_BUTTON: usize = 48;
 
 /// A tool's legacy pattern can be a glob or a relative path, not a folder.
 pub(super) fn absolute_covered_folder(pattern: &str) -> Option<&str> {
     covered_folder(pattern).filter(|folder| is_absolute(folder))
 }
 
+/// A path that goes up again can leave the home folder, so it's shown whole.
 fn under_home<'a>(path: &'a str, home: &str) -> Option<&'a str> {
     let tail = path.strip_prefix(home)?.strip_prefix('/')?;
     (!tail.is_empty() && !tail.split('/').any(|part| part == "..")).then_some(tail)
@@ -57,11 +61,13 @@ impl AccessRecord {
     }
 }
 
-/// A root has no parent and has to stand on its own in the sentence.
+/// A root has no parent and has to stand on its own in the sentence. So does a path that
+/// ends in `..`, because that names nothing by itself.
 pub(super) fn parent_and_name(path: &str) -> Option<(&str, &str)> {
     if path.starts_with('/') {
         let (parent, name) = path.trim_end_matches('/').rsplit_once('/')?;
-        return Some((if parent.is_empty() { "/" } else { parent }, name));
+        let parent = if parent.is_empty() { "/" } else { parent };
+        return is_plain_part(name).then_some((parent, name));
     }
     let windows = WindowsPath::parse(path)?;
     let name = *windows.parts().last()?;
@@ -70,7 +76,7 @@ pub(super) fn parent_and_name(path: &str) -> Option<(&str, &str)> {
 }
 
 pub(super) fn button_path(path: Cow<'_, str>) -> Cow<'_, str> {
-    if path.chars().count() <= 48 {
+    if path.chars().count() <= LONGEST_ON_BUTTON {
         return path;
     }
     let (parent, last) = if path.starts_with("~/") {

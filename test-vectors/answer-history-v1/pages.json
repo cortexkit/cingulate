@@ -188,6 +188,10 @@
                 {
                   "label": "Reason",
                   "value": "Prepares the spring plan."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/Users/zoe/garden/plan.md"
                 }
               ],
               "id": "acc_9",
@@ -709,6 +713,10 @@
                 {
                   "label": "Reason",
                   "value": "Prepares the spring plan."
+                },
+                {
+                  "label": "Covers",
+                  "value": "/Users/zoe/garden/plan.md"
                 }
               ],
               "id": "acc_9",

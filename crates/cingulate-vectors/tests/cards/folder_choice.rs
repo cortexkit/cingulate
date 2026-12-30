@@ -135,6 +135,85 @@ async fn scoped_replays_keep_the_original_and_store_a_strict_legacy_request() {
     assert_eq!(read["granted_pattern"], body["pattern"]);
 }
 
+/// The button may name the folder whole, so the card has no row for it. But an app that
+/// shows no button labels in its history would then not say what was allowed.
+#[tokio::test]
+async fn the_history_names_what_a_lasting_answer_allowed() {
+    let f = Fixture::open_with_home("/Users/alice").await;
+    let desktop = &routes()[0].1;
+    let one_file = "/Users/alice/Work/orchard/plan.md";
+    let cases = [
+        (
+            "allow_scope",
+            None,
+            Some("~/Work/orchard and everything in it"),
+        ),
+        ("allow_scope_6", None, Some("~/Work and everything in it")),
+        ("allow_once", None, None),
+        ("deny", None, None),
+        (
+            "allow_scope",
+            Some(one_file),
+            Some("~/Work/orchard/plan.md"),
+        ),
+        ("allow_scope", Some("**"), Some("Everything")),
+        ("allow_once", Some(one_file), None),
+    ];
+    for (i, (choice, only_pattern, covers)) in cases.into_iter().enumerate() {
+        let mut body = filing(&format!("history-{i}"));
+        if let Some(pattern) = only_pattern {
+            body["paths"] = json!([one_file]);
+            body["pattern"] = json!(pattern);
+            body.as_object_mut().unwrap().remove("scopes");
+            body.as_object_mut().unwrap().remove("suggested_is");
+        }
+        let id = f.ok(&asker(), "consent.request", body).await["elicitation_id"].clone();
+        let answer = json!({"elicitationId":id,"choiceId":choice,"clientFeatures":features()});
+        assert_eq!(f.ok(desktop, "consent.answer", answer).await["ok"], true);
+        let history = f.ok(desktop, "consent.history", json!({})).await;
+        let entries = history["entries"].as_array().unwrap();
+        let entry = entries.iter().find(|entry| entry["id"] == id).unwrap();
+        let shown: Vec<_> = entry["facts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|fact| fact["label"] == "Covers")
+            .map(|fact| fact["value"].as_str().unwrap())
+            .collect();
+        assert_eq!(shown, Vec::from_iter(covers), "{choice} {only_pattern:?}");
+    }
+}
+
+/// Only the form of the card that lists all folders is too large here: without the
+/// choice, the same request fits.
+#[tokio::test]
+async fn folders_that_make_the_card_too_large_refuse_the_filing() {
+    let f = Fixture::open_with_home("/Users/alice").await;
+    let mut body = filing("huge-folders");
+    // A card names its paths twice, and each folder once.
+    body["paths"] = json!(["a", "b"].map(|name| format!("/garden/{}", name.repeat(475_000))));
+    body["pattern"] = json!("/garden/**");
+    let mut without = body.clone();
+    without["call_key"] = json!("huge-paths");
+    without.as_object_mut().unwrap().remove("scopes");
+    without.as_object_mut().unwrap().remove("suggested_is");
+    f.ok(&asker(), "consent.request", without).await;
+
+    let mut folder = format!("/garden/{}", "c".repeat(43_000));
+    let mut scopes = vec!["/garden/**".to_owned(), format!("{folder}/**")];
+    for part in ["d", "e", "f", "g", "h", "i"] {
+        folder = format!("{folder}/{part}");
+        scopes.push(format!("{folder}/**"));
+    }
+    scopes.reverse();
+    body["scopes"] = json!(scopes);
+    let refused = call(&f, &asker(), "consent.request", body).await;
+    let error = &refused["reply"]["error"];
+    assert_eq!(error["code"], "elicitation_request_too_large");
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("the card would be larger"), "{message}");
+}
+
 /// Approvals was updated while a question was open, and the requester files it again
 /// with the folders that it can offer now.
 #[tokio::test]

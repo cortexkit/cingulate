@@ -487,7 +487,7 @@ fn request(record: &AccessRecord) -> Option<Row> {
             verified: record.presence.as_deref() == Some("verified"),
         }
     };
-    let (title, prompt, facts) = record.phone_description(None, None, true);
+    let (title, prompt, facts) = record.history_description();
     let bare = Entry {
         v: 1,
         summary: summary::of_request(record),
