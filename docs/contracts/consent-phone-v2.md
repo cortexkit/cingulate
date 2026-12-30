@@ -2351,6 +2351,7 @@ to the resolved file. A different way of passing a password is not `program_inpu
 
 | Member | Rule |
 |---|---|
+| `scope.kind` | `head` or `worker`. |
 | `run.path`, `run.file`, `workdir` | Absolute, 1 to 1,024 UTF-8 bytes, no `.` or `..` part. On Windows either slash separates parts. `run.file` cannot equal `run.path`. |
 | `run.sha256` | Exactly 64 lowercase hex digits. |
 | `run.args` | An array of 0 to 64 strings totaling at most 2,048 UTF-8 bytes. An empty string is allowed. |
@@ -2361,9 +2362,10 @@ Show what the program receives, for example:
 
 | Part | English |
 |---|---|
-| Title | Cedar wants to run restic with “restic-repo” |
-| Line below | restic gets “restic-repo” itself. CortexKit can't check what it does with it. |
-| Program | `/opt/homebrew/bin/restic`, and on a second row, if present, `/opt/homebrew/Cellar/restic/0.20.0/bin/restic` |
+| Title | Cedar wants to run restic on Studio |
+| Line below | restic gets the password named “restic-repo”. CortexKit can't check what restic does with it. |
+| Program | `/opt/homebrew/bin/restic` |
+| Actual program file | Only if there is a `file`: `/opt/homebrew/Cellar/restic/0.20.0/bin/restic` |
 | Arguments | A separate line for each argument. If there are none: “Arguments: none”. |
 | Folder | `/home/alice` |
 | Computer | Studio |
@@ -2385,8 +2387,8 @@ this one, list, watch and get serve the card unchanged, and Decline works.
 Any other answer refuses `elicitation_invalid_choice` and leaves it open.
 If the app cannot read the program, only offer Decline and say the app needs an update.
 
-History says “Used by restic on Studio”, with Program, Arguments and Folder
-rows. It keeps the computer name from the answer for older readers; a newer
+History says “Used by restic on Studio”, with the same rows for Program, Actual
+program file, Arguments and Folder. It keeps the computer name from the answer for older readers; a newer
 reader uses the current name when it has one. See the [samples on all three
 routes](../../test-vectors/secret-program-input-v1/README.md).
 

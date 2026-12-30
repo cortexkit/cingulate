@@ -46,6 +46,7 @@ fn label(phrase: &Value) -> String {
     }
     match code {
         "program_path" => "Program",
+        "program_file" => "Actual program file",
         "arguments" => "Arguments",
         "folders" => "Folders",
         "what_for" => "What for",

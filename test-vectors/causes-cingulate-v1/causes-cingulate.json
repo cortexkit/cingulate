@@ -1550,6 +1550,11 @@
       ]
     },
     {
+      "code": "program_file",
+      "as": "label",
+      "about": "Beside the path of the file that really runs, when the program's path is only a link to it."
+    },
+    {
       "code": "program_needs_folder",
       "as": "sentence",
       "about": "The question on the card about a folder that macOS keeps closed.",
@@ -1567,7 +1572,7 @@
     {
       "code": "program_path",
       "as": "label",
-      "about": "Beside the program's path or the resolved file's path."
+      "about": "Beside the program's path, as the command names it."
     },
     {
       "code": "project",

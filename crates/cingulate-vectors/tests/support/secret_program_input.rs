@@ -195,6 +195,7 @@ async fn invalid_statements() -> Value {
         ),
         ("wrong-secret-kind", "/secret/kind", json!("local_program")),
         ("wrong-use", "/use", json!("sudo_password")),
+        ("other-kind-of-asker", "/scope/kind", json!("ephemeral")),
         ("command-present", "/command", json!("restic backup")),
         ("target-present", "/target", json!({"user":"alice"})),
         ("key-present", "/key", Value::Null),
@@ -305,7 +306,10 @@ async fn card(route: &str) -> Value {
     let entry = &result(&history)["entries"][0];
     assert_eq!(entry["details"][0]["value"], "Used by restic on Studio");
     assert_eq!(entry["details"][1]["value"], statement["run"]["path"]);
-    assert_eq!(entry["details"][2]["value"], statement["run"]["file"]);
+    assert_eq!(
+        entry["details"][2],
+        json!({"label":"Actual program file","value":statement["run"]["file"]})
+    );
     assert_eq!(
         entry["details"][3]["value"],
         "backup\n/home/alice\n\"\"\n\"garden notes\"\n\"say \\\"hi\\\"\\\\now\"\nשלום"
@@ -343,25 +347,33 @@ async fn card(route: &str) -> Value {
         "declineOld":decline,"declineHistory":decline_history})
 }
 
-/// A vault that shares no permissions writes version 1, which names its computer in the
-/// same member. The history has that computer's name, too.
-pub async fn history_of_a_vault_on_its_own() {
-    for choice in ["allow", "decline"] {
-        let f = fixture().await;
-        let filing = statement_filing(&v1(statement()));
-        let id = f.request(&filer("aft", Some("agent-A")), filing).await;
-        let app = local_desktop();
-        f.ok(
-            &app,
-            "consent.answer",
-            json!({"elicitationId":id,"choiceId":choice,"clientFeatures":features(true)}),
-        )
-        .await;
-        let history = f.ok(&app, "consent.history", json!({})).await;
-        assert_eq!(
-            history["entries"][0]["details"][0]["value"], "Used by restic on Studio",
-            "{choice}: {history}"
-        );
+/// The stored sentence has the computer's name in it, because a version that doesn't know
+/// this kind of row shows the sentence as it stands. A vault that shares no permissions
+/// writes version 1, which names its computer in the same member.
+pub async fn stored_history_names_the_computer() {
+    for statement in [statement(), v1(statement())] {
+        for choice in ["allow", "decline"] {
+            let f = fixture().await;
+            let id = if statement.get("mode").is_some() {
+                f.request(&vault(), vault_filing(&statement)).await
+            } else {
+                f.request(&filer("aft", Some("agent-A")), statement_filing(&statement))
+                    .await
+            };
+            let app = local_desktop();
+            f.ok(
+                &app,
+                "consent.answer",
+                json!({"elicitationId":id,"choiceId":choice,"clientFeatures":features(true)}),
+            )
+            .await;
+            assert_eq!(
+                f.history_entry(&id)["details"][0]["value"],
+                "Used by restic on Studio",
+                "{choice} {}",
+                statement["v"]
+            );
+        }
     }
 }
 

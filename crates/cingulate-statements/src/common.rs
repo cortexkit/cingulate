@@ -86,7 +86,9 @@ impl Coverage {
 pub struct Scope {
     /// The program that runs the scope, such as `reserved:prefrontal`.
     pub owner: String,
-    /// `head` for the Fonso itself, `worker` for one of its workers.
+    /// `head` for the Fonso itself, `worker` for one of its workers. Never show another
+    /// word as the Fonso: say that a program asks. A request to run a program with a
+    /// saved password has only these two.
     pub kind: String,
     /// The program's own name for the scope; not meant for people.
     #[serde(rename = "ref")]

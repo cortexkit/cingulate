@@ -19,6 +19,6 @@ async fn program_input_announces_the_capability_and_requires_a_capable_app_for_n
 }
 
 #[tokio::test]
-async fn program_input_history_names_the_computer_of_a_vault_on_its_own() {
-    secret_program_input::history_of_a_vault_on_its_own().await;
+async fn program_input_stored_history_names_the_computer() {
+    secret_program_input::stored_history_names_the_computer().await;
 }

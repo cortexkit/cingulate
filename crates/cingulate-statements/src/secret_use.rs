@@ -295,6 +295,10 @@ pub(crate) fn read(version: Version, value: &Value) -> Read {
         if value["use"] != "program_input" {
             return Err(StatementError::ProgramMember("use"));
         }
+        // An app that knows only these two would show any other asker as the Fonso.
+        if value["scope"]["kind"] != "head" && value["scope"]["kind"] != "worker" {
+            return Err(StatementError::ProgramMember("scope.kind"));
+        }
         Some(program_run::read(value)?)
     } else {
         None

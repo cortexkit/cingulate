@@ -117,7 +117,7 @@ fn read(
         }
         "what_for" | "always_programs" | "project" | "also_in_worktrees" | "setting"
         | "settings_file" | "back_to_version" | "new_program" | "how_long" | "computers"
-        | "holder_computer" | "program_path" | "arguments" => label(&json!({"c":code,"v":v})),
+        | "holder_computer" | "program_path" | "program_file" | "arguments" => label(&json!({"c":code,"v":v})),
         "named_in" => format!("{} in {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_to" => format!("{} to {}", thing(&v["subject"]), thing(&v["resource"])),
         "named_on" => format!("{} on {}", thing(&v["subject"]), thing(&v["resource"])),

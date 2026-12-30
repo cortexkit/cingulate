@@ -422,7 +422,8 @@ pub(super) const PHRASES: &[Phrase] = &[
         .with_values(&[COMPUTER]),
     Phrase::new("used_by_program_on", "value", "The named program gets a saved password on computer, the named computer where it runs.")
         .with_values(&[name("program"), COMPUTER]),
-    Phrase::new("program_path", "label", "Beside the program's path or the resolved file's path."),
+    Phrase::new("program_path", "label", "Beside the program's path, as the command names it."),
+    Phrase::new("program_file", "label", "Beside the path of the file that really runs, when the program's path is only a link to it."),
     Phrase::new("arguments", "label", "Beside the program's arguments, one per line."),
     Phrase::new("no_arguments", "value", "Beside Arguments when there are no arguments."),
     Phrase::new("used_by_ssh_for", "value", "A key may be used to connect with SSH. user is the account, host is the address and port is the numeric network port.")

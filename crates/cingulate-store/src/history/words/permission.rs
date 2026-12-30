@@ -16,6 +16,7 @@ pub(super) fn label(phrase: &Value, english: &str, known: &HistoryNames) -> Opti
         "action" => "Action",
         "command" => "Command",
         "program_path" => "Program",
+        "program_file" => "Actual program file",
         "arguments" => "Arguments",
         "folder" => "Folder",
         "reason" => "Reason",

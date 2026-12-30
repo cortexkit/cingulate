@@ -522,7 +522,11 @@ fn secret(statement: &Statement, list: &mut Vec<Pair>, program_computer: Option<
                     );
                     list.push(Pair::labeled("Program", "program_path", run.path.clone()));
                     if let Some(file) = &run.file {
-                        list.push(Pair::labeled("Program", "program_path", file.clone()));
+                        list.push(Pair::labeled(
+                            "Actual program file",
+                            "program_file",
+                            file.clone(),
+                        ));
                     }
                     let args = run.argument_lines();
                     list.push(if args.is_empty() {

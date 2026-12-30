@@ -124,7 +124,7 @@
                   "value": "/opt/homebrew/bin/restic"
                 },
                 {
-                  "label": "Program",
+                  "label": "Actual program file",
                   "value": "/opt/homebrew/Cellar/restic/0.20.0/bin/restic"
                 },
                 {
@@ -185,7 +185,7 @@
                   },
                   {
                     "label": {
-                      "code": "program_path",
+                      "code": "program_file",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -495,7 +495,7 @@
                   "value": "/opt/homebrew/bin/restic"
                 },
                 {
-                  "label": "Program",
+                  "label": "Actual program file",
                   "value": "/opt/homebrew/Cellar/restic/0.20.0/bin/restic"
                 },
                 {
@@ -556,7 +556,7 @@
                   },
                   {
                     "label": {
-                      "code": "program_path",
+                      "code": "program_file",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -949,7 +949,7 @@
                   "value": "/opt/homebrew/bin/restic"
                 },
                 {
-                  "label": "Program",
+                  "label": "Actual program file",
                   "value": "/opt/homebrew/Cellar/restic/0.20.0/bin/restic"
                 },
                 {
@@ -1010,7 +1010,7 @@
                   },
                   {
                     "label": {
-                      "code": "program_path",
+                      "code": "program_file",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -1331,7 +1331,7 @@
                   "value": "/opt/homebrew/bin/restic"
                 },
                 {
-                  "label": "Program",
+                  "label": "Actual program file",
                   "value": "/opt/homebrew/Cellar/restic/0.20.0/bin/restic"
                 },
                 {
@@ -1396,7 +1396,7 @@
                   },
                   {
                     "label": {
-                      "code": "program_path",
+                      "code": "program_file",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -1812,7 +1812,7 @@
                   "value": "/opt/homebrew/bin/restic"
                 },
                 {
-                  "label": "Program",
+                  "label": "Actual program file",
                   "value": "/opt/homebrew/Cellar/restic/0.20.0/bin/restic"
                 },
                 {
@@ -1873,7 +1873,7 @@
                   },
                   {
                     "label": {
-                      "code": "program_path",
+                      "code": "program_file",
                       "module": "cingulate"
                     },
                     "value": "as_written"
@@ -2194,7 +2194,7 @@
                   "value": "/opt/homebrew/bin/restic"
                 },
                 {
-                  "label": "Program",
+                  "label": "Actual program file",
                   "value": "/opt/homebrew/Cellar/restic/0.20.0/bin/restic"
                 },
                 {
@@ -2259,7 +2259,7 @@
                   },
                   {
                     "label": {
-                      "code": "program_path",
+                      "code": "program_file",
                       "module": "cingulate"
                     },
                     "value": "as_written"

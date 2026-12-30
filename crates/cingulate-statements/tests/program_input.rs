@@ -94,6 +94,15 @@ fn program_input_requires_its_own_members_and_only_once() {
         ProgramMember("asking_member_id"),
     );
     refuse(|s| s["use"] = json!("sudo_password"), ProgramMember("use"));
+    for kind in [json!("ephemeral"), json!("Head"), Value::Null] {
+        refuse(
+            |s| s["scope"]["kind"] = kind.clone(),
+            ProgramMember("scope.kind"),
+        );
+    }
+    let mut worker = file(2);
+    worker["scope"]["kind"] = json!("worker");
+    assert!(read(&worker).is_ok());
     refuse(
         |s| s["secret"]["kind"] = json!("local_program"),
         ProgramMember("secret.kind"),
