@@ -46,7 +46,7 @@ pub(crate) fn refuse_unclassified_wait(method: Option<&str>, bytes: usize) -> Op
     })
 }
 
-fn long_held(method: &str) -> Option<&'static str> {
+pub(crate) fn long_held(method: &str) -> Option<&'static str> {
     ["consent.await", WATCH_PENDING, "presence.watch"]
         .into_iter()
         .find(|waits| *waits == method)

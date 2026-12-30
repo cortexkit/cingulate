@@ -44,6 +44,9 @@ const OWNER: &str = "prefrontal";
 mod daemon;
 use daemon::{bounded, call_options, control, target, Task};
 
+#[path = "live_daemon/restart.rs"]
+mod restart;
+
 // All peers run in the test process instead of spawned binaries. The fixture
 // seeds supervisor spawn nonces for the scope owner and module callers, plus
 // the owner's reserved nonce. Authentication, HELLO, scope.sync, route.open,
@@ -668,6 +671,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "operator-app/v1",
             "peer-build/v1",
             "bind-no-project/v1",
+            "accepting-drain/v1",
             "consent/v1",
             "agent-run-scopes/v1",
             "consent-card-text/v1",

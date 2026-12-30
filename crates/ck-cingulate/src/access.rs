@@ -282,6 +282,10 @@ pub trait AccessRuntime: Send + Sync {
     fn reread_settings(&self) -> bool {
         false
     }
+    /// During a restart: tell the daemon that no call is left that has to finish.
+    async fn ready_to_stop(&self) -> Result<(), String> {
+        Ok(())
+    }
 }
 pub(super) struct UnavailableAccessRuntime;
 #[async_trait]
@@ -366,6 +370,9 @@ impl DaemonAccessRuntime {
 impl AccessRuntime for DaemonAccessRuntime {
     fn reread_settings(&self) -> bool {
         self.module.refresh_config()
+    }
+    async fn ready_to_stop(&self) -> Result<(), String> {
+        self.module.drain_ready().await.map_err(|e| e.to_string())
     }
     async fn describe(&self, scope: &ScopeIdentity) -> Result<ScopeLife, String> {
         self.describe_scope(scope, true).await

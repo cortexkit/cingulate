@@ -31,8 +31,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use subc_client_rs::{
-    config, BindDecision, ConnectionEnd, HandlerOutcome, ModuleHandler, RequestCtx, RequestPools,
-    RouteBindRequest, RouteCloseReason, RouteHandle,
+    config, BindDecision, ConnectionEnd, DrainNotice, HandlerOutcome, ModuleHandler, RequestCtx,
+    RequestPools, RouteBindRequest, RouteCloseReason, RouteHandle,
 };
 use subc_protocol::{
     manifest::{
@@ -98,6 +98,7 @@ mod store_health;
 mod transient_preview;
 mod waiting_cards;
 mod went_back;
+mod winding_down;
 mod worker_title;
 pub use pending_watch::{WatchSink, ITEM_LIMIT_BYTES, MAX_BACKLOG, MAX_WATCHES, WATCH_PENDING};
 pub use transient_preview::ChallengeSource;
@@ -461,6 +462,7 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 // Cingulate takes a project only from a session scope's stamp,
                 // never from the connection, so the daemon needn't fill one.
                 subc_protocol::scope::BIND_NO_PROJECT_CAPABILITY.into(),
+                winding_down::CAPABILITY.into(),
                 "consent/v1".into(),
                 "agent-run-scopes/v1".into(),
                 "consent-card-text/v1".into(),
@@ -1127,6 +1129,8 @@ struct Inner {
     names_found: watch::Sender<()>,
     /// Set once the module is stopping; open watches end and new ones are refused.
     stopping: watch::Sender<bool>,
+    /// Calls that a restart lets finish; see `winding_down`.
+    unfinished_calls: watch::Sender<usize>,
     watch_slots: Arc<tokio::sync::Semaphore>,
     presence: StdMutex<BTreeMap<String, cortexkit_presence::Device>>,
     presence_changes: watch::Sender<()>,
@@ -1574,6 +1578,7 @@ impl Handler {
                 late_names: StdMutex::default(),
                 names_found: watch::channel(()).0,
                 stopping: watch::channel(false).0,
+                unfinished_calls: watch::channel(0).0,
                 watch_slots: pending_watch::watch_slots(),
                 presence: StdMutex::new(BTreeMap::new()),
                 presence_changes: watch::channel(()).0,
@@ -3805,6 +3810,7 @@ impl ModuleHandler for Handler {
             .cloned()
             .unwrap_or_default();
         let method = request_pools::method(&body);
+        let _unfinished = self.count_call(method.as_deref());
         if let Some(refusal) =
             request_pools::refuse_unclassified_wait(method.as_deref(), body.len())
         {
@@ -3845,8 +3851,11 @@ impl ModuleHandler for Handler {
         let (report, causes) = self.measured_health();
         HealthAnswer::new(report).with_causes(causes)
     }
+    async fn on_draining_notice(&self, notice: DrainNotice) {
+        self.wind_down(notice.accepting).await;
+    }
     async fn on_draining(&self, _reason: RouteCloseReason, _deadline: SystemTime) {
-        self.stop_watches();
+        self.wind_down(false).await;
     }
     async fn on_connection_end(&self, _end: ConnectionEnd) {
         self.stop_watches();

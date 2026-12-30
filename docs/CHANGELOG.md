@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- An update of Approvals no longer takes half a minute while a question is open. The question stays open, as before.
+
 ## 0.97.0 (ck-cingulate), 0.19.68 (cingulate-vectors)
 
 - If you list a program for a saved password, Approvals asks every time a Fonso
