@@ -42,6 +42,12 @@ length limits count UTF-8 bytes, not characters.
 | `comparison.rows[]` | `label` (1–64 bytes), `change` (1–32 bytes), optional `before` and `after` (each 1–1,200 bytes) |
 | `capabilities` | Object with `rows` (1–24 objects), each with `label` (1–64 bytes) and `value` (1–1,200 bytes) |
 
+`warnings` is for what should make the person stop before they say yes, for example that
+they removed this automation before. Apps show it right below the question, while `facts`
+can be folded away. It isn't `flow_install.warnings` or
+`flow_install.dry_run_summary.warnings`: Approvals passes those on inside `flowInstall`
+as they are.
+
 `change` is an open token set: only lowercase ASCII letters and underscores are
 allowed. `changed` requires `after` and permits `before` to be absent (for
 example, a script row). `added` requires `after` and forbids `before`. `removed`
