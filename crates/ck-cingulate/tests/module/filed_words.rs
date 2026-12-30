@@ -90,7 +90,7 @@ fn filings() -> Vec<(Stamp, Value)> {
         .chain(returned)
         .chain(plugins)
         .collect();
-    assert_eq!(all.len(), 42);
+    assert_eq!(all.len(), 43);
     all
 }
 
