@@ -8,6 +8,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
   later allows nothing, and the Fonso isn't started again. This needs the next versions of the services and of your apps.
 - When a permission is removed on all computers and one of them has left your account, the Permissions page still calls
   that computer by its name. Before, it was "Unknown computer" and the start of its id.
+- The history names the service that asked, for example "Spending Tracker". Before, some entries said
+  "reserved:astrocyte".
 - For developers: `withdraw-person-stopped/v1`. `consent.withdraw` takes `reason: "person_stopped"`.
 
 ## 0.99.0 (ck-cingulate), 0.19.70 (cingulate-vectors)

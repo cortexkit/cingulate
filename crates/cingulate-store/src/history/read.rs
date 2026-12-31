@@ -364,6 +364,7 @@ impl HistoryEntry {
     /// The entry with names in its sentences. Where there is none, it says what a
     /// card says then.
     pub fn show(mut self, names: &HistoryNames) -> Value {
+        self.name_the_filer();
         // The history already looks up the lead on a worker's card. Change
         // only the actor that Approvals wrote, not the command or paths after it.
         if self.wire.get("kind").and_then(Value::as_str) == Some("tool_permission") {
@@ -408,6 +409,21 @@ impl HistoryEntry {
             self.resolve_english(names);
         }
         json!(self.wire)
+    }
+
+    /// Where no Fonso asked, the label is the id of the service that filed the card.
+    /// The card has the service's name beside it, an entry has only this label.
+    fn name_the_filer(&mut self) {
+        let kind = self.wire.get("kind").and_then(Value::as_str);
+        let kind = kind.unwrap_or_default().to_owned();
+        let Some(label) = (self.wire.get_mut("subject")).and_then(|s| s.get_mut("label")) else {
+            return;
+        };
+        let name = (label.as_str())
+            .and_then(|principal| crate::principal::card_requester_name(principal, &kind));
+        if let Some(name) = name {
+            *label = json!(name);
+        }
     }
 
     fn resolve_english(&mut self, names: &HistoryNames) {

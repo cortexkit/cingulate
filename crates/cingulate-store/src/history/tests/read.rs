@@ -442,6 +442,21 @@ fn named(entry: Value, names: &HistoryNames) -> Value {
 }
 
 #[test]
+fn a_service_that_asked_itself_is_called_by_its_name() {
+    for (kind, label, shown) in [
+        ("consent", "reserved:astrocyte", "Spending Tracker"),
+        ("consent", "reserved:callosum", "Connected Devices"),
+        ("config_plan", "reserved:callosum", "CortexKit settings"),
+        ("consent", "reserved:nobody-knows", "reserved:nobody-knows"),
+        ("consent", "Cedar", "Cedar"),
+    ] {
+        let entry = json!({"kind": kind, "subject": {"label": label}});
+        let entry = named(entry, &HistoryNames::default());
+        assert_eq!(entry["subject"]["label"], shown, "{kind} {label}");
+    }
+}
+
+#[test]
 fn names_take_the_place_of_ids_in_composed_text_only() {
     let names = HistoryNames {
         agents: [("agent-cedar".into(), "Cedar {agent:agent-marble}".into())].into(),

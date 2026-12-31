@@ -2636,7 +2636,7 @@
               "kind": "vault_recovery_transfer",
               "prompt": "Give the recovery key of Café Oak to Lake Desk 🦆?",
               "subject": {
-                "label": "reserved:claustrum"
+                "label": "Credential Vault"
               },
               "summary": "Recovery key for another computer",
               "target": {

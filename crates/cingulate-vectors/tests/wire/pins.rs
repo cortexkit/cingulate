@@ -797,7 +797,7 @@ fn recovery_transfer_served_manifest_covers_exact_bytes() {
     let name = "vault-recovery-transfer-served-v1";
     pin(
         name,
-        "b3593f565165b4ee39a8b318479fb2e333dfbfee3db33391c1798f2bb84d5ee1",
+        "ef7feb8809408c207c491f7bb5e9dd0db196760f61cc9d780edd4ddcdfe7211e",
     );
     coverage(name, 8);
 }
