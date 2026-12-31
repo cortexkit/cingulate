@@ -46,6 +46,8 @@ mod history_removals;
 mod option_grants;
 #[path = "module/pending_visibility.rs"]
 mod pending_visibility;
+#[path = "module/person_stopped.rs"]
+mod person_stopped;
 #[path = "module/prefrontal_consent.rs"]
 mod prefrontal_consent;
 #[path = "module/served_time.rs"]
@@ -659,6 +661,7 @@ async fn manifest_envelope_health_and_unknown_ops() {
             "config-plan-authors/v1",
             "config-plan-decline-does/v1",
             "consent-get-by-key/v1",
+            "withdraw-person-stopped/v1",
             "consent-own-cards/v1",
             "consent-take-over/v1",
             "sandbox-escape-approval/v1",
@@ -949,6 +952,7 @@ fn route_bind_decodes_flow_attribute_without_declaring_flow_capability() {
             "config-plan-authors/v1",
             "config-plan-decline-does/v1",
             "consent-get-by-key/v1",
+            "withdraw-person-stopped/v1",
             "consent-own-cards/v1",
             "consent-take-over/v1",
             "sandbox-escape-approval/v1",

@@ -49,6 +49,8 @@ mod no_expiry;
 #[allow(dead_code)]
 #[path = "support/option_grant_input.rs"]
 mod option_grant_input;
+#[path = "support/person_stopped.rs"]
+mod person_stopped;
 #[allow(dead_code)]
 #[path = "support/phone.rs"]
 mod phone;
@@ -98,6 +100,7 @@ mod cards {
     mod federated_precedence;
     mod folder_choice;
     mod no_expiry;
+    mod person_stopped;
     mod phone;
     mod phone_ordinary_cards;
     mod served_time;

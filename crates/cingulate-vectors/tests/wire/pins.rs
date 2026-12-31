@@ -701,7 +701,7 @@ fn consent_sign_in_manifest_covers_exact_bytes() {
     let name = "consent-sign-in-v1";
     pin(
         name,
-        "1dd4bcbbabef88f44e0b81d8f3cf997f26dbc0f80a341f170413aef4e3fcbcbc",
+        "d600fb37fae6812bdc850ef4ca6060214919464a902236091a9b40eb432255d7",
     );
     coverage(name, 8);
 }
@@ -711,7 +711,7 @@ fn consent_sign_in_v2_manifest_covers_exact_bytes() {
     let name = "consent-sign-in-v2";
     pin(
         name,
-        "db4a45cf58c668241092ab99304a3e6f3e333e5144102eb478bb131263425cbd",
+        "40e366a75d8ad6459b94b2673cc2b90ccd1efa06892caf4e73b5d9ba392f86a8",
     );
     coverage(name, 6);
 }
@@ -900,6 +900,16 @@ fn folder_choice_manifest_is_pinned_and_covers_exact_bytes() {
         "37673808465d79cb92614634ea5a86872fffeb778fcf0d4d3a6dfbe297fe2d17",
     );
     coverage(name, 4);
+}
+
+#[test]
+fn consent_person_stopped_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "consent-person-stopped-v1";
+    pin(
+        name,
+        "dfe0557126ec5df179cfaa0cdcfc72b77074f45bd678f3052bf347ababc8f6a0",
+    );
+    coverage(name, 2);
 }
 
 #[test]

@@ -1855,20 +1855,7 @@ impl ConsentStore {
     ) -> Result<Mutation<ElicitationRecord>> {
         self.transaction(|tx| {
             let mut record = owned(tx, owner, id, now_ms)?;
-            if let Some(reason) = reason {
-                if reason != ACCESS_ADDED {
-                    return Err(refuse(
-                        "elicitation_invalid_request",
-                        "reason must be access_added or omitted",
-                    ));
-                }
-                if record.request.sign_in.is_none() {
-                    return Err(refuse(
-                        "elicitation_invalid_request",
-                        "reason access_added requires a card with sign_in",
-                    ));
-                }
-            }
+            record::check_withdrawal_reason(reason, record.request.sign_in.is_some())?;
             release_inputs(tx, id)?;
             let mut settlements = Vec::new();
             if record.state == State::Pending {

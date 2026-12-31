@@ -918,11 +918,6 @@ impl Handler {
                                 "ask has no matching principal",
                             ));
                         }
-                        if method == "consent.withdraw" && params.get("reason").is_some() {
-                            return Err(invalid(
-                                "reason access_added requires a card with sign_in",
-                            ));
-                        }
                         match method {
                             // Detach applies only to cards whose `kind` is
                             // `consent`. A permission ask already reaches its
@@ -933,11 +928,13 @@ impl Handler {
                                 "consent.detach is admitted only for kind consent",
                             )),
                             "consent.withdraw" => {
+                                let reason = withdrawal_reason(params)?;
                                 let mutation = self
                                     .with_store(|store| {
-                                        store.access_withdraw(
+                                        store.access_withdraw_with_reason(
                                             stamp.label(),
                                             id,
+                                            reason,
                                             self.inner.options.clock.now_ms(),
                                         )
                                     })

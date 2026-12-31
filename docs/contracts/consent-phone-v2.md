@@ -482,6 +482,17 @@ Permission answer attempts retain `surface: "user"` and final
 `answered_by: "user"`, with optional audit provenance `via: "operator_app"`.
 These fields come only from the daemon's bind stamp, never from answer params.
 
+### Closed because the person stopped the Fonso (0.100.0)
+
+A person stops a Fonso while its request is open. The card becomes `withdrawn` and carries
+`withdrawnReason: "person_stopped"`, on every kind of card and permission ask. Say "You
+stopped this." in place of the ordinary text for a withdrawn request. Nothing was allowed,
+and an answer that comes later is refused as on every closed card.
+
+The word only says why the card is gone. Treat a word that you don't know like a missing one.
+On a card with a signed statement it stands beside the statement and isn't signed. See the
+[samples](../../test-vectors/consent-person-stopped-v1/README.md).
+
 ### No-answer display text (0.40.0)
 
 On any card, operator `consent.get`, `consent.list_pending` and
@@ -1387,8 +1398,8 @@ it. Draw the new content in place.
 
 **Why it was closed.** A `withdrawn` card can carry
 `withdrawnReason: "access_added"`: the person gave the access, so say "Access
-added". Without the member, say what the app says today for a withdrawn card. It is
-the only value that apps get.
+added". Without the member, say what the app says today for a withdrawn card. Any card can
+carry the one other value, [`person_stopped`](#closed-because-the-person-stopped-the-fonso-01000).
 
 An app that doesn't know `signIn` still offers the card's answers. See the
 [filer contract](consent-requester-v2.md#sign-in-button-0740), the

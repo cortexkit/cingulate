@@ -463,6 +463,8 @@ requester record. A pending live card becomes withdrawn with settlement time
 and **no** `answered_choice_id`; a due card expires instead. An already-settled
 card returns its existing terminal record unchanged. First settlement wins; a
 withdraw cannot reverse an answer. Same owner/retention refusals as get.
+It can say why: see
+[When the person stops the Fonso](consent-requester-v2.md#when-the-person-stops-the-fonso-01000).
 
 ## Refusals and fail-closed handling
 

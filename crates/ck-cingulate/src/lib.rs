@@ -526,6 +526,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "config-plan-authors/v1".into(),
                 "config-plan-decline-does/v1".into(),
                 "consent-get-by-key/v1".into(),
+                // `consent.withdraw` takes `reason: "person_stopped"`. Earlier versions
+                // refuse that and leave the card open, so a filer waits for this.
+                "withdraw-person-stopped/v1".into(),
                 own_cards::CAPABILITY.into(),
                 "consent-take-over/v1".into(),
                 "sandbox-escape-approval/v1".into(),
@@ -1532,6 +1535,13 @@ fn text<'a>(params: &'a Value, key: &str) -> Result<&'a str, Refusal> {
         .get(key)
         .and_then(Value::as_str)
         .ok_or_else(|| invalid(format!("{key} must be a string")).reason("param_type"))
+}
+/// The `reason` of `consent.withdraw`. The store knows which ones a card takes.
+fn withdrawal_reason(params: &Value) -> Result<Option<&str>, Refusal> {
+    params
+        .get("reason")
+        .map(|_| text(params, "reason"))
+        .transpose()
 }
 fn integer(params: &Value, key: &str) -> Result<i64, Refusal> {
     params
@@ -3207,10 +3217,7 @@ impl Handler {
                     false,
                 ),
                 "consent.withdraw" => {
-                    let reason = params
-                        .get("reason")
-                        .map(|_| text(&params, "reason"))
-                        .transpose()?;
+                    let reason = withdrawal_reason(&params)?;
                     let mutation = store
                         .withdraw_with_reason(&card_owner, id.expect("withdraw id"), reason, now)
                         .map_err(store_error)?;

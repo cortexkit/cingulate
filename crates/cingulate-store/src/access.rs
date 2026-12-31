@@ -99,6 +99,9 @@ pub struct AccessRecord {
     /// Principal that withdrew the ask, stored for audit but omitted from wire projections.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawn_by: Option<String>,
+    /// As on a card: `person_stopped`, when the person stopped the Fonso that asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub withdrawn_reason: Option<String>,
     pub settled_at_ms: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_uptime_ms: Option<u64>,
@@ -302,6 +305,7 @@ impl AccessRecord {
             ("escalation_note", &self.escalation_note),
             ("answered_by", &self.answered_by),
             ("presence", &self.presence),
+            ("withdrawn_reason", &self.withdrawn_reason),
         ] {
             if let Some(field) = field {
                 object.insert(key.into(), json!(field));
@@ -1061,7 +1065,7 @@ impl ConsentStore {
             )?;
             let seq = crate::numbers::next_id(tx)?;
             let home = AccessRecord::filing_home(&request, &folder_choices.scopes, home);
-            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, home, folder_choices, granted_pattern: None, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
+            let mut record = AccessRecord { elicitation_id: format!("acc_{seq}"), state: if identity.scope_kind == "worker" && !request.informational() { "pending:head" } else { "pending:user" }.into(), request, home, folder_choices, granted_pattern: None, identity, created_at_ms: now, surfaces: vec![], attempts: vec![], attempts_dropped: 0, escalation_note: None, outcome: None, note: None, answered_by: None, presence: None, withdrawn_by: None, withdrawn_reason: None, settled_at_ms: None, answered_uptime_ms: None, unclaimed: false, everyday_check: false };
             record.follow_everyday_check(self.everyday_check());
             record.surfaces.push(json!({"surface":if record.state == "pending:head" { "head" } else { "user" },"at_ms":now,"answers":record.answers()}));
             let folder_card = (!record.folder_choices.scopes.is_empty())
@@ -1230,6 +1234,17 @@ impl ConsentStore {
         })
     }
     pub fn access_withdraw(&self, principal: &str, id: &str, now: i64) -> Result<AccessMutation> {
+        self.access_withdraw_with_reason(principal, id, None, now)
+    }
+
+    /// As for a card: only this call's own withdrawal records the reason.
+    pub fn access_withdraw_with_reason(
+        &self,
+        principal: &str,
+        id: &str,
+        reason: Option<&str>,
+        now: i64,
+    ) -> Result<AccessMutation> {
         self.transaction(|tx| {
             let mut record = load(tx, id)?.ok_or_else(|| {
                 crate::refuse("elicitation_not_owner", "ask has no matching principal")
@@ -1240,9 +1255,11 @@ impl ConsentStore {
                     "ask has no matching principal",
                 ));
             }
+            crate::record::check_withdrawal_reason(reason, false)?;
             let changed = record.pending();
             if changed {
                 record.withdrawn_by = Some(principal.into());
+                record.withdrawn_reason = reason.map(str::to_owned);
                 settle(tx, &mut record, "access_withdrawn", now)?;
             }
             Ok(AccessMutation {
@@ -1480,6 +1497,7 @@ mod phone_tests {
             answered_by: None,
             presence: None,
             withdrawn_by: None,
+            withdrawn_reason: None,
             settled_at_ms: None,
             answered_uptime_ms: None,
             unclaimed: false,

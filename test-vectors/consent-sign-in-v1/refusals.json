@@ -1575,7 +1575,7 @@
       "reply": {
         "error": {
           "code": "elicitation_invalid_request",
-          "message": "elicitation_invalid_request: reason must be access_added or omitted"
+          "message": "elicitation_invalid_request: reason must be access_added, person_stopped or omitted"
         }
       },
       "route": "requester"

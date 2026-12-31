@@ -1682,22 +1682,62 @@ async fn escalated_phone_non_user_endings_are_readable_without_a_choice() {
 }
 
 #[tokio::test]
-async fn a_permission_ask_cannot_be_withdrawn_with_a_reason() {
+async fn a_permission_ask_refuses_a_withdrawal_reason_that_is_not_for_it() {
     let f = Fixture::new(true).await;
     let worker = stamp("aft", ScopeKind::Worker);
     let id = f.ask(&worker, request(Some("allow"))).await;
-    let reply = f
-        .call(
-            &worker,
-            "consent.withdraw",
-            json!({"elicitation_id":id,"reason":"access_added"}),
-        )
-        .await;
-    assert_eq!(reply.unwrap_err(), "elicitation_invalid_request");
+    for reason in [json!("access_added"), json!("Person_stopped"), json!(null)] {
+        let reply = f
+            .call(
+                &worker,
+                "consent.withdraw",
+                json!({"elicitation_id":id,"reason":reason}),
+            )
+            .await;
+        assert_eq!(
+            reply.unwrap_err(),
+            "elicitation_invalid_request",
+            "{reason}"
+        );
+    }
     let record = f
         .ok(&worker, "consent.get", json!({"elicitation_id":id}))
         .await;
     assert_eq!(record["state"], "pending:head");
+}
+
+#[tokio::test]
+async fn a_permission_ask_says_that_the_person_stopped_it() {
+    let f = Fixture::new(true).await;
+    let head = stamp("aft", ScopeKind::Head);
+    let stopped = |id: &str| json!({"elicitation_id":id,"reason":"person_stopped"});
+    let id = f.ask(&head, request(None)).await;
+    let closed = f.ok(&head, "consent.withdraw", stopped(&id)).await;
+    assert_eq!(closed["state"], "refused:access_withdrawn");
+    assert_eq!(closed["withdrawn_reason"], "person_stopped");
+    let card = f
+        .ok(&phone(), "consent.get", json!({"elicitationId":id}))
+        .await;
+    assert_eq!(card["state"], "withdrawn");
+    assert_eq!(card["withdrawnReason"], "person_stopped");
+    // A repeat without the reason doesn't take it back.
+    let again = f
+        .ok(&head, "consent.withdraw", json!({"elicitation_id":id}))
+        .await;
+    assert_eq!(again, closed);
+
+    let mut other = request(None);
+    other["call_key"] = json!("answered-before-the-stop");
+    let id = f.ask(&head, other).await;
+    let choice = json!({"elicitationId":id,"choiceId":"deny"});
+    assert_eq!(f.ok(&phone(), "consent.answer", choice).await["ok"], true);
+    let answered = f
+        .ok(&head, "consent.get", json!({"elicitation_id":id}))
+        .await;
+    assert_eq!(answered["state"], "settled");
+    let after = f.ok(&head, "consent.withdraw", stopped(&id)).await;
+    assert_eq!(after["outcome"], "deny");
+    assert!(after.get("withdrawn_reason").is_none());
 }
 
 #[tokio::test]

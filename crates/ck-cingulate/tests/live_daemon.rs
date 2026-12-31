@@ -723,6 +723,7 @@ async fn live_daemon_catalog_contains_consent_manifest() {
             "config-plan-authors/v1",
             "config-plan-decline-does/v1",
             "consent-get-by-key/v1",
+            "withdraw-person-stopped/v1",
             "consent-own-cards/v1",
             "consent-take-over/v1",
             "sandbox-escape-approval/v1",

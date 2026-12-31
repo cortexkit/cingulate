@@ -5,7 +5,7 @@ use cingulate_decode::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
-use crate::{principal::VAULT, ScopeIdentity};
+use crate::{principal::VAULT, refuse, Result, ScopeIdentity};
 
 /// The `session.notice` purpose for an answer that arrives after the requester
 /// stopped holding the agent's call.
@@ -56,11 +56,27 @@ pub const OPERATOR_DECISION: &str = "operator decision";
 /// gave the service more access.
 pub const ACCESS_ADDED: &str = "access_added";
 
+/// The requester's reason for closing a card or a permission question whose call
+/// ended because the person stopped the Fonso.
+pub const PERSON_STOPPED: &str = "person_stopped";
+
 /// Whether an app may show why a card was withdrawn. This names the reasons that
 /// are meant for people. Any other one, such as `preview_unavailable`, says what
 /// went wrong inside Approvals; a person sees an ordinary withdrawal then.
 fn withdrawn_reason_is_for_people(reason: &str) -> bool {
-    reason == ACCESS_ADDED
+    matches!(reason, ACCESS_ADDED | PERSON_STOPPED)
+}
+
+/// Refuse a reason that a requester can't give for this card. An unknown one is
+/// refused and not dropped, so that a typo doesn't close a card in silence.
+pub(crate) fn check_withdrawal_reason(reason: Option<&str>, has_sign_in: bool) -> Result<()> {
+    let message = match reason {
+        None | Some(PERSON_STOPPED) => return Ok(()),
+        Some(ACCESS_ADDED) if has_sign_in => return Ok(()),
+        Some(ACCESS_ADDED) => "reason access_added requires a card with sign_in",
+        Some(_) => "reason must be access_added, person_stopped or omitted",
+    };
+    Err(refuse("elicitation_invalid_request", message))
 }
 
 /// One signed grant container of an approved automation install card, keyed
@@ -169,7 +185,8 @@ pub struct ElicitationRecord {
     /// temporary preview text was lost when Approvals restarted. Requester
     /// reads only.
     /// `access_added`: the requester closed a card with a sign-in button,
-    /// because the person gave more access. Apps show this one to people.
+    /// because the person gave more access. `person_stopped`: the person stopped
+    /// the Fonso that asked. Apps show these two to people.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawn_reason: Option<String>,
     pub requester: String,
@@ -613,11 +630,16 @@ impl ElicitationRecord {
     }
 
     /// The exact `session.notice` body for a settled detached card, or `None`
-    /// for a pending card or one with no chat to tell.
+    /// for a pending card or one with no chat to tell. A card that was closed
+    /// because the person stopped the Fonso has none either: the notice wakes the
+    /// Fonso, so it would start again what the person has just stopped.
     /// Beside the outcome it says in one line what was asked. It goes only to the
     /// chat that asked, which can have several cards open. It never carries
     /// `requester_ref`, the prompt, facts or any other request content.
     pub fn late_answer_notice(&self) -> Option<String> {
+        if self.withdrawn_reason.as_deref() == Some(PERSON_STOPPED) {
+            return None;
+        }
         let asker = self.late_answer_chat()?;
         let settled_at_ms = self.answered_at_ms?;
         let outcome = match self.state {

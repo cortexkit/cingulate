@@ -491,19 +491,22 @@ async fn a_later_reason_never_changes_a_settled_card() {
 }
 
 #[tokio::test]
-async fn only_access_added_on_a_sign_in_card_is_a_reason() {
+async fn a_card_without_sign_in_refuses_access_added_and_every_card_an_unknown_reason() {
     let f = Fixture::open(Some("m1")).await;
     let id = f.request(&service(), filing()).await;
     for (reason, message) in [
         (
             json!("preview_unavailable"),
-            "reason must be access_added or omitted",
+            "reason must be access_added, person_stopped or omitted",
         ),
         (
             json!("Access_added"),
-            "reason must be access_added or omitted",
+            "reason must be access_added, person_stopped or omitted",
         ),
-        (json!(""), "reason must be access_added or omitted"),
+        (
+            json!(""),
+            "reason must be access_added, person_stopped or omitted",
+        ),
         (json!(true), "reason must be a string"),
         (Value::Null, "reason must be a string"),
     ] {

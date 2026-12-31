@@ -945,10 +945,11 @@ text it doesn't hold, through the ordinary withdrawal path (state
 `withdrawn`, retraction pointer and `withdrawn` notice). Requester reads of
 that card add `withdrawn_reason: "preview_unavailable"`. It appears only on
 such cards. Operator reads and `card-settled` events never carry it, and of the
-notices only `consent_answered` does (0.87.0). The only other value is
-`access_added`, which operator reads do carry (see
-[Sign-in button](#sign-in-button-0740); 0.74.0). The filer decides whether to
-file again.
+notices only `consent_answered` does (0.87.0). The other values are
+`access_added` (see [Sign-in button](#sign-in-button-0740); 0.74.0) and
+`person_stopped` (see
+[When the person stops the Fonso](#when-the-person-stops-the-fonso-01000)), which
+operator reads do carry. The filer decides whether to file again.
 
 **The filer gets no `card-settled` event for this.** Like every withdrawal, it only
 produces the `prefrontal` one, and `consent.answers` doesn't list the card. So when
@@ -1276,8 +1277,9 @@ carry `withdrawn_reason: "access_added"`, and operator reads carry
 `withdrawnReason: "access_added"`, so an app can say what happened. Without
 `reason` a withdrawal looks as before.
 
-`access_added` is the only value, and only a card with `sign_in` takes it.
-Every other value or type, and `reason` on any other card or permission ask,
+Only a card with `sign_in` takes `access_added`. The one other value,
+[`person_stopped`](#when-the-person-stops-the-fonso-01000) (0.100.0), closes any card.
+Every other value or type, and `access_added` on any other card or permission ask,
 refuses `elicitation_invalid_request` and changes nothing. A card that is already
 settled comes back unchanged, and a card past its deadline expires without a
 reason.
@@ -1731,7 +1733,8 @@ The `head` member, which only worker asks carry, is absent:
 Apart from `asked`, the notice never carries content of the card: no
 `requester_ref`, prompt, facts or request body. A card that was never detached never produces this notice. Core
 deduplicates on `(elicitation_id, purpose)` and wakes the agent with the
-notice; that handling is core's change, made alongside this one. Delivery,
+notice; that handling is core's change, made alongside this one. A card that was closed with
+[`person_stopped`](#when-the-person-stops-the-fonso-01000) produces none either. Delivery,
 retry and refusal handling are those of the other notices above:
 `unknown_session` or `session_not_live` records the settlement as `unclaimed`
 and never blocks it.
@@ -1740,6 +1743,31 @@ The target bytes are pinned in
 [`test-vectors/consent-late-answer-v1/`](../../test-vectors/consent-late-answer-v1/README.md).
 Cingulate's implementation must produce them byte for byte, and core decodes
 them.
+
+### When the person stops the Fonso (0.100.0)
+
+When a person stops a Fonso, close its open cards. Nobody waits for the answer any more,
+and a later yes would allow something that the person has just stopped. If
+`capabilities.provides` contains `withdraw-person-stopped/v1`, say why:
+
+```json
+{"method": "consent.withdraw", "params": {"elicitation_id": "el_42", "reason": "person_stopped"}}
+```
+
+- It works for every card and permission ask that you may withdraw. A pending one becomes
+  `withdrawn` (an ask `refused:access_withdrawn`). Your reads carry
+  `withdrawn_reason: "person_stopped"`, and the apps read `withdrawnReason`, so that they can
+  say "You stopped this."
+- A card that is already settled comes back unchanged, and a card past its deadline expires
+  without a reason.
+- **After `consent.detach`, no `consent_answered` notice goes to the chat.** That notice wakes
+  the Fonso, which would start again what the person has stopped. A withdrawal without this
+  reason still sends it.
+- Leave the card open while another call waits for the same one. Only you know that.
+
+**Without the capability, leave `reason` out.** Earlier versions refuse the word with
+`elicitation_invalid_request`, and the card stays open. See the
+[samples](../../test-vectors/consent-person-stopped-v1/README.md).
 
 ### The same question from another session (0.87.0)
 

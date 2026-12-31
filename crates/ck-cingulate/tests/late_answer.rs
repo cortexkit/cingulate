@@ -620,6 +620,25 @@ async fn expiry_and_withdrawal_of_detached_cards_say_what_was_asked_and_the_outc
     );
 }
 
+/// The notice wakes the Fonso, so after a Stop it would undo what the person did.
+#[tokio::test]
+async fn a_detached_card_closed_by_the_persons_stop_does_not_wake_the_fonso() {
+    let f = Fixture::new().await;
+    let stopped = f.raise(card()).await;
+    f.detach(&stopped).await;
+    let closed = f
+        .ok(
+            &cerebellum(),
+            "consent.withdraw",
+            json!({"elicitation_id":stopped,"reason":"person_stopped"}),
+        )
+        .await;
+    assert_eq!(closed["state"], "withdrawn");
+    f.handler.timer_tick().await.unwrap();
+    f.deliver().await;
+    assert_eq!(f.late_sent(), Vec::<String>::new());
+}
+
 #[tokio::test]
 async fn never_detached_cards_send_no_late_answer_notice() {
     let f = Fixture::new().await;
