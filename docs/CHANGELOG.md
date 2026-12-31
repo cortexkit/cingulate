@@ -11,6 +11,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## 0.100.0 (ck-cingulate), 0.19.71 (cingulate-vectors)
 
+Not published on its own: 0.101.0 brings this to people.
+
 - When you stop a Fonso while its request is open, the request can close and say that you stopped it. A yes that comes
   later allows nothing, and the Fonso isn't started again. This needs the next versions of the services and of your apps.
 - When a permission is removed on all computers and one of them has left your account, the Permissions page still calls
