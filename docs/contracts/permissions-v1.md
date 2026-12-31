@@ -1327,7 +1327,11 @@ by record id and digest, in batches of no more than 64 records. It preserves
 `grant_id`, `record_digest` and `row_key`. Each object in `fleet.computers` has
 `machine_id`, `name`, `name_source`, `state`, `reason`, `result_at_ms` and
 `revision`. Names come from `callosum.computers_read` (`name_source: "paired"`)
-and fall back to `Unknown computer ‹short id›` (`"unknown"`).
+and fall back to `Unknown computer ‹short id›` (`"unknown"`). (0.100.0) A computer that
+Connected Devices doesn't name any more, for example because it left the account while a
+removal waits for it, keeps the last name that it gave out (`"last_known"`). The same holds
+for `computers` in the reply of `permissions.prepare`. Treat `name_source` as open text: a
+reader that doesn't know the word shows the name.
 
 - **(0.45.1)** `this_computer: true` appears only on the entry whose `machine_id` matches
   the id in Cingulate's daemon HELLO acknowledgement. It is omitted from all

@@ -504,7 +504,7 @@ impl Handler {
                     Statuses::new()
                 }
             },
-            self.lookup_grant_computers(machines.clone()),
+            self.lookup_known_computers(machines.clone()),
         );
         let more: BTreeSet<_> = everywhere
             .iter()
@@ -514,7 +514,7 @@ impl Handler {
             .filter(|id| !machines.contains(id))
             .collect();
         if !more.is_empty() {
-            let (found, local) = self.lookup_grant_computers(more).await;
+            let (found, local) = self.lookup_known_computers(more).await;
             names.computers.extend(found.computers);
             named_local = named_local.or(local);
         }

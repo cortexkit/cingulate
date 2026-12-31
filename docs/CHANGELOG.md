@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- When a permission is removed on all computers and one of them has left your account, the Permissions page still calls
+  that computer by its name. Before, it was "Unknown computer" and the start of its id.
+
 ## 0.99.0 (ck-cingulate), 0.19.70 (cingulate-vectors)
 
 - The history says what a request warned you about, for example that you had removed this automation before.

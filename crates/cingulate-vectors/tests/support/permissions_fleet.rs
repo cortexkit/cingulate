@@ -348,7 +348,7 @@ pub async fn list_cases() -> Vec<(&'static str, Value)> {
         vector(LIST, request, renamed.clone()),
     ));
 
-    *runtime.status.lock().unwrap() = None;
+    let status = runtime.status.lock().unwrap().take();
     let request = json!({"since_version":renamed["version"]});
     let failed = list(&fixture.handler, request.clone()).await;
     assert_eq!(grant(&failed)["fleet_status_unavailable"], true);
@@ -359,8 +359,18 @@ pub async fn list_cases() -> Vec<(&'static str, Value)> {
     );
     cases.push((
         "served-list-status-unavailable",
-        vector(LIST, request, failed),
+        vector(LIST, request, failed.clone()),
     ));
+
+    // The other computer leaves the account before the removal reached it.
+    *runtime.status.lock().unwrap() = status;
+    runtime.computers_read.lock().unwrap()["computers"] = json!([]);
+    let request = json!({"since_version":failed["version"]});
+    let gone = list(&fixture.handler, request.clone()).await;
+    let computer = &grant(&gone)["fleet"]["computers"][1];
+    assert_eq!(computer["name"], "Cedar");
+    assert_eq!(computer["name_source"], "last_known");
+    cases.push(("served-list-computer-gone", vector(LIST, request, gone)));
     cases
 }
 

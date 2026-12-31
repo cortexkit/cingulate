@@ -800,7 +800,7 @@ impl Handler {
             }
         }
         let ((computers, _), mut names) = tokio::join!(
-            self.lookup_grant_computers(machine_ids),
+            self.lookup_known_computers(machine_ids),
             self.record_holder_names(records.iter().map(|(_, read)| read.as_ref())),
         );
         names.computers = computers.computers;

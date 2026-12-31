@@ -49,6 +49,7 @@ struct Modules {
     /// What Connected Devices reports, by record id. `None`: it doesn't answer.
     states: StdMutex<Option<BTreeMap<String, Value>>>,
     without_removal_everywhere: AtomicBool,
+    laptop_left_the_account: AtomicBool,
     calls: StdMutex<Vec<String>>,
 }
 
@@ -137,10 +138,14 @@ impl PermissionsRuntime for Modules {
                 if let Some(clock) = self.advance_on_names.lock().unwrap().take() {
                     clock.0.fetch_add(1, Ordering::SeqCst);
                 }
-                Ok(json!({
+                let mut read = json!({
                     "self":{"machine_id":STUDIO,"fingerprint":STUDIO,"name":"Studio"},
                     "computers":[{"machine_id":LAPTOP,"fingerprint":LAPTOP,"name":"Laptop"}],
-                }))
+                });
+                if self.laptop_left_the_account.load(Ordering::SeqCst) {
+                    read["computers"] = json!([]);
+                }
+                Ok(read)
             }
             _ => Err(PermissionsCallError::Unreachable),
         }
@@ -1287,6 +1292,22 @@ async fn a_confirmation_is_the_same_permission_with_an_id_made_from_the_old_reco
     );
     assert_eq!(reply["names"], json!({}));
     assert!(reply.get("subject_names").is_none());
+}
+
+#[tokio::test]
+async fn a_computer_that_left_the_account_keeps_its_name_in_the_reply_for_signing() {
+    let (_dir, page) = Page::with_store().await;
+    let rows = page.waiting("plexus", &Permission::new(1));
+    page.prepare("confirm", &rows).await.unwrap();
+    page.modules
+        .laptop_left_the_account
+        .store(true, Ordering::SeqCst);
+    let reply = page.prepare("confirm", &rows).await.unwrap();
+    assert_eq!(
+        reply["computers"],
+        json!({STUDIO:{"name":"Studio","name_source":"paired"},
+            LAPTOP:{"name":"Laptop","name_source":"last_known"}})
+    );
 }
 
 /// The old permission never took effect where it waits, so there the ones that it

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::Ordering;
 
 use cingulate_decode::{lowercase_hex, Refusal};
+use cingulate_grant::{Name, Names};
 use cingulate_store::{
     DeviceName, HistoryDevice, HistoryFilter, HistoryNames, HistoryPermission, HistoryPerson,
     HistoryPosition,
@@ -206,6 +207,43 @@ impl Handler {
                 .extend((kept.into_iter()).map(|(key, (kept, _))| (gone[&key].clone(), kept.name)));
         }
         names
+    }
+
+    /// The names of these computers for the Permissions page, by machine id, and this
+    /// computer's own id. A computer that left the account keeps the last name that
+    /// Connected Devices gave out: its rows stay while a removal waits for it.
+    pub(super) async fn lookup_known_computers(
+        &self,
+        machine_ids: BTreeSet<String>,
+    ) -> (Names, Option<String>) {
+        let generation = self.inner.history_generation.load(Ordering::Relaxed);
+        let (mut names, local) = self.lookup_grant_computers(machine_ids.clone()).await;
+        let seen = (names.computers.iter())
+            .map(|(id, name)| {
+                let (name, class) = (name.name.clone(), Some("computer".into()));
+                (id.clone(), DeviceName { name, class })
+            })
+            .collect();
+        self.keep_names(&seen, generation).await;
+        let gone: Vec<_> = (machine_ids.iter())
+            .filter(|id| !names.computers.contains_key(*id))
+            .map(String::as_str)
+            .collect();
+        if !gone.is_empty() {
+            let kept = self
+                .with_store(|store| store.device_names(gone))
+                .await
+                .unwrap_or_default();
+            for (id, (kept, _)) in kept {
+                let source = "last_known".into();
+                let name = Name {
+                    name: kept.name,
+                    source,
+                };
+                names.computers.insert(id, name);
+            }
+        }
+        (names, local)
     }
 
     /// What is known about these devices: the names that Connected Devices gives

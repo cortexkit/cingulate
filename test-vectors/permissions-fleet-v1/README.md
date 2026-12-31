@@ -49,6 +49,12 @@ no record, so since 0.76.0 it shows `failed` with Approvals' own code
 `no_removal_record`. The completed and precedence samples show
 `record` and `complete` without `failed`, including both arrival orders.
 
+## Added in ck-cingulate 0.100.0
+
+[`served-list-computer-gone`](served-list-computer-gone.json): a computer left the account
+while a permission was shared with it. Connected Devices doesn't name it any more, and its
+row keeps the last name with `name_source: "last_known"`.
+
 Regenerate with `cargo run -p cingulate-vectors --example generate_vectors --locked`.
 Add `-- --check` to compare the generated corpus without rewriting it.
 
