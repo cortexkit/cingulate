@@ -4,6 +4,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+## 0.101.0 (ck-cingulate), 0.19.72 (cingulate-vectors)
+
 - After you allow something, an app says that it's waiting for the Fonso only while a report can still come. On many
   requests none ever comes, for example for a saved password, and the sentence stood there for good.
 - Approvals no longer says "approved, not executed" about a request whose service never reports what became of it.
