@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use cingulate_grant::{hour_grant, Decision, GrantPayload, Holder, Row, SubjectKind};
 use cingulate_statements::{Body, Coverage, Retained, Scope, Statement, StatementError};
-use cortexkit_fleet_records::{Grant, Record};
+use cortexkit_fleet_records::{Grant, Record, MAX_DIGESTS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -297,7 +297,7 @@ pub(super) fn decode(
     }
     let mut request = if let Some(batch) = fields.get("records") {
         GrantRequest::Batch(GrantBatch {
-            records: entries(batch, "records", 2, 32)?,
+            records: entries(batch, "records", 2, MAX_DIGESTS)?,
             subject_names: None,
         })
     } else if let Some(alternatives) = fields.get("alternatives") {

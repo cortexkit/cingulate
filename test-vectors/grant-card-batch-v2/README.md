@@ -17,6 +17,7 @@ the live frame wraps it in `{"result": …}`.** `error` is the refusal's `code` 
 | `two-records.json` | A card with an agent's secret and an automation's secret. |
 | `six-records.json` | The vault's own filing when a person switches to secrets on all computers: one agent and five automations keep what they can use. |
 | `plugins.json` | Service Connections' own filing when a computer joins the person's others: one agent keeps an address that it may write to without asking, another one a plugin and a tool that it may use without asking. `list_pending` has the open cards as they are served to an app that knows this kind of card and to an older one. `filed_again` is the same card after the person had taken one permission away: a new card in place of the first, and its approval. |
+| `most-records.json` | Service Connections' longest card, with 64 permissions, one record each (0.100.0). `get` is the served card on a paired phone, `answer` its approval. |
 | `signing-input.json` | What each device signs for the first two cards. |
 | `rsa-answer.json` | The card with two records, answered by a paired desktop with an RSA-2048 key. |
 | `signature-list-member.json` | The same card with `signatureList: true` and, for three reasons, `false`; and two cards without the member. |

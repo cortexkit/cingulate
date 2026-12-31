@@ -2362,7 +2362,11 @@ names at least one app and none that lacks it.
 [That hour counts from the yes](consent-phone-v2.md#an-hour-from-the-yes-0870), too.
 
 When `catalog.list` advertises `grant-card-batch/v1`, `grant.records` instead
-carries 2–32 closed `{record_b64url, payload_b64url}` entries. It excludes the
+carries 2–64 closed `{record_b64url, payload_b64url}` entries. **More than 32 only when
+`catalog.list` advertises `grant-card-batch-64/v1` (0.100.0);** earlier versions refuse
+such a filing. An app that can't review so many yet shows the card and offers only the no.
+So look in `consent.app_features` whether every app names `grant-card-batch-64`, and
+otherwise file two cards. A batch excludes the
 single-record members, alternatives, local choices and local statement. Mixed
 holders and per-record computers are allowed. The payloads share one decision;
 since 0.70.0 it must be `keep_existing`, the only batch that apps have a page

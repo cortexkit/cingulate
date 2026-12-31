@@ -11,6 +11,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - The history names the service that asked, for example "Spending Tracker". Before, some entries said
   "reserved:astrocyte".
 - For developers: `withdraw-person-stopped/v1`. `consent.withdraw` takes `reason: "person_stopped"`.
+- For developers: `grant-card-batch-64/v1`. A card for keeping permissions holds up to 64 of them instead of 32.
 
 ## 0.99.0 (ck-cingulate), 0.19.70 (cingulate-vectors)
 

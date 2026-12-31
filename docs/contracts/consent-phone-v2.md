@@ -1854,7 +1854,8 @@ Only a settings card opens again when its signature can't be verified: see
 ### Alternative and batch grant cards (0.55.0)
 
 Declare `grant-card-alternatives` for alternatives and `grant-card-batch` for
-batch cards, in addition to `grant-card` and the existing `grant-card-secrets`
+batch cards (and `grant-card-batch-64` beside it once the app can review and sign up to 64
+records on one card instead of 32; 0.100.0), in addition to `grant-card` and the existing `grant-card-secrets`
 and `grant-card-groups` as required by any entry. An older reader sees no list
 record or watch item, even on removal. Get refuses `elicitation_not_found` and
 answer refuses `elicitation_grant_card_required`, as for other missing grant

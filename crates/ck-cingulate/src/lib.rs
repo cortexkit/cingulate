@@ -495,6 +495,9 @@ fn manifest_with_provenance(provenance: ManifestProvenance) -> ModuleManifest {
                 "grant-card/v1".into(),
                 "grant-card-alternatives/v1".into(),
                 "grant-card-batch/v1".into(),
+                // Such a card holds up to 64 records. Earlier versions refuse more
+                // than 32, so a filer waits for this.
+                "grant-card-batch-64/v1".into(),
                 // An app checks for this before it asks the person to verify who
                 // they are, since not every computer is updated at the same time.
                 signature_list::CAPABILITY.into(),

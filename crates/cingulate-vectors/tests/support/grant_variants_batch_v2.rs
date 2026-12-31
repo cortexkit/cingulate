@@ -69,6 +69,11 @@ impl Card {
         }
     }
 
+    /// Its longest filing: 64 permissions, one record each.
+    pub fn most() -> Self {
+        Self::of_service_connections("card-most.json")
+    }
+
     /// A card with this many small records.
     pub fn many(count: usize) -> Self {
         let [record, ..] = inputs();
@@ -280,6 +285,19 @@ async fn member(card: &Card) -> Value {
     let one = member_case(Modules::Current, read(&f, &id).await, None);
     cases.insert("one-signed-thing".into(), one);
     Value::Object(cases)
+}
+
+/// The longest card as an app reads it, with its approval. What the filer reads
+/// afterwards has over half a megabyte, because each container names every digest,
+/// so it's checked and not recorded.
+async fn longest() -> Value {
+    let card = Card::most();
+    let (f, id) = card.file().await;
+    let get = read(&f, &id).await;
+    let records = get["reply"]["grant"]["records"].as_array().unwrap();
+    assert_eq!(records.len(), 64);
+    let approval = approved(&card, &grant_card::phone(), &Device::p256(7)).await;
+    json!({"get":get,"answer":approval["answer"]})
 }
 
 async fn served(card: &Card) -> Value {
@@ -519,6 +537,7 @@ pub async fn generate() -> BTreeMap<String, Vec<u8>> {
     sample["list_pending"] = lists(&plugins).await;
     sample["filed_again"] = filed_again(&plugins).await;
     values.insert("plugins.json".into(), sample);
+    values.insert("most-records.json".into(), longest().await);
     let rsa = Device::rsa();
     inputs[cards[0].name]["paired-desktop-rsa"] = rsa.signing_input(&cards[0].signed_things());
     values.insert("signing-input.json".into(), Value::Object(inputs));

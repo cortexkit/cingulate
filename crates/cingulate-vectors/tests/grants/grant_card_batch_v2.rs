@@ -17,7 +17,7 @@ async fn batch_list_vectors_match_real_handler() {
 
 #[tokio::test]
 async fn one_signature_covers_the_smallest_and_the_largest_card() {
-    for count in [2, 32] {
+    for count in [2, 64] {
         for device in [Device::p256(7), Device::rsa()] {
             let card = Card::many(count);
             let (f, id) = card.file().await;
@@ -38,29 +38,47 @@ async fn one_signature_covers_the_smallest_and_the_largest_card() {
     }
 }
 
-/// A full card leaves no room for another digest, and a list that is itself
-/// well formed still has to match the card.
+/// Each record is a permission that somebody has to read, and one signature covers no
+/// more than 64.
+#[tokio::test]
+async fn a_card_with_more_records_than_one_signature_covers_is_refused() {
+    let card = Card::many(65);
+    let f = Card::two().file().await.0;
+    let refusal = f
+        .call(
+            &grant_card::filer("claustrum"),
+            "consent.request",
+            card.filing,
+        )
+        .await
+        .unwrap_err();
+    let message = refusal.to_string();
+    assert!(message.contains("grant.records"), "{message}");
+    assert!(message.contains("expected 2–64 entries"), "{message}");
+}
+
+/// A list that is itself well formed still has to match the card.
 #[tokio::test]
 async fn a_list_holds_exactly_the_records_of_a_large_card() {
     let device = Device::p256(7);
     let phone = grant_card::phone();
     let foreign = digest(b"not on this card");
-    let full = Card::many(32);
-    let (f, id) = full.file().await;
-    let digests = full.digests();
+    let large = Card::many(32);
+    let (f, id) = large.file().await;
+    let digests = large.digests();
     let message = "grantListSignature.digests must hold the digest of every record";
     refused(
         &f,
         &phone,
-        full.approve(&id, &device, &digests[1..]),
+        large.approve(&id, &device, &digests[1..]),
         message,
     )
     .await;
     let replaced = [&digests[1..], std::slice::from_ref(&foreign)].concat();
-    refused(&f, &phone, full.approve(&id, &device, &replaced), message).await;
+    refused(&f, &phone, large.approve(&id, &device, &replaced), message).await;
     let extra = [&digests[..], &[foreign]].concat();
     let message = "grantListSignature.digests holds a digest that is not of a record";
-    refused(&f, &phone, full.approve(&id, &device, &extra), message).await;
+    refused(&f, &phone, large.approve(&id, &device, &extra), message).await;
 }
 
 /// Repeating the same list returns `alreadyAnswered`; another signature over
