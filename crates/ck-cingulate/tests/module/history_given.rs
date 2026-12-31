@@ -476,19 +476,13 @@ async fn recorded_presses_of_service_connections_show_what_was_given() {
     );
 }
 
-/// What Credential Vault really sends for commands in the terminal. It sends a report
-/// again until it gets an answer, so each one comes twice here.
-#[tokio::test]
-async fn recorded_terminal_commands_of_the_vault_show_what_changed() {
+/// The entries for what Credential Vault really sends for commands in the terminal. It
+/// sends a report again until it gets an answer, so each one comes twice here.
+async fn terminal_entries(reports: [&str; 4]) -> Vec<Value> {
     let f = Fixture::open(None).await;
     let vault = stamp("reserved:claustrum");
     let mut read = Vec::new();
-    for recorded in [
-        include_str!("../fixtures/service-terminal-history-v1/given-relaxed.json"),
-        include_str!("../fixtures/service-terminal-history-v1/given-verified.json"),
-        include_str!("../fixtures/service-terminal-history-v1/removed-unverified.json"),
-        include_str!("../fixtures/service-terminal-history-v1/removed-overflow.json"),
-    ] {
+    for recorded in reports {
         let recorded: Value = serde_json::from_str(recorded).unwrap();
         assert_eq!(recorded["reporter"]["principal"], "reserved:claustrum");
         let [report] = recorded["reports"].as_array().unwrap().as_slice() else {
@@ -504,12 +498,26 @@ async fn recorded_terminal_commands_of_the_vault_show_what_changed() {
         assert_eq!(entries.len(), read.len() + 1);
         read.push(entries[0].clone());
     }
-    let details = |entry: &Value| -> Vec<(String, String)> {
-        (entry["details"].as_array().unwrap().iter())
-            .map(|row| ["label", "value"].map(|key| row[key].as_str().unwrap().to_owned()))
-            .map(|[label, value]| (label, value))
-            .collect()
-    };
+    read
+}
+
+fn details(entry: &Value) -> Vec<(String, String)> {
+    (entry["details"].as_array().unwrap().iter())
+        .map(|row| ["label", "value"].map(|key| row[key].as_str().unwrap().to_owned()))
+        .map(|[label, value]| (label, value))
+        .collect()
+}
+
+/// Up to 0.11, Credential Vault sends the text of its list, which says "this credential".
+#[tokio::test]
+async fn recorded_terminal_commands_of_the_vault_show_what_changed() {
+    let read = terminal_entries([
+        include_str!("../fixtures/service-terminal-history-v1/given-relaxed.json"),
+        include_str!("../fixtures/service-terminal-history-v1/given-verified.json"),
+        include_str!("../fixtures/service-terminal-history-v1/removed-unverified.json"),
+        include_str!("../fixtures/service-terminal-history-v1/removed-overflow.json"),
+    ])
+    .await;
     let reads = "can read the secret of this credential";
     let one = |with: [&str; 2], about: &str, on: &str| -> Vec<(String, String)> {
         [
@@ -580,4 +588,38 @@ async fn recorded_terminal_commands_of_the_vault_show_what_changed() {
         64
     );
     assert_eq!(rest[0], ("Permission".into(), "and 2 more".into()));
+}
+
+/// From 0.12 on, each text names its key. Then the key isn't said twice in a line.
+#[tokio::test]
+async fn terminal_commands_whose_texts_name_the_key_are_shown_as_they_are() {
+    let read = terminal_entries([
+        include_str!("../fixtures/service-terminal-history-v1.1/given-relaxed.json"),
+        include_str!("../fixtures/service-terminal-history-v1.1/given-verified.json"),
+        include_str!("../fixtures/service-terminal-history-v1.1/removed-unverified.json"),
+        include_str!("../fixtures/service-terminal-history-v1.1/removed-overflow.json"),
+    ])
+    .await;
+    let reads = |key: &str| format!("can read the secret of apikey:openai:{key}");
+    for (entry, did, key) in [
+        (&read[0], "Allowed", "relaxed-notes"),
+        (&read[1], "Allowed", "checked-notes"),
+        (&read[2], "Revoked", "relaxed-notes"),
+    ] {
+        assert_eq!(entry["summary"], format!("{did} · {}", reads(key)));
+        let permission = ("Permission".into(), reads(key));
+        assert!(details(entry).contains(&permission), "{entry}");
+    }
+
+    let many = &read[3];
+    assert_eq!(
+        many["summary"],
+        format!("Revoked · {} · and 65 more", reads("sample-47"))
+    );
+    let rows = details(many);
+    let keys: std::collections::BTreeSet<_> = (rows.iter())
+        .filter(|(label, _)| label == "Permission")
+        .filter_map(|(_, text)| text.strip_prefix("can read the secret of apikey:openai:sample-"))
+        .collect();
+    assert_eq!(keys.len(), 64);
 }
