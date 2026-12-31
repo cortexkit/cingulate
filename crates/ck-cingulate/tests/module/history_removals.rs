@@ -526,6 +526,43 @@ async fn recorded_removal_reports_read_well_in_the_history() {
     );
 }
 
+/// What Browser and Computer Use sends when a person only takes calendars or reminder lists
+/// away from a Fonso. The labels say how many there were and name none of them. Every
+/// recording has the same id, so each one gets a history of its own.
+#[tokio::test]
+async fn recorded_removals_from_an_ability_say_how_many_and_that_nobody_was_checked() {
+    let reports: Vec<Value> = serde_json::from_str(include_str!(
+        "../fixtures/service-ability-removals-v1/reports.json"
+    ))
+    .unwrap();
+    let mut read = Vec::new();
+    for report in &reports {
+        let f = Fixture::open(None).await;
+        f.clock.set(1_798_700_000_000);
+        assert_eq!(report["method"], METHOD);
+        send(&f, &stamp("reserved:cerebellum"), report["params"].clone()).await;
+        let [entry] = entries(&f, json!({})).await.try_into().unwrap();
+        assert_eq!(
+            entry["answeredBy"],
+            json!({"kind":"person","place":"this_computer"})
+        );
+        let details = entry["details"].as_array().unwrap();
+        assert!(details.contains(
+            &json!({"label":"Revoked with","value":"Keeping fewer choices for the ability"})
+        ));
+        read.push(entry["summary"].as_str().unwrap().to_owned());
+    }
+    assert_eq!(
+        read,
+        [
+            "Revoked · Calendar: 1 calendar",
+            "Revoked · Calendar: 2 calendars",
+            "Revoked · Reminders: 1 reminder list",
+            "Revoked · Reminders: 2 reminder lists",
+        ]
+    );
+}
+
 /// Every sentence that two services have for a permission keeps its words in the history,
 /// if the row had them. A title that had to be cut in English has the whole one.
 #[tokio::test]
