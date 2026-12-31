@@ -16,6 +16,7 @@
           "answeredAtMs": 10000,
           "answeredChoiceId": "create_once",
           "answeredDevice": "22222222222222222222222222222222",
+          "awaitsExecutionUntilMs": 1810000,
           "createdAtMs": 10000,
           "default": "deny",
           "elicitationId": "el_1",

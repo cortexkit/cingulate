@@ -387,6 +387,11 @@ Required params: string `elicitation_id` and string `execution`, one of
 requester record with the stored `execution`. The module does not execute
 anything, and reporting adds no new answer-log row/cursor.
 
+`executed` means that what the person allowed has begun. It says nothing about how that went
+on or ended, so a requester can report as soon as a command has started.
+`approved_not_executed` means that it never began, and `outcome_unknown` that the requester
+can't tell.
+
 **Flow decisions cannot report execution**, even if answered:
 `elicitation_invalid_execution`. That code also covers an unsupported execution
 string. For other kinds, the card must already be answered or the refusal is
@@ -417,8 +422,10 @@ whereas the backstop only infers non-execution from session liveness.
 
 On the maintenance cadence, Cingulate itself records
 `execution: "approved_not_executed"`, `execution_reason: "session_ended"` for a
-retained, answered card of kind `consent` with no execution report whose recorded
-asker scope has definitely ended. The asker is the scope stamped at
+retained card of kind `consent` that the person allowed, with no execution report, whose
+recorded asker scope has definitely ended. Since 0.101.0 it does so only for services that
+report (Browser and Computer Use, and Service Connections except for calls from another
+computer): on a card of another service, a missing report says nothing. The asker is the scope stamped at
 `consent.request` (a worker's own scope, not its parent). Liveness follows the
 permission-ask `scope.describe` rules: an ended scope, a replaced epoch, or a
 definitively non-live scope counts; unknown, unsynced or unreachable liveness

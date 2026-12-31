@@ -2806,11 +2806,68 @@ fn person_notice_failure_rolls_back_filing_and_answer() {
     assert_eq!(store.access_notices(101).unwrap()[0].purpose, "escalated");
 }
 
+/// A service that says what became of a yes.
+fn reporting_identity() -> RequestIdentity {
+    RequestIdentity {
+        requester: "reserved:cerebellum".into(),
+        ..scoped_identity()
+    }
+}
+
+#[test]
+fn only_a_yes_that_somebody_reports_on_gets_the_backstop() {
+    let scratch = Scratch::new();
+    let (store, _) = scratch.open(100);
+    let mut federated = reporting_identity();
+    federated.requester = "reserved:plexus".into();
+    federated.subject.federated = Some(json!({"device": "0123456789abcdef0123456789abcdef"}));
+    let never = RequestIdentity {
+        requester: "reserved:broca".into(),
+        ..scoped_identity()
+    };
+    for (owner, choice) in [
+        (reporting_identity(), "deny"),
+        (never, "allow_once"),
+        (federated, "allow_once"),
+    ] {
+        let id = store
+            .create(&owner, request(), 100)
+            .unwrap()
+            .record
+            .elicitation_id;
+        store.answer(&id, choice, 102).unwrap();
+        let page = store.execution_candidates(None, 16, 103).unwrap();
+        assert!(page.records.is_empty(), "{} {choice}", owner.requester);
+        store.execution_session_ended(&id, 103).unwrap();
+        let record = store.get_phone(&id, 103).unwrap().unwrap();
+        assert_eq!(record.execution, None, "{} {choice}", owner.requester);
+    }
+    for requester in ["reserved:cerebellum", "reserved:plexus"] {
+        let owner = RequestIdentity {
+            requester: requester.into(),
+            ..scoped_identity()
+        };
+        let id = store
+            .create(&owner, request(), 100)
+            .unwrap()
+            .record
+            .elicitation_id;
+        store.answer(&id, "allow_once", 102).unwrap();
+        store.execution_session_ended(&id, 103).unwrap();
+        let record = store.get_phone(&id, 103).unwrap().unwrap();
+        assert_eq!(
+            record.execution.as_deref(),
+            Some("approved_not_executed"),
+            "{requester}"
+        );
+    }
+}
+
 #[test]
 fn execution_backstop_installs_only_on_retained_generic_answers() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
-    let owner = scoped_identity();
+    let owner = reporting_identity();
     let id = store
         .create(&owner, request(), 100)
         .unwrap()
@@ -2880,7 +2937,7 @@ fn execution_backstop_installs_only_on_retained_generic_answers() {
 fn execution_backstop_never_overwrites_a_requester_report() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
-    let owner = scoped_identity();
+    let owner = reporting_identity();
     let id = store
         .create(&owner, request(), 100)
         .unwrap()
@@ -2907,7 +2964,7 @@ fn execution_backstop_never_overwrites_a_requester_report() {
 fn requester_report_replaces_session_ended_backstop() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
-    let owner = scoped_identity();
+    let owner = reporting_identity();
     let id = store
         .create(&owner, request(), 100)
         .unwrap()
@@ -2932,7 +2989,7 @@ fn requester_report_racing_session_ended_backstop_keeps_exactly_one_report() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
     let store = Arc::new(store);
-    let owner = scoped_identity();
+    let owner = reporting_identity();
     for _ in 0..24 {
         let id = store
             .create(&owner, request(), 100)
@@ -2968,7 +3025,7 @@ fn requester_report_racing_session_ended_backstop_keeps_exactly_one_report() {
 fn execution_scan_bounds_ineligible_rows_and_reaches_later_answers() {
     let scratch = Scratch::new();
     let (store, _) = scratch.open(100);
-    let owner = scoped_identity();
+    let owner = reporting_identity();
     // Answered cards that already have their report: looked at, never returned.
     for _ in 0..39 {
         let reported = store.create(&owner, request(), 100).unwrap().record;

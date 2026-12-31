@@ -17,6 +17,7 @@
             "answeredAtMs": 11000,
             "answeredChoiceId": "run_once",
             "answeredSurface": "operator_app",
+            "awaitsExecutionUntilMs": 1811000,
             "createdAtMs": 10000,
             "default": "decline",
             "elicitationId": "el_1",

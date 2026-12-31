@@ -641,7 +641,7 @@ fn transient_preview_manifest_covers_exact_bytes() {
     let name = "transient-preview-v1";
     pin(
         name,
-        "b2bfdee7b4d0da7a6b51b758476634d40fd250e7c37dcb23821ddf3d5c623050",
+        "59fae93d9f29828f0adc2a463eca889a51d02e64a22443b5a887a106a69437f9",
     );
     coverage(name, 13);
 }
@@ -651,7 +651,7 @@ fn transient_preview_once_manifest_covers_exact_bytes() {
     let name = "transient-preview-once-v1";
     pin(
         name,
-        "beca936614abbe66010c44e329e5c92a4a97173af29c52bea46b71e04ef1a55b",
+        "9fe9f1bc28e24e33d58208fb9a384e3b2d157044564166377c5d2255e9ef91a4",
     );
     coverage(name, 6);
 }
@@ -661,7 +661,7 @@ fn option_grant_manifest_covers_exact_bytes() {
     let name = "option-grant-v1";
     pin(
         name,
-        "d9f99f20042f5a8a87eb09051120bac402042df5fdb1963f3955c73aa5ae155f",
+        "e92450f63de448bbed64205f68f6580848ebf4625d4a42ead296c6621d252002",
     );
     coverage(name, 7);
 }
@@ -681,7 +681,7 @@ fn option_presence_manifest_covers_exact_bytes() {
     let name = "option-presence-v1";
     pin(
         name,
-        "34ccdcaaddd8cb0f2d6d2ea4b21db4f09a8915792740e6435bd2e64c3835824c",
+        "7799f98f2c62aa7711ecdf9fee35258a33960a870d01f76f2499f5db1d520089",
     );
     coverage(name, 6);
 }
@@ -691,7 +691,7 @@ fn card_check_setting_manifest_covers_exact_bytes() {
     let name = "card-check-setting-v1";
     pin(
         name,
-        "48a0b19951f4768d4639b6609e33dc67bda6f3124c58f3a1c970133c3ffd95cf",
+        "898aebfb6fef727ec7007900552fecf366ff5cf6cf419c5b5150b5d91153ae30",
     );
     coverage(name, 9);
 }
@@ -741,7 +741,7 @@ fn phone_ordinary_cards_manifest_covers_exact_bytes() {
     let name = "phone-ordinary-cards-v1";
     pin(
         name,
-        "cecf0eb2be548afa50c8b11c4a6dd0cc175fbac603b94b9324c8f19a094f7f5b",
+        "c11f069d92e950b050ab3c129b0b19bcc2a89e29d1f8dbeb81a8819c27d3b1ae",
     );
     coverage(name, 7);
 }
@@ -847,7 +847,7 @@ fn served_time_manifest_covers_exact_bytes() {
     let name = "served-time-v1";
     pin(
         name,
-        "852f02ab35aa7ac96e6ad7877624d2833bc8e72a8342d8030ca898e163d68ea0",
+        "b68d6163b2d6ca806bab4d4bdd7a7f44837a6a64bfe445d6093356a05bae6842",
     );
     coverage(name, 3);
 }
@@ -857,7 +857,7 @@ fn windows_paths_manifest_covers_exact_bytes() {
     let name = "windows-paths-v1";
     pin(
         name,
-        "5f0158c8624139689b810bf9fd39d66f1c8a518111aa9f140e94a5c6ed795ef7",
+        "55179c41ddbc72e8413abbef66771ca607b87f7c453848f5c4358ed569850d6a",
     );
     coverage(name, 7);
 }
@@ -900,6 +900,16 @@ fn folder_choice_manifest_is_pinned_and_covers_exact_bytes() {
         "37673808465d79cb92614634ea5a86872fffeb778fcf0d4d3a6dfbe297fe2d17",
     );
     coverage(name, 4);
+}
+
+#[test]
+fn consent_awaits_execution_manifest_is_pinned_and_covers_exact_bytes() {
+    let name = "consent-awaits-execution-v1";
+    pin(
+        name,
+        "1716f9c12452c4e260f875160d8536d7a7bd642776f5bc876ee8add6643a4e49",
+    );
+    coverage(name, 2);
 }
 
 #[test]
@@ -977,7 +987,7 @@ fn gmail_send_card_manifest_covers_exact_bytes() {
     let name = "gmail-send-card-served-v1";
     pin(
         name,
-        "a36bfc7fbc4a64773737d648edd1ec0922441ba11b70cb87b6d0ec7e07a5cc25",
+        "e4dc8902f982ca662060e1207b596f289f093fcbe1e3fe55534dca7afaa02748",
     );
     coverage(name, 23);
 }
@@ -987,7 +997,7 @@ fn gmail_send_card_v2_manifest_covers_exact_bytes() {
     let name = "gmail-send-card-served-v2";
     pin(
         name,
-        "1f9860cb56cfd9aa72ebe9a017f4e0b160e1e85cdcca8796883aeacc5a0c9d49",
+        "c47332db76082bd70045ff18e1c2c9e63430dac3d6a82e5fe835b681d81b5250",
     );
     coverage(name, 35);
 }
@@ -997,7 +1007,7 @@ fn apple_mail_send_card_manifest_covers_exact_bytes() {
     let name = "apple-mail-send-card-served-v1";
     pin(
         name,
-        "49dfd7778d7acd16d8b30895a8ecbdd3b605711cdf11861302ca1f63d3e717fd",
+        "cd2381a1572a52500be57007eba8109ef83ca102761138f30fd7afc71a6d74e3",
     );
     coverage(name, 11);
 }
@@ -1016,7 +1026,7 @@ fn answer_uptime_manifest_covers_exact_bytes() {
 fn danger_option_group_manifest_hash_is_pinned() {
     pin(
         "danger-option-group-v1",
-        "379b7ee933860ac6886f175e1735afccc3598518a04d4314db4f8aa8fbbf7088",
+        "098538145d4bf3907dfdb782a0b834e1347bb11007ac2f65af86080504ddcd34",
     );
 }
 
@@ -1037,7 +1047,7 @@ fn danger_option_group_manifest_covers_exact_bytes() {
 fn consent_outcomes_refs_manifest_covers_exact_bytes() {
     pin(
         "consent-outcomes-refs-v1",
-        "3a3c4e78ca012a94ace84baa65ee18e8ba69269d66203f62b92977eb2adeea3d",
+        "8d3d511c8e95607619e224d290d409717a2bd1d37a60ec292c74537c844426e8",
     );
     coverage("consent-outcomes-refs-v1", 41);
 }

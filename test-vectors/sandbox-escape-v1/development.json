@@ -75,6 +75,7 @@
           "answeredAtMs": 1800000000000,
           "answeredChoiceId": "run_once",
           "answeredDevice": "00000000000000000000000000000000",
+          "awaitsExecutionUntilMs": 1800001800000,
           "createdAtMs": 1800000000000,
           "default": "decline",
           "elicitationId": "el_1",

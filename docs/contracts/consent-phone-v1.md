@@ -96,7 +96,8 @@ nested payload keys are not recursively renamed.
 | `state` | `pending`, `answered`, `expired`, or `withdrawn`. |
 | `answeredAtMs` | Optional integer settlement time; omitted while pending. Expiry uses the card's deadline, not the later sweep time. |
 | `answeredChoiceId` | Optional string; present after an answer. Expired and withdrawn cards have no selected choice, even though expiry denies. |
-| `execution` | Optional string requester-reported execution outcome: `executed`, `approved_not_executed`, or `outcome_unknown`. Omitted until reported. |
+| `execution` | Optional string requester-reported execution outcome: `executed` (it has begun; how it ended isn't said), `approved_not_executed`, or `outcome_unknown`. Omitted until reported. |
+| `awaitsExecutionUntilMs` (0.101.0) | Optional integer Unix milliseconds: until then a report can still come. Present only after a yes, on a card whose service reports, and gone once `execution` is there. See [Waiting for a report](consent-phone-v2.md#waiting-for-a-report-01010). |
 | `executionReason` | Optional open-set lowercase snake_case code reported with `approved_not_executed`; absent when no reason was supplied. See the requester execution-report contract. |
 | `blockUntilMs` | Optional integer, only on pending cards with an active requester wait. The latest wait deadline, capped at card expiry only if one exists; indicates how long a requester is currently waiting, not an approval, a lease or an extension of expiry. Disappears when the last wait is dropped. Conditional polling accounts for it. |
 

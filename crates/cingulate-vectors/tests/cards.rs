@@ -10,6 +10,8 @@ mod access;
 mod answer_history;
 #[path = "support/answer_uptime.rs"]
 mod answer_uptime;
+#[path = "support/awaits_execution.rs"]
+mod awaits_execution;
 #[path = "support/card_check_setting.rs"]
 mod card_check_setting;
 #[path = "support/card_pick_layers.rs"]
@@ -82,6 +84,7 @@ mod cards {
     mod answer_any_device;
     mod answer_history;
     mod answer_uptime;
+    mod awaits_execution;
     mod card_check_setting;
     mod card_pick_layers;
     mod card_settled;

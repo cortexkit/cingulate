@@ -9,7 +9,7 @@ fn normalized_phone(record: &ElicitationRecord, fixture_id: &str) -> Value {
     let mut phone = record.phone(None);
     let object = phone.as_object_mut().unwrap();
     // Upstream uses symbolic ids and a clock starting at 1000. Only these
-    // transport-independent values and cingulate's two additions may differ.
+    // transport-independent values and cingulate's own additions may differ.
     assert_eq!(
         object.get("elicitationId"),
         Some(&json!(record.elicitation_id))
@@ -21,6 +21,7 @@ fn normalized_phone(record: &ElicitationRecord, fixture_id: &str) -> Value {
         }
     }
     object.remove("requesterLabel");
+    object.remove("awaitsExecutionUntilMs");
     phone
 }
 

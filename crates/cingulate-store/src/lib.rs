@@ -34,6 +34,7 @@ mod card_size;
 mod config_plan;
 mod device_names;
 mod everyday;
+mod execution;
 mod grant_cards;
 mod grant_outbox;
 mod grant_revoke;
@@ -1983,9 +1984,8 @@ impl ConsentStore {
             for id in &ids {
                 if let Some(record) = load_retained(conn, id, now_ms)?.filter(|record| {
                     record.request.kind == "consent"
-                        && record.state == State::Answered
                         && record.asker.is_some()
-                        && record.execution.is_none()
+                        && record.awaits_execution_until().is_some()
                 }) {
                     records.push(record);
                 }
@@ -2004,9 +2004,8 @@ impl ConsentStore {
                 return Ok(());
             };
             if record.request.kind == "consent"
-                && record.state == State::Answered
                 && record.asker.is_some()
-                && record.execution.is_none()
+                && record.awaits_execution_until().is_some()
             {
                 record.execution = Some("approved_not_executed".into());
                 record.execution_reason = Some("session_ended".into());

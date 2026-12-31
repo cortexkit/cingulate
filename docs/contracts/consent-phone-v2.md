@@ -493,6 +493,19 @@ The word only says why the card is gone. Treat a word that you don't know like a
 On a card with a signed statement it stands beside the statement and isn't signed. See the
 [samples](../../test-vectors/consent-person-stopped-v1/README.md).
 
+### Waiting for a report (0.101.0)
+
+After a yes, an app can say that it's waiting for the Fonso to act. Say so only while the
+card carries `awaitsExecutionUntilMs` and that time isn't over, counted from
+`servedAtMs` as for [the time left on a card](#the-computers-time-0720). Approvals sends it after a yes on the cards
+whose service reports what became of it, half an hour after the answer. Once a report is
+there, the member is gone and `execution` says what happened. When the time runs out, the
+member stays and no item comes on the watch, so the app ends the sentence itself.
+
+Without the member, or after that time, say that it was allowed and nothing more. Most
+services never report, and a report can get lost; neither means that nothing happened. See
+the [samples](../../test-vectors/consent-awaits-execution-v1/README.md).
+
 ### No-answer display text (0.40.0)
 
 On any card, operator `consent.get`, `consent.list_pending` and

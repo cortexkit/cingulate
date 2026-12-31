@@ -191,6 +191,8 @@ fn danger_cases() -> Vec<(&'static str, Value)> {
     answered["state"] = json!("answered");
     answered["answeredChoiceId"] = json!("computer_30m");
     answered["answeredAtMs"] = json!(NOW_MS + 5_000);
+    // Half an hour after the answer.
+    answered["awaitsExecutionUntilMs"] = json!(NOW_MS + 5_000 + 1_800_000);
 
     vec![
         (

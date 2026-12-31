@@ -374,6 +374,9 @@ impl ElicitationRecord {
         if phone && self.requires_presence() {
             object.insert("requirePresence".into(), json!(true));
         }
+        if let Some(until) = self.awaits_execution_until().filter(|_| phone) {
+            object.insert("awaitsExecutionUntilMs".into(), json!(until));
+        }
         if self.session_choice_not_offered("always_programs") {
             if let Some(body) = object
                 .get_mut("sandboxEscape")

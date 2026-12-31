@@ -5,6 +5,7 @@
     "elicitation": {
       "answeredAtMs": 1005000,
       "answeredChoiceId": "computer_30m",
+      "awaitsExecutionUntilMs": 2805000,
       "createdAtMs": 1000000,
       "default": "deny",
       "elicitationId": "el_1",

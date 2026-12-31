@@ -41,6 +41,7 @@
             "answeredAtMs": 10000,
             "answeredChoiceId": "always_exact",
             "answeredDevice": "11111111111111111111111111111111",
+            "awaitsExecutionUntilMs": 1810000,
             "createdAtMs": 10000,
             "default": "decline",
             "elicitationId": "el_1",
@@ -434,6 +435,7 @@
             "answeredAtMs": 10000,
             "answeredChoiceId": "always_exact",
             "answeredDevice": "11111111111111111111111111111111",
+            "awaitsExecutionUntilMs": 1810000,
             "createdAtMs": 10000,
             "default": "decline",
             "elicitationId": "el_1",
@@ -1024,6 +1026,7 @@
             "answeredAtMs": 10000,
             "answeredChoiceId": "always_exact",
             "answeredDevice": "11111111111111111111111111111111",
+            "awaitsExecutionUntilMs": 1810000,
             "createdAtMs": 10000,
             "default": "decline",
             "elicitationId": "el_1",
@@ -1496,6 +1499,7 @@
             "answeredAtMs": 10000,
             "answeredChoiceId": "install",
             "answeredDevice": "11111111111111111111111111111111",
+            "awaitsExecutionUntilMs": 1810000,
             "cardPicks": {
               "sections": [
                 {
@@ -2124,6 +2128,7 @@
             "answeredAtMs": 10000,
             "answeredChoiceId": "install",
             "answeredDevice": "11111111111111111111111111111111",
+            "awaitsExecutionUntilMs": 1810000,
             "cardPicks": {
               "sections": [
                 {

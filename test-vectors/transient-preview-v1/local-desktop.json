@@ -16,6 +16,7 @@
           "answeredAtMs": 10000,
           "answeredChoiceId": "create_once",
           "answeredSurface": "operator_app",
+          "awaitsExecutionUntilMs": 1810000,
           "createdAtMs": 10000,
           "default": "deny",
           "elicitationId": "el_1",
