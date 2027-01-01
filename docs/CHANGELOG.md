@@ -7,6 +7,8 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When you take away a permission on the Permissions page, its line in the history names what the permission was about,
   for example "Revoked · Speech and media keys · can read the secrets of 2 credentials in this group". Before, this stood
   only in the details. A service that had the permission is named as on the page, not by its id.
+- When Approvals finds its database damaged while it runs, it leaves the files as they are at the end, so that nothing is
+  lost that a repair could still read.
 
 ## 0.102.0 (ck-cingulate), 0.19.73 (cingulate-vectors)
 

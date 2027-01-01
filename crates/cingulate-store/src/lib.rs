@@ -60,6 +60,8 @@ pub use principal::{
     card_requester_name, requester_name, PREFRONTAL_MODULE, PREFRONTAL_PRINCIPAL, REQUESTER_NAMES,
 };
 #[cfg(test)]
+mod damage_tests;
+#[cfg(test)]
 mod growth_tests;
 #[cfg(test)]
 #[path = "../tests/support/previous_transfer_schema.rs"]
@@ -874,7 +876,13 @@ impl ConsentStore {
     }
 
     fn read<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
-        self.db.with_conn(|conn| Ok(f(conn)))?
+        let result = self.db.with_conn(|conn| Ok(f(conn)))?;
+        // The shared library notices damage only in errors of its own type. From then on
+        // it leaves the files as they are at the end, because a repair needs the log, too.
+        if (result.as_ref()).is_err_and(|error| error.trouble() == StoreTrouble::Damaged) {
+            self.db.keep_log_at_close();
+        }
+        result
     }
 
     #[cfg(feature = "test-seams")]

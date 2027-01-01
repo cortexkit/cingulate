@@ -689,9 +689,9 @@ checksum = "93564d3d05e1bb17282f80074a618270515c946b121d2163bb99a99b9548eab7"
 
 [[package]]
 name = "cortexkit-doctor"
-version = "0.7.9"
+version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99bccda6d3a384d46117218675564aed62c16d440ec9ac6ffb483bb4e6259441"
+checksum = "8772ea900e6878fc0b01d16f6a5ae6fc61563332a7db3195cdbb3638fde8be78"
 dependencies = [
  "chrono",
  "cortexkit-causes",
@@ -712,9 +712,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-doctor-conformance"
-version = "0.7.9"
+version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "450e92f8d3767b0473e1479523ec2751f4de0bcd5087a709ee5b9ca439c9145d"
+checksum = "e2402be7a1061044c075f4943ed811eed4fac8f9c787312550d7727fbe0db14f"
 dependencies = [
  "cortexkit-doctor",
  "rustix",
@@ -825,9 +825,9 @@ dependencies = [
 
 [[package]]
 name = "cortexkit-store"
-version = "0.5.16"
+version = "0.5.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a86d83ef5e73cbe64d9065a012322317cfb4a369f1aa805c425a7fea3c022da0"
+checksum = "df402adec1df84e93c482d4e8a61b8af94e771442847ad47262e982cfc74b714"
 dependencies = [
  "cortexkit-causes",
  "cortexkit-lease",

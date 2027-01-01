@@ -11,7 +11,7 @@ cortexkit-bus-client = "=0.7.6"
 cortexkit-bus-naming = "=0.5.38"
 cortexkit-causes = "=0.1.3"
 cortexkit-cli-output = "=0.1.1"
-cortexkit-doctor = "=0.7.9"
+cortexkit-doctor = "=0.7.10"
 cortexkit-fleet-records = "0.2.7"
 base64 = "0.22"
 async-nats = { version = "0.50", default-features = false, features = ["jetstream", "kv", "nkeys", "nuid", "ring", "server_2_10"] }
@@ -24,7 +24,7 @@ cortexkit-lease = "=0.1.16"
 cortexkit-log = "=0.3.11"
 cortexkit-project-identity = "=0.1.7"
 cortexkit-restore = "=0.1.22"
-cortexkit-store = { version = "=0.5.16", features = ["sqlite"] }
+cortexkit-store = { version = "=0.5.17", features = ["sqlite"] }
 cortexkit-store-types = "=0.2.4"
 # The operating system's secure random source, for temporary-preview challenges and record ids.
 getrandom = { version = "0.2", features = ["std"] }
@@ -57,7 +57,7 @@ cortexkit-windows-program-info = "=0.1.2"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["test-util"] }
-cortexkit-doctor-conformance = "=0.7.9"
+cortexkit-doctor-conformance = "=0.7.10"
 cortexkit-test-support = "=0.1.21"
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 subc-client-rs = { version = "=0.52.52", features = ["test-support"] }
