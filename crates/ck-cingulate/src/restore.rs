@@ -493,6 +493,19 @@ impl Live {
         acquire_store_lease(&self.descriptor).map_err(|error| live_error(error.into()))
     }
 
+    /// Whether the database is gone and its write-ahead log still holds changes. Nobody can
+    /// read those, and the store refuses to begin a new database beside them. A restore
+    /// also leaves this behind when it is cut off while it removes a damaged store.
+    fn only_the_log_is_left(&self) -> io::Result<bool> {
+        let len = |name| {
+            let file = undo::regular(&self.dir().join(name))?;
+            Ok::<_, io::Error>(file.map_or(0, |meta| meta.len()))
+        };
+        // SQLite writes one byte into an empty database on some disks. A log begins with a
+        // header of 32 bytes, and one that isn't longer holds no change.
+        Ok(len("store.db")? <= 1 && len("store.db-wal")? > 32)
+    }
+
     /// Read the store without a lock and without a change to it, even with a WAL. This
     /// also notices if somebody starts to use the store meanwhile.
     fn read<T>(
@@ -505,6 +518,9 @@ impl Live {
             .map_err(Refusal::io)?
         {
             return Err(Refusal::InUse);
+        }
+        if self.only_the_log_is_left().map_err(Refusal::io)? {
+            return Ok(Here::Damaged);
         }
         let result = Store::new(&self.path).read(|uri| {
             if !has_sqlite_header(&self.path).map_err(|_| Refusal::HereUnreadable)? {

@@ -4,6 +4,10 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- When the database of Approvals is gone and only its log is left, a restore from a backup says that the data here can't
+  be read, and asks before it takes its place. Before, it counted no answers and went on.
+- A restore that was cut off while it replaced a damaged database can be finished by running it again.
+
 ## 0.101.0 (ck-cingulate), 0.19.72 (cingulate-vectors)
 
 - After you allow something, an app says that it's waiting for the Fonso only while a report can still come. On many

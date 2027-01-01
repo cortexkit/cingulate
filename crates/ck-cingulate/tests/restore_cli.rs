@@ -742,6 +742,67 @@ fn a_backup_takes_the_place_of_a_store_that_cannot_be_read_only_after_a_yes() {
     }
 }
 
+/// The newest answers are in the log of a database that is gone or empty. They can't be
+/// read, so a person has to agree before the backup takes their place.
+#[test]
+fn a_log_without_its_database_is_data_that_cannot_be_read() {
+    let unreadable = json!([{"what":"unreadable"}]);
+    let setup = Setup::new(true);
+    entry_at(&setup.source);
+    drop(open(&setup.live));
+    let log = setup.live.with_file_name("store.db-wal");
+    for empty in [false, true] {
+        let _ = fs::remove_file(&setup.live);
+        if empty {
+            fs::write(&setup.live, "").unwrap();
+        }
+        fs::write(&log, [7; 5000]).unwrap();
+        assert_eq!(setup.here(0)["here_now"], unreadable);
+        assert_eq!(setup.check(0)["here_now"], unreadable);
+        assert_eq!(setup.place(1).pop().unwrap()["code"], "would_delete");
+        assert_eq!(fs::read(&log).unwrap(), [7; 5000]);
+
+        let replace = [
+            setup.folder.as_os_str(),
+            "--replace".as_ref(),
+            "--json".as_ref(),
+        ];
+        assert_eq!(setup.command(replace, 0).pop().unwrap()["result"], "placed");
+        assert_eq!(ids(&setup.live), ["saved"]);
+
+        assert_eq!(setup.undo(&setup.undo, 0)["result"], "undone");
+        assert_eq!(fs::read(&log).unwrap(), [7; 5000]);
+        assert_eq!(setup.live.exists(), empty);
+        fs::remove_dir_all(&setup.undo).unwrap();
+    }
+}
+
+/// The power can go between two of the files that a restore removes.
+#[test]
+fn a_restore_that_was_cut_while_it_removed_a_damaged_store_can_be_finished() {
+    let setup = Setup::new(true);
+    entry_at(&setup.source);
+    drop(open(&setup.live));
+    let log = setup.live.with_file_name("store.db-wal");
+    fs::write(&setup.live, "not a database").unwrap();
+    let replace = [
+        setup.folder.as_os_str(),
+        "--replace".as_ref(),
+        "--json".as_ref(),
+    ];
+    assert_eq!(setup.command(replace, 0).pop().unwrap()["result"], "placed");
+
+    // What the cut leaves: the copy for the undo is whole, and only the log is still here.
+    fs::remove_file(&setup.live).unwrap();
+    fs::write(&log, [7; 5000]).unwrap();
+    assert_eq!(setup.command(replace, 0).pop().unwrap()["result"], "placed");
+    assert_eq!(ids(&setup.live), ["saved"]);
+
+    // The undo still brings back what was there before the first attempt.
+    assert_eq!(setup.undo(&setup.undo, 0)["result"], "undone");
+    assert_eq!(fs::read(&setup.live).unwrap(), b"not a database");
+}
+
 /// The file is a database, but not one of Approvals, so nobody can say what it holds.
 #[test]
 fn a_store_that_is_not_ours_is_left_alone() {

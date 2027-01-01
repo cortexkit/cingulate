@@ -35,8 +35,8 @@ defines the handoff, the call, the answers and what the service must confirm.
 
 `--here` says what a restore would find on this computer and changes nothing. While Approvals runs, a local
 program can ask the same with a direct `restore.here {}` query. A restore deletes no answers, so
-this is only their number. If SQLite can't read the store that is here or finds damage in it, the row is
-`{"what": "unreadable"}`. Then the backup takes its place: a restore with `--replace` puts the damaged files
+this is only their number. If SQLite can't read the store that is here or finds damage in it, or if the database is
+missing and its write-ahead log still holds changes, the row is `{"what": "unreadable"}`. Then the backup takes its place: a restore with `--replace` puts the damaged files
 into the undo folder and starts a new store with what the backup has. Without `--replace` it changes nothing
 and refuses with `would_delete`. In all other cases `--replace` makes no difference.
 
