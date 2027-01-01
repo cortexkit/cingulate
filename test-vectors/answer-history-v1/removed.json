@@ -159,7 +159,7 @@
               "subject": {
                 "label": "Laptop · Marble"
               },
-              "summary": "Removed a \"Don't allow\" · Sending email to example.test",
+              "summary": "Removed a \"Don't allow\" · Garden mail · Sending email to example.test",
               "was": "deny"
             },
             {
@@ -243,7 +243,7 @@
                 "headAgentId": "agent-cedar",
                 "label": "agent-cedar"
               },
-              "summary": "Revoked · Send email from this account",
+              "summary": "Revoked · Garden mail · Send email from this account",
               "was": "allow"
             }
           ],

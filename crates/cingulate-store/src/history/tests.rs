@@ -621,19 +621,132 @@ fn a_removed_permission_names_the_installed_module_even_without_a_label() {
             )
             .unwrap();
         assert_eq!(f.shown()[0]["subject"]["label"], expected);
+        assert_eq!(f.shown()[0]["summary"], "Revoked · Mail · Change messages");
         let rows = f.rows();
         let entry = &rows.last().unwrap().4;
         completeness::assert_complete(entry, 0);
         assert_eq!(
             entry["said"],
             json!({
-                "summary":{"c":"history_revoked", "v":{"detail":1,"more":0,"filed":false}},
+                "summary":{"c":"history_revoked", "v":{"detail":1,"more":0,"filed":false,"about":0}},
                 "details":[
                     {"l":{"c":"about"}}, {"l":{"c":"permission"}},
                     {"l":{"c":"kept_by"},"p":[{"c":"module_name","v":{"module":{"id":"prefrontal","name":"Agent Coordination"}}}]},
                     {"l":{"c":"revoked_on"},"p":[{"c":place}]},
                 ],
             })
+        );
+    }
+}
+
+/// A title with both texts says so in other languages, too, and a sentence that names
+/// its thing already isn't repeated.
+#[test]
+fn a_removed_permission_says_what_it_was_about_once() {
+    let f = Scratch::new();
+    let row = |about: &str, text: &str| {
+        json!({"subject_label":about,"scope_label":text,"holder":{"kind":"operator"},
+            "words":{"subject_label":"as_written","scope_label":"as_written"}})
+    };
+    let pair = |a: (&str, &str), b: (&str, &str)| vec![row(a.0, a.1), row(b.0, b.1)];
+    let long = format!("Use {}", "the orchard key and ".repeat(12));
+    for (rows, title, about) in [
+        (
+            vec![row("Key 7", "can read this credential")],
+            "Revoked · Key 7 · can read this credential",
+            1,
+        ),
+        // Every word is there, in another order and with other capitals.
+        (
+            vec![row(
+                "Files: Write note",
+                "Cedar may use “Write note” in Files",
+            )],
+            "Revoked · Cedar may use “Write note” in Files",
+            1,
+        ),
+        (
+            vec![row("Mail", "Send email")],
+            "Revoked · Mail · Send email",
+            1,
+        ),
+        (
+            pair(("Wren", "Read and change"), ("Wren", "Start test runs")),
+            "Revoked · Wren · Read and change · and 1 more",
+            1,
+        ),
+        (
+            pair(("Wren", "Read and change"), ("Birch", "Start test runs")),
+            "Revoked · Read and change · and 1 more",
+            0,
+        ),
+        (vec![row("Cedar", &long)], "", 1),
+    ] {
+        let removed = HistoryPermission {
+            exception: None,
+            row: Some(&rows[0]),
+            module: "Credential Vault",
+            module_id: "claustrum",
+            all_computers: false,
+        };
+        let by = HistoryPerson::default();
+        if rows.len() == 1 {
+            f.db().record_removed_permission(removed, by, 1001).unwrap();
+        } else {
+            let all: Vec<_> = rows.iter().collect();
+            f.db()
+                .record_grouped_revoke(removed, &all, by, 1001)
+                .unwrap();
+        }
+        let shown = &f.shown()[0];
+        let summary = shown["summary"].as_str().unwrap();
+        if title.is_empty() {
+            assert!(summary.starts_with("Revoked · Cedar · Use the orchard"));
+            assert!(summary.ends_with('…'), "{summary}");
+        } else {
+            assert_eq!(summary, title);
+        }
+        let lines = shown["details"].as_array().unwrap();
+        let named = lines.iter().filter(|line| line["label"] == "About");
+        assert_eq!(named.count(), about, "{shown:#}");
+        completeness::words_english::assert_entry(shown, |_, _, _| None);
+    }
+}
+
+/// A service writes each sentence of a report so that it says by itself what it's about.
+#[test]
+fn the_title_of_a_reported_removal_is_only_its_sentence() {
+    let f = Scratch::new();
+    let row = json!({"subject_label":"Key 7","scope_label":"Cedar may open the gate",
+        "holder":{"kind":"operator"}});
+    for rows in [vec![&row], vec![&row, &row]] {
+        let removed = HistoryPermission {
+            exception: None,
+            row: Some(&row),
+            module: "Garden Tools",
+            module_id: "garden",
+            all_computers: false,
+        };
+        let id = format!("press-{}", rows.len());
+        let report = PermissionReport {
+            id: &id,
+            pressed: "plugin_off",
+            rows: &rows,
+            more: 0,
+        };
+        let by = HistoryPerson::default();
+        f.db()
+            .record_removal_report(removed, report, by, 1001)
+            .unwrap();
+        let shown = &f.shown()[0];
+        let more = if rows.len() == 1 {
+            ""
+        } else {
+            " · and 1 more"
+        };
+        assert_eq!(
+            shown["summary"],
+            format!("Revoked · Cedar may open the gate{more}")
         );
     }
 }

@@ -577,6 +577,26 @@ fn read_providers(catalog: CatalogList) -> (BTreeMap<String, Provider>, BTreeMap
     (providers, display_names)
 }
 
+/// Give a holder without a label the name that its module has in the catalog. Only
+/// CortexKit's own `module` holders take one; an `installed_module` label stays the
+/// module's own claim, and surfaces show `module_id` beside it.
+fn name_holder(grant: &mut Value, display_names: &BTreeMap<String, String>) {
+    let Some(holder) = grant.get_mut("holder").and_then(Value::as_object_mut) else {
+        return;
+    };
+    if holder.get("kind").and_then(Value::as_str) != Some("module") || holder.contains_key("label")
+    {
+        return;
+    }
+    if let Some(display_name) = holder
+        .get("module_id")
+        .and_then(Value::as_str)
+        .and_then(|id| display_names.get(id))
+    {
+        holder.insert("label".into(), json!(display_name));
+    }
+}
+
 fn refused(code: &str) -> Value {
     json!({"outcome":"refused","code":code})
 }
@@ -656,7 +676,6 @@ struct PreparedRevoke {
 struct ConfirmedRemoval {
     module: String,
     id: String,
-    name: String,
     provider: Provider,
     checked: bool,
     prepared: PreparedRevoke,
@@ -976,10 +995,6 @@ impl Handler {
                 module: target.module.to_owned(),
                 id: target.id.to_owned(),
                 provider: providers[target.module],
-                name: names
-                    .get(target.module)
-                    .map_or(target.module, String::as_str)
-                    .to_owned(),
                 // A row's effect is fixed under its id, so the read before the
                 // check decides which events include the device check.
                 checked: reviewed.check.is_some(),
@@ -987,7 +1002,7 @@ impl Handler {
             })
             .collect();
         let outcomes = self
-            .finish_removals(stamp, runtime, removals, scope, no_bus)
+            .finish_removals(stamp, runtime, removals, scope, no_bus, names)
             .await?;
         let results: Vec<_> = scoped
             .targets
@@ -1007,6 +1022,7 @@ impl Handler {
         removals: Vec<ConfirmedRemoval>,
         scope: RemovalScope,
         no_bus: bool,
+        display_names: &BTreeMap<String, String>,
     ) -> RemovalReplies {
         let row_key = |removal: &ConfirmedRemoval| {
             let row = removal.prepared.snapshot.as_ref()?;
@@ -1019,6 +1035,7 @@ impl Handler {
             removals,
             scope,
             no_bus,
+            display_names.clone(),
         ));
         removing.await.unwrap_or_else(|error| {
             // An error for the whole call would say that nothing was removed.
@@ -1035,6 +1052,7 @@ impl Handler {
         removals: Vec<ConfirmedRemoval>,
         scope: RemovalScope,
         no_bus: bool,
+        display_names: BTreeMap<String, String>,
     ) -> RemovalReplies {
         let all = scope == RemovalScope::AllComputers;
         let mut results = Vec::with_capacity(removals.len());
@@ -1042,7 +1060,6 @@ impl Handler {
         for ConfirmedRemoval {
             module,
             id,
-            name,
             provider,
             checked,
             prepared,
@@ -1116,7 +1133,7 @@ impl Handler {
                     prepared.row.as_ref(),
                     &ended,
                     prepared.check.as_ref(),
-                    (&module, &name),
+                    (&module, &display_names),
                     all,
                     checked,
                     &mut device_to_remember,
@@ -1155,7 +1172,7 @@ impl Handler {
         row: Option<&Value>,
         ended: &[&Value],
         check: Option<&NeedsCheck>,
-        (module_id, module): (&str, &str),
+        (module_id, display_names): (&str, &BTreeMap<String, String>),
         all_computers: bool,
         verified: bool,
         device_to_remember: &mut Option<&str>,
@@ -1167,15 +1184,25 @@ impl Handler {
             return;
         }
         let exception = check.and_then(deny_check::unidentified);
+        let named = |row: &Value| {
+            let mut row = row.clone();
+            name_holder(&mut row, display_names);
+            row
+        };
+        let row = row.map(named);
+        let ended: Vec<_> = ended.iter().copied().map(named).collect();
+        let ended: Vec<_> = ended.iter().collect();
         let removed = HistoryPermission {
             exception: exception.as_deref(),
-            row,
-            module,
+            row: row.as_ref(),
+            module: display_names
+                .get(module_id)
+                .map_or(module_id, String::as_str),
             module_id,
             all_computers,
         };
         let generation = self.inner.history_generation.load(Ordering::Relaxed);
-        self.record_removed_permission(stamp, removed, ended, verified)
+        self.record_removed_permission(stamp, removed, &ended, verified)
             .await;
         // All the entries of this removal name the same device.
         if let Some(device) = device_to_remember.take() {
@@ -1404,10 +1431,6 @@ impl Handler {
             let removal = ConfirmedRemoval {
                 module: module.to_owned(),
                 id: id.to_owned(),
-                name: display_names
-                    .get(module)
-                    .map_or(module, String::as_str)
-                    .to_owned(),
                 provider,
                 checked: check.is_some(),
                 prepared: PreparedRevoke {
@@ -1421,7 +1444,14 @@ impl Handler {
                 },
             };
             let (outcome, _) = self
-                .finish_removals(stamp, &runtime, vec![removal], RemovalScope::Single, no_bus)
+                .finish_removals(
+                    stamp,
+                    &runtime,
+                    vec![removal],
+                    RemovalScope::Single,
+                    no_bus,
+                    &display_names,
+                )
                 .await?
                 .pop()
                 .expect("one removal");
@@ -1545,24 +1575,7 @@ impl Handler {
             }
             for grant in grants {
                 pending.mark(&module_id, grant);
-                let Some(holder) = grant.get_mut("holder").and_then(Value::as_object_mut) else {
-                    continue;
-                };
-                // Only CortexKit's own `module` holders take a catalog label; an
-                // `installed_module` label stays the module's own claim, and
-                // surfaces show `module_id` beside it.
-                if holder.get("kind").and_then(Value::as_str) != Some("module")
-                    || holder.contains_key("label")
-                {
-                    continue;
-                }
-                if let Some(display_name) = holder
-                    .get("module_id")
-                    .and_then(Value::as_str)
-                    .and_then(|id| display_names.get(id))
-                {
-                    holder.insert("label".into(), json!(display_name));
-                }
+                name_holder(grant, &display_names);
             }
         }
         if let Some(reads) = denial_reads {

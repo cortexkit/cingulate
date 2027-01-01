@@ -551,7 +551,7 @@ fn permissions_linked_rows_manifest_covers_exact_bytes() {
     let name = "permissions-linked-rows-v1";
     pin(
         name,
-        "319d238814d630beb6edb619e722cbb26b4524db5336b2d5343c49d08d31d6f6",
+        "9797915a8847d0baedfdc55ab767a64ea1ebc20107fc2b590b0731ed907cdba8",
     );
     coverage(name, 15);
 }
@@ -751,7 +751,7 @@ fn answer_history_manifest_covers_exact_bytes() {
     let name = "answer-history-v1";
     pin(
         name,
-        "80bfba3b9a4ed5a918d8d616a90ce6feb1ba52265c3c2ee2b6d47e0756a42cd6",
+        "ac85c17558171b3e0a9e73ee94635f1fa728f248c8d100eb1c039475ce9078f4",
     );
     coverage(name, 8);
 }
@@ -761,7 +761,7 @@ fn answer_history_words_manifest_covers_exact_bytes() {
     let name = "answer-history-words-v1";
     pin(
         name,
-        "9c65a7e697621ebd6f0cda2349ffbc91bc36d5b1d6098bcbf324cb1ca409ae28",
+        "889a3c80d61a785af5d84f85ec4a895c9c0f6f840944239fb10150ab020e388f",
     );
     coverage(name, 8);
 }

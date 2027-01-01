@@ -15,6 +15,10 @@
         },
         "details": [
           {
+            "label": "About",
+            "value": "Wren bot"
+          },
+          {
             "label": "Permission",
             "value": "Use the Wren bot"
           },
@@ -56,6 +60,13 @@
             }
           },
           "details": [
+            {
+              "label": {
+                "code": "about",
+                "module": "cingulate"
+              },
+              "value": "as_written"
+            },
             {
               "label": {
                 "code": "permission",

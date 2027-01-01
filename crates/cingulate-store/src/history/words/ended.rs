@@ -86,7 +86,7 @@ fn report_summary(
     rows: &[Value],
     parts: &[Value],
 ) -> Option<Spoken> {
-    let what = if let Some(index) = v["detail"].as_u64() {
+    let line = |index: u64| {
         let index = usize::try_from(index).ok()?;
         let english = rows.get(index)?["value"].as_str()?;
         let filed = filed_text(parts.get(index)?.get("filed")?, english)?;
@@ -95,7 +95,14 @@ fn report_summary(
         } else {
             filed
         };
-        Spoken::new(words, english)
+        Some(Spoken::new(words, english))
+    };
+    let about = match v["about"].as_u64() {
+        Some(index) => Some(line(index)?),
+        None => None,
+    };
+    let what = if let Some(index) = v["detail"].as_u64() {
+        line(index)?
     } else {
         let part = parts.iter().find(|part| part["l"]["c"] == "kept_by")?;
         let module = &part["p"][0]["v"]["module"];
@@ -105,7 +112,9 @@ fn report_summary(
             format!("a permission in {}", named(module)?),
         )
     };
-    let mut parts = vec![Spoken::fixed(code, title), what];
+    let mut parts = vec![Spoken::fixed(code, title)];
+    parts.extend(about);
+    parts.push(what);
     let more = v["more"].as_u64()?;
     if more != 0 {
         parts.push(Spoken::phrase(

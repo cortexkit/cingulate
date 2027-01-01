@@ -920,13 +920,19 @@ more`), and `details` has a line for each. If different Fonsos had them, there i
 that target's entry. The pressed permission comes first; the others follow in
 the order the module reported, with their `words` when they fit. This makes no
 extra entries for the other permissions. Without `ended`, the entry is unchanged.
+(next) If all of them have the same `subject_label`, `details` has it once, as `About`.
 
 - For one permission, `summary` is `Revoked · ` and its `scope_label`, and for a denial
   `Removed a "Don't allow" · ` and its `scope_label`. If the row has no scope text,
   the summary uses its subject or says `a permission in` and the module name.
+  (next) Where the `scope_label` doesn't have every word of the `subject_label`, the
+  `subject_label` stands before it: `Revoked · Speech and media keys · can read the
+  secrets of 2 credentials in this group`. This holds for a permission that was removed
+  on the Permissions page, not for one that a module reports.
   When Approvals couldn't identify the row it says why and leaves the entry in English.
   Entries already stored keep their earlier spelling and punctuation.
-- `subject` is who had it: `agentId` for a Fonso, a `label` for others.
+- `subject` is who had it: `agentId` for a Fonso, a `label` for others. (next) For a
+  `module` without a label, it's the name that its module declares, as on the page.
   For an `installed_module` this label is `module_id` alone, or `label (module_id)`
   if the module supplied a different name, as in the removal question. Only the
   Approvals-written `Everyone in …` and `You` have `words.subject.label`.

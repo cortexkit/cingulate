@@ -1,5 +1,7 @@
 //! Entries for what a person did apart from answering a card. They stand in the
 //! same list, so nobody has to look in two places.
+use std::collections::BTreeSet;
+
 use rusqlite::Connection;
 use serde_json::{json, Value};
 
@@ -229,10 +231,7 @@ impl ConsentStore {
         let single = |details: &mut Vec<Pair>| {
             let row = permission.row?;
             let mut first = None;
-            for (label, code, member) in [
-                ("About", "about", "subject_label"),
-                (words.row.0, words.row.1, "scope_label"),
-            ] {
+            for (label, code, member) in [ABOUT, (words.row.0, words.row.1, "scope_label")] {
                 if let Some(text) = row_text(row, member) {
                     first = Some(details.len());
                     details.push(filed_line(
@@ -266,6 +265,13 @@ impl ConsentStore {
         ];
         let mut about = Vec::new();
         let mut details = Vec::new();
+        let listed = match &group {
+            None => permission
+                .row
+                .and_then(|row| row_text(row, "subject_label")),
+            Some(Group::Revoke(rows)) => common_subject(rows),
+            Some(Group::Report(_)) => None,
+        };
         let (subject, removal_rows, first_line, more) = if let Some(group) = &group {
             let (rows, extra) = match group {
                 Group::Revoke(rows) => (*rows, 0),
@@ -298,6 +304,11 @@ impl ConsentStore {
                         }
                     }
                 }
+                if let (Some(row), Some(text)) = (rows.first(), listed) {
+                    let (label, code, member) = ABOUT;
+                    let module = permission.module_id;
+                    details.push(filed_line(row, module, label, code, member, text));
+                }
                 let start = details.len();
                 details.extend(
                     rows.iter()
@@ -329,8 +340,19 @@ impl ConsentStore {
             .map(str::to_owned)
             .or_else(|| Some(details.get(first_line?)?.value.clone()))
             .unwrap_or_else(|| format!("a permission in {}", permission.module));
+        // On the Permissions page a row's two texts stand together, so its sentence can
+        // say just "can read this credential". The title then names the credential, too.
+        // A reported sentence has to say by itself what it's about.
+        // Its line stands right before the first sentence.
+        let named = first_line
+            .and_then(|line| line.checked_sub(1))
+            .filter(|_| permission.exception.is_none())
+            .filter(|_| listed.is_some_and(|about| !has_all_words(&text, about)));
         let title = words.title;
-        let text = format!("{title} · {text}");
+        let text = match named {
+            Some(line) => format!("{title} · {} · {text}", details[line].value),
+            None => format!("{title} · {text}"),
+        };
         bare.summary.text = if more == 0 {
             summary::short(&text)
         } else {
@@ -339,13 +361,14 @@ impl ConsentStore {
         if permission.exception.is_none() {
             // The first row can appear twice on the page, but its words are
             // stored only with its detail. The summary points to that detail.
-            bare.summary.phrase = Some(Phrase::with(
-                words.summary,
-                json!({
-                    "detail": first_line, "more": more,
-                    "filed": permission.row.and_then(|row| filed_words(row, permission.module_id)).is_some(),
-                }),
-            ));
+            let mut facts = json!({
+                "detail": first_line, "more": more,
+                "filed": permission.row.and_then(|row| filed_words(row, permission.module_id)).is_some(),
+            });
+            if let Some(line) = named {
+                facts["about"] = json!(line);
+            }
+            bare.summary.phrase = Some(Phrase::with(words.summary, facts));
         }
         details.extend(kept_and_place.into_iter().filter_map(detail));
         let full = Entry {
@@ -439,6 +462,29 @@ impl Words {
             },
         }
     }
+}
+
+/// The line that says what a permission is about, and the member of a row it comes from.
+const ABOUT: (&str, &str, &str) = ("About", "about", "subject_label");
+
+/// What all the rows are about, if it's the same thing.
+fn common_subject<'a>(rows: &[&'a Value]) -> Option<&'a str> {
+    let about = row_text(rows.first()?, "subject_label")?;
+    rows.iter()
+        .all(|row| row_text(row, "subject_label") == Some(about))
+        .then_some(about)
+}
+
+/// Whether `text` has every word of `other`, in any order and in any case.
+fn has_all_words(text: &str, other: &str) -> bool {
+    let words = |text: &str| -> BTreeSet<String> {
+        text.to_lowercase()
+            .split(|ch: char| !ch.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
+    words(other).is_subset(&words(text))
 }
 
 fn row_text<'a>(row: &'a Value, member: &str) -> Option<&'a str> {

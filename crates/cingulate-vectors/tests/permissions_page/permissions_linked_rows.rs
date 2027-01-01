@@ -222,10 +222,10 @@ async fn revoked_and_stopping_serve_ended_in_single_and_target_results() {
             assert_eq!(reply["ended"], json!([REPOS[2], REPOS[0]]));
             assert_eq!(history["entries"].as_array().unwrap().len(), 1);
             assert_eq!(
-                history["entries"][0]["details"][1]["value"],
+                history["entries"][0]["details"][2]["value"],
                 "Write to Cedar"
             );
-            assert_eq!(history["entries"][0]["details"][2]["value"], "Read Alder");
+            assert_eq!(history["entries"][0]["details"][3]["value"], "Read Alder");
         }
     }
 }
@@ -296,14 +296,13 @@ async fn unknown_ended_ids_are_left_out_including_when_none_remain() {
         assert_eq!(reply["outcome"], "revoked");
         assert_eq!(reply.get("ended"), known.as_ref());
         let details = history["entries"][0]["details"].as_array().unwrap();
-        assert_eq!(
-            details[1]["value"],
-            if known.is_some() {
-                "Open issues in Birch"
-            } else {
-                "Use the Wren bot"
-            }
-        );
+        assert_eq!(details[1]["value"], "Use the Wren bot");
+        let next = if known.is_some() {
+            "Open issues in Birch"
+        } else {
+            "Ridge Vault"
+        };
+        assert_eq!(details[2]["value"], next);
     }
 }
 
@@ -442,7 +441,9 @@ async fn history_groups_one_and_three_ended_rows_in_order_with_or_without_words(
                 format!("Revoked · Use the Wren bot · and {count} more")
             );
             let details = entry["details"].as_array().unwrap();
-            assert_eq!(details.len(), count + 3);
+            assert_eq!(details.len(), count + 4);
+            assert_eq!(details[0], json!({"label":"About","value":"Wren bot"}));
+            let details = &details[1..];
             for (detail, row) in details.iter().zip(&rows[..=count]) {
                 assert_eq!(
                     detail,
@@ -460,7 +461,7 @@ async fn history_groups_one_and_three_ended_rows_in_order_with_or_without_words(
             assert_eq!(entry.get("words").is_some(), words, "{entry}");
             if words {
                 let translated = entry["words"]["details"].as_array().unwrap();
-                for (detail, id) in translated[..=count]
+                for (detail, id) in translated[1..=count + 1]
                     .iter()
                     .zip([BOT].into_iter().chain(REPOS))
                 {
@@ -497,6 +498,8 @@ async fn history_counts_overflowing_rows_and_keeps_context_with_or_without_words
         assert_eq!(entry["shortened"], true);
         assert!(entry.get("words").is_none());
         let details = entry["details"].as_array().unwrap();
+        assert_eq!(details[0], json!({"label":"About","value":"Wren bot"}));
+        let details = &details[1..];
         let listed = details.len() - 3;
         assert!(listed > 1 && listed < rows.len());
         assert_eq!(details[0]["value"], "Use the Wren bot");

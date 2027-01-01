@@ -448,10 +448,12 @@ async fn the_vaults_links_are_served_and_a_removal_names_what_ended_with_it() {
                 .unwrap();
             // The vault's own answer reaches the app as it is.
             assert_eq!(outcome, case["reply"]["result"]);
-            let label = |id: &Value| {
+            let text = |id: &Value, member: &str| {
                 let row = served.iter().find(|row| row["id"] == *id).unwrap();
-                row["scope_label"].as_str().unwrap().to_owned()
+                row[member].as_str().unwrap().to_owned()
             };
+            let label = |id: &Value| text(id, "scope_label");
+            let about = text(pressed, "subject_label");
             let history = call("consent.history", json!({})).await.unwrap();
             let entries = history["entries"].as_array().unwrap();
             assert_eq!(entries.len(), 1);
@@ -462,14 +464,18 @@ async fn the_vaults_links_are_served_and_a_removal_names_what_ended_with_it() {
             };
             assert_eq!(
                 entries[0]["summary"],
-                format!("Revoked · {}{more}", label(pressed))
+                format!("Revoked · {about} · {}{more}", label(pressed))
+            );
+            assert_eq!(
+                entries[0]["details"][0],
+                json!({"label":"About","value":about})
             );
             let ended = outcome["ended"].as_array().cloned().unwrap_or_default();
             for (line, id) in entries[0]["details"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .skip(1)
+                .skip(2)
                 .zip(&ended)
             {
                 assert_eq!(line["value"], label(id));

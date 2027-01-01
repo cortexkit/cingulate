@@ -104,7 +104,7 @@ async fn a_removed_permission_has_one_entry() {
     assert_eq!(
         all[0],
         json!({"answeredAtMs":permissions::NOW_MS + 1,"kind":"permission_removed",
-            "summary":"Removed a \"Don't allow\" · Sending email to example.test",
+            "summary":"Removed a \"Don't allow\" · Send email · Sending email to example.test",
             "subject":{"label":"Laptop · Marble"},
             "details":details("Sending email to example.test", "Removed"),
             "choice":choice("Removed"),"was":"deny",
@@ -171,6 +171,35 @@ async fn a_removal_of_several_permissions_looks_up_the_device_name_once() {
     assert_eq!(reply["results"].as_array().unwrap().len(), 3);
     tokio::task::yield_now().await;
     assert_eq!(*runtime.1.lock().unwrap(), 1);
+}
+
+/// The sentence of such a row means the thing that stands beside it on the page.
+#[tokio::test]
+async fn a_removal_names_what_the_permission_was_about_and_the_service_that_had_it() {
+    let group = json!({"id":"cg_keys","holder":{"kind":"module","module_id":"striatum"},
+        "subject_label":"Speech and media keys","scope":"list",
+        "scope_label":"can see the accounts and plans of 2 credentials in this group",
+        "words":{"subject_label":{"code":"group_media"},
+            "scope_label":{"code":"group_list","values":{"count":2}}},
+        "granted_at_ms":1_000_000});
+    let mut vault = Provider::new("claustrum", json!([group])).durable();
+    vault.display_name = Some("Credential Vault".into());
+    let routing = permissions::catalog_module("striatum", Some("AI Model Routing"));
+    let runtime = Arc::new(Runtime::new(vec![vault, routing]));
+    let f = DurableFixture::open(runtime, false).await;
+    revoke(&f, json!({"module":"claustrum","id":"cg_keys"})).await;
+    let [entry] = entries(&f).await.try_into().unwrap();
+    assert_eq!(
+        entry["summary"],
+        "Revoked · Speech and media keys · can see the accounts and plans of 2 credentials in this group"
+    );
+    assert_eq!(entry["subject"], json!({"label":"AI Model Routing"}));
+    let of = entry["words"]["summary"]["of"].as_array().unwrap();
+    let codes: Vec<_> = of
+        .iter()
+        .map(|part| part["code"].as_str().unwrap())
+        .collect();
+    assert_eq!(codes, ["history_revoked", "group_media", "group_list"]);
 }
 
 #[tokio::test]
