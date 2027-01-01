@@ -13,12 +13,12 @@ use serde::{Deserialize, Serialize};
 use super::refusal::Refusal;
 use crate::doctor::is_link;
 
-pub(super) const STORE_FILES: [&str; 4] = [
-    "store.db",
-    "store.db-wal",
-    "store.db-shm",
-    "store.db-journal",
-];
+/// The database comes first, because it is the first to be removed and the last to be put
+/// back. If that is cut off, a log without its database is noticed. A database without its
+/// log looks whole, and only its newest changes are missing.
+pub(super) const STORE_FILES: [&str; 4] =
+    [DATABASE, "store.db-wal", "store.db-shm", "store.db-journal"];
+const DATABASE: &str = "store.db";
 const MARKER: &str = "undo.json";
 const STAGED: &str = "undo.json.new";
 const TAKEN_BACK: &str = "taken-back";
@@ -276,8 +276,13 @@ fn put_back_with(
     saved?;
     step(UndoStep::AfterMarker).map_err(Refusal::io)?;
     clear(live_dir).map_err(Refusal::io)?;
-    for name in undo.files.keys() {
-        copy(&folder.join(name), &live_dir.join(name)).map_err(Refusal::io)?;
+    for name in STORE_FILES.iter().rev() {
+        if undo.files.contains_key(*name) {
+            if *name == DATABASE {
+                sync_dir(live_dir).map_err(Refusal::io)?;
+            }
+            copy(&folder.join(name), &live_dir.join(name)).map_err(Refusal::io)?;
+        }
     }
     sync_dir(live_dir).map_err(Refusal::io)?;
     step(UndoStep::BeforeFinishing).map_err(Refusal::io)?;
@@ -292,6 +297,9 @@ pub(super) fn clear(live_dir: &Path) -> io::Result<()> {
     bytes(live_dir)?;
     for name in STORE_FILES {
         remove(&live_dir.join(name))?;
+        if name == DATABASE {
+            sync_dir(live_dir)?;
+        }
     }
     sync_dir(live_dir)
 }
@@ -366,7 +374,7 @@ mod tests {
         enum Stop {
             Step(UndoStep),
             AfterFirstCopy,
-            AfterFirstPutBack,
+            BeforeTheDatabaseIsBack,
         }
         use Stop::*;
         for stop in [
@@ -374,7 +382,7 @@ mod tests {
             AfterFirstCopy,
             Step(UndoStep::BeforeMarker),
             Step(UndoStep::AfterMarker),
-            AfterFirstPutBack,
+            BeforeTheDatabaseIsBack,
             Step(UndoStep::BeforeFinishing),
             Step(UndoStep::AfterFinishing),
         ] {
@@ -386,11 +394,11 @@ mod tests {
                 &undo,
                 live.dir(),
                 |from, to| {
+                    if stop == BeforeTheDatabaseIsBack && *to == live.dir().join(DATABASE) {
+                        return Err(io::ErrorKind::Interrupted.into());
+                    }
                     let bytes = copy(from, to)?;
-                    if to.ends_with("store.db")
-                        && (stop == AfterFirstCopy && to.starts_with(&taken)
-                            || stop == AfterFirstPutBack && to.starts_with(live.dir()))
-                    {
+                    if stop == AfterFirstCopy && *to == taken.join(DATABASE) {
                         return Err(io::ErrorKind::Interrupted.into());
                     }
                     Ok(bytes)
@@ -414,12 +422,12 @@ mod tests {
                     assert_files(&taken, "present");
                 }
             }
-            if stop == AfterFirstPutBack {
+            if stop == BeforeTheDatabaseIsBack {
                 assert_eq!(
-                    fs::read(live.dir().join("store.db")).unwrap(),
-                    b"old store.db"
+                    fs::read(live.dir().join("store.db-wal")).unwrap(),
+                    b"old store.db-wal"
                 );
-                assert!(!live.dir().join("store.db-wal").exists());
+                assert!(!live.dir().join(DATABASE).exists());
             }
             assert_eq!(
                 super::super::put_back(&undo, &live)

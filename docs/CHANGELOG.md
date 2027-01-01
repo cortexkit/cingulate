@@ -7,6 +7,7 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 - When the database of Approvals is gone and only its log is left, a restore from a backup says that the data here can't
   be read, and asks before it takes its place. Before, it counted no answers and went on.
 - A restore that was cut off while it replaced a damaged database can be finished by running it again.
+- When taking back a restore is cut off, Approvals can no longer start with a database that lacks the newest answers.
 
 ## 0.101.0 (ck-cingulate), 0.19.72 (cingulate-vectors)
 

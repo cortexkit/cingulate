@@ -52,7 +52,8 @@ Repeating a restore before undo keeps the first complete copy.
 Undo keeps everything that was here meanwhile. It copies the present database files to `taken-back/` in
 the undo folder and syncs them before putting back the old files. It does not open the database. If there
 was no store before the restore, there is none after undo, but the displaced files are still kept. An undo
-can be resumed if it was interrupted. After it finishes, repeating it leaves any new writes alone. An empty
+can be resumed if it was interrupted. Until then, the database itself is missing: it is the last file put back,
+so Approvals can't start with one that lacks its newest changes. After it finishes, repeating it leaves any new writes alone. An empty
 undo folder or an incomplete copy from before placement leaves the present store alone.
 
 ## Answers
