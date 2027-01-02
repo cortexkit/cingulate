@@ -32,6 +32,55 @@ const MEDIA: [&str; 7] = [
     include_str!("../fixtures/service-media-words-v1/video.json"),
 ];
 
+/// Each filing with the facts of its texts, and the same one without them.
+const REGISTRY: [(&str, &str); 6] = [
+    (
+        include_str!("../fixtures/service-registry-words-v1/cards/catalog-install-picks.json"),
+        include_str!("../fixtures/service-registry-words-v1/cards/catalog-install-legacy.json"),
+    ),
+    (
+        include_str!("../fixtures/service-registry-words-v1/cards/create-workspace.json"),
+        include_str!("../fixtures/service-registry-words-v1/cards/create-workspace-legacy.json"),
+    ),
+    (
+        include_str!("../fixtures/service-registry-words-v1/cards/register-project.json"),
+        include_str!("../fixtures/service-registry-words-v1/cards/register-project-legacy.json"),
+    ),
+    (
+        include_str!(
+            "../fixtures/service-registry-words-v1/cards/register-project-approve-folder.json"
+        ),
+        include_str!(
+            "../fixtures/service-registry-words-v1/cards/register-project-approve-folder-legacy.json"
+        ),
+    ),
+    (
+        include_str!("../fixtures/service-registry-words-v1/cards/register-project-check.json"),
+        include_str!(
+            "../fixtures/service-registry-words-v1/cards/register-project-check-legacy.json"
+        ),
+    ),
+    (
+        include_str!(
+            "../fixtures/service-registry-words-v1/cards/register-project-check-approve-folder.json"
+        ),
+        include_str!(
+            "../fixtures/service-registry-words-v1/cards/register-project-check-approve-folder-legacy.json"
+        ),
+    ),
+];
+
+/// A filing that Fonsos and Projects sends for a Fonso's call.
+fn registry(recorded: &str) -> (Stamp, Value) {
+    let recorded: Value = serde_json::from_str(recorded).unwrap();
+    assert_eq!(recorded["method"], "consent.request");
+    let filer = Stamp {
+        carried_agent_id: "agent_0000000000000001".into(),
+        ..stamp("reserved:entorhinal")
+    };
+    (filer, recorded["params"].clone())
+}
+
 /// An app that shows everything on these cards, but can't sign a permission.
 const FEATURES: [&str; 3] = [
     "transient-preview",
@@ -85,12 +134,17 @@ fn filings() -> Vec<(Stamp, Value)> {
         };
         (filer, filing)
     });
+    let kinds = registry(include_str!(
+        "../fixtures/service-registry-words-v1/cards/catalog-install-multiple-kinds.json"
+    ));
     let all: Vec<_> = spending
         .chain(media)
         .chain(returned)
         .chain(plugins)
+        .chain(REGISTRY.map(|(with_words, _)| registry(with_words)))
+        .chain([kinds])
         .collect();
-    assert_eq!(all.len(), 43);
+    assert_eq!(all.len(), 50);
     all
 }
 
@@ -165,5 +219,30 @@ async fn a_media_question_without_facts_is_served_in_english_as_filed() {
     assert!(card.get("words").is_none());
     for text in ["title", "prompt", "facts"] {
         assert_eq!(card[text], filing[text], "{text}");
+    }
+}
+
+/// Fonsos and Projects files a refused question again without the facts of its texts. An
+/// older Approvals gets only that form, so its English has to say the same.
+#[tokio::test]
+async fn the_english_of_a_registry_question_is_the_same_with_and_without_its_facts() {
+    for (with_words, without) in REGISTRY {
+        let f = Fixture::open(None).await;
+        let (module, mut filing) = registry(with_words);
+        let (_, english) = registry(without);
+        filing.as_object_mut().unwrap().remove("words").unwrap();
+        assert_eq!(filing, english);
+        let id = f.request(&module, english.clone()).await;
+        let card = ok(
+            &f.handler,
+            &operator(),
+            "consent.get",
+            json!({"elicitationId": id, "clientFeatures": FEATURES}),
+        )
+        .await;
+        assert!(card.get("words").is_none());
+        for text in ["title", "prompt"] {
+            assert_eq!(card[text], english[text], "{text}");
+        }
     }
 }
