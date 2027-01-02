@@ -90,6 +90,15 @@ Both MUST NOT contain control characters, line or paragraph separators
 (`U+2028`, `U+2029`), or bidi controls (`U+061C`, `U+200E`–`U+200F`,
 `U+202A`–`U+202E`, `U+2066`–`U+2069`).
 
+**An action's `label` is for people, its `id` for programs.** The label stands word for
+word in the sentence that the person signs and later reads on the Permissions page. So a
+[refusal](deny-payload-v1.md) says "Use “Read wiki structure”" and not "Use
+read_wiki_structure"; the `id` keeps the real name. In a permission, the real name
+belongs in the label if the readable one comes from somebody else, such as an MCP
+server, because that one could hide what the tool does. Guards and apps can compare a
+permission's label letter by letter, so a new wording doesn't count on computers and
+apps that know only the old one.
+
 The optional `_[a-z0-9]{3,8}` suffix on a repository owner admits GitHub Enterprise Managed User logins, which GitHub forms by appending an underscore and the company's 3–8 character short code to the account name while keeping the 39-character login limit (cingulate-grant 0.4.1). Derived row keys and `valid_row_key` apply the same repository key rule.
 
 ### Emails and websites
