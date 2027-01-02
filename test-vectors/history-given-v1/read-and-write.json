@@ -1,0 +1,161 @@
+{
+  "history": {
+    "call": {
+      "method": "consent.history",
+      "params": {}
+    },
+    "reply": {
+      "result": {
+        "entries": [
+          {
+            "answeredAtMs": 1798355470000,
+            "answeredBy": {
+              "kind": "person",
+              "place": "this_computer",
+              "verified": true
+            },
+            "choice": {
+              "answer": "Always allowed",
+              "effect": "grant",
+              "id": "allow",
+              "standing": true
+            },
+            "details": [
+              {
+                "label": "Allowed with",
+                "value": "Choosing “Read and write”"
+              },
+              {
+                "label": "Permission",
+                "value": "Cedar may change things with Mail after asking you"
+              },
+              {
+                "label": "Kept by",
+                "value": "Service Connections"
+              },
+              {
+                "label": "Counts on",
+                "value": "This computer"
+              }
+            ],
+            "id": "gv_report_plexus:read-and-write",
+            "kind": "permission_given",
+            "subject": {
+              "agentId": "agent-cedar",
+              "headAgentId": "agent-cedar",
+              "label": "agent-cedar"
+            },
+            "summary": "Allowed · Cedar may change things with Mail after asking you",
+            "words": {
+              "choice": {
+                "answer": {
+                  "code": "answer_always",
+                  "module": "cingulate"
+                }
+              },
+              "details": [
+                {
+                  "label": {
+                    "code": "allowed_with",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "by_plugin_read_and_write",
+                    "module": "cingulate"
+                  }
+                },
+                {
+                  "label": {
+                    "code": "permission",
+                    "module": "cingulate"
+                  },
+                  "value": "as_written"
+                },
+                {
+                  "label": {
+                    "code": "kept_by",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "module_name",
+                    "module": "cingulate",
+                    "values": {
+                      "module": {
+                        "id": "plexus",
+                        "name": "Service Connections"
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": {
+                    "code": "counts_on",
+                    "module": "cingulate"
+                  },
+                  "value": {
+                    "code": "this_computer",
+                    "module": "cingulate"
+                  }
+                }
+              ],
+              "summary": {
+                "join": "dots",
+                "of": [
+                  {
+                    "code": "history_allowed",
+                    "module": "cingulate"
+                  },
+                  {
+                    "written": "Cedar may change things with Mail after asking you"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "names": {},
+        "servedAtMs": 1798355500000
+      }
+    }
+  },
+  "reporter": {
+    "harness": "",
+    "principal": "reserved:plexus",
+    "scoped": false
+  },
+  "reports": [
+    {
+      "call": {
+        "method": "permissions.report_given",
+        "params": {
+          "by": {
+            "place": "this_computer",
+            "verified": true
+          },
+          "given_at_ms": 1798355470000,
+          "id": "read-and-write",
+          "pressed": "plugin_read_and_write",
+          "rows": [
+            {
+              "holder": {
+                "agent_id": "agent-cedar",
+                "kind": "agent"
+              },
+              "id": "mail-allow",
+              "scope_label": "Cedar may change things with Mail after asking you",
+              "words": {
+                "scope_label": "as_written"
+              }
+            }
+          ],
+          "scope": "this_computer"
+        }
+      },
+      "reply": {
+        "result": {
+          "recorded": true
+        }
+      }
+    }
+  ]
+}

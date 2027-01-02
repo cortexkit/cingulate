@@ -820,6 +820,7 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
         "ends-with-holder.json",
         "calendar-swap.json",
         "more-choices.json",
+        "read-and-write.json",
     ] {
         let report: Value = serde_json::from_slice(
             &std::fs::read(crate::support::corpus("history-given-v1").join(file)).unwrap(),
@@ -836,6 +837,13 @@ pub async fn generate() -> Vec<(String, Vec<u8>)> {
             phrases(&entry["words"], &mut found);
         }
     }
+    let narrowed = crate::support::sample("history-removals-v1", "only-read.json");
+    let entries = narrowed["history"]["reply"]["result"]["entries"]
+        .as_array()
+        .unwrap();
+    assert_eq!(entries.len(), 1);
+    completeness::words_english::assert_entry(&entries[0], filed_english);
+    phrases(&entries[0]["words"], &mut found);
     let previous: Value = serde_json::from_str(include_str!(
         "../../../../ck-cingulate/tests/causes-last-release.json"
     ))

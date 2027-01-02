@@ -1206,7 +1206,8 @@ already asked for through `permissions.revoke`.
 - `pressed` is a word of 1–32 characters. Known words are `plugin_off`,
   `server_removed`, `server_change_accepted`, `ability_off`, `ability_reduced`,
   `ability_changed` (0.95.0: a swap, or several abilities changed in one save),
-  and `command_line`. An unknown word adds no line to the history.
+  `plugin_only_read` (0.104.0: the person lets a Fonso only read with a plugin that it could
+  also change things with), and `command_line`. An unknown word adds no line to the history.
 - Omit `by` or send only what you know. `place` can be `this_computer`,
   `paired_computer` or `phone`; an unknown word is ignored. `device` is the paired
   device's fingerprint from the route (32 lowercase hex digits). Send
@@ -1274,7 +1275,8 @@ report, so both calls can use the same id for the same press.
   history shows the device, not the place.
 - Known `pressed` words are `plugin_on`, `server_added`, `rule_added`,
   `ability_on`, `ability_widened`, `ability_changed` (a swap, or several abilities
-  changed in one save), and `command_line`. An unknown word adds no line.
+  changed in one save), `plugin_read_and_write` (0.104.0: a Fonso that could only read with a
+  plugin may change things, too), and `command_line`. An unknown word adds no line.
 
 One press creates at most one report of each kind. Send `report_given` for
 every permission or “Don't allow” that is new or allows more than before. Send

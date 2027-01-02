@@ -4,6 +4,9 @@ A Fonso is what the CortexKit apps call an AI agent with a name and a memory of 
 
 ## Unreleased
 
+- The history says when you let a Fonso only read with a plugin, and when you let it change things again. Service
+  Connections brings that choice with a later version.
+
 ## 0.103.0 (ck-cingulate), 0.19.74 (cingulate-vectors)
 
 - When you take away a permission on the Permissions page, its line in the history names what the permission was about,

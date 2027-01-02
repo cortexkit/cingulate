@@ -18,6 +18,7 @@ and the next history page. All names, times and ids are invented.
   The reports share the press id and the id of the row, and the history shows both changes.
   An entry about an ability has only counts, no names, so `pressed` says what happened.
 - `more-choices`: the person keeps more calendars available than before.
+- `read-and-write`: a Fonso that could only read with a plugin may change things again.
 - `commands`: three commands in the terminal. The first took a permission away and the
   second gave it again, both without “Verify it's you”. Their entries have the kind
   `command`, because nobody knows who ran them. The third was verified and names a person.

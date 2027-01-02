@@ -88,6 +88,18 @@ async fn generate(readme: PathBuf) -> BTreeMap<String, Vec<u8>> {
     );
     wider["params"]["rows"][0]["words"] = calendars(2);
 
+    let mut both = given(
+        "read-and-write",
+        "plugin_read_and_write",
+        vec![row(
+            "mail-allow",
+            "agent-cedar",
+            "Cedar may change things with Mail after asking you",
+        )],
+    );
+    both["params"]["by"] = json!({"place":"this_computer","verified":true});
+    both["params"]["rows"][0]["words"] = json!({"scope_label":"as_written"});
+
     // Two commands that nobody was asked to verify, then one that was verified.
     let command = |id: &str, scope_label: &str| {
         let mut call = given(
@@ -121,6 +133,7 @@ async fn generate(readme: PathBuf) -> BTreeMap<String, Vec<u8>> {
         ("ends-with-holder", vec![limited]),
         ("calendar-swap", vec![swapped, removed]),
         ("more-choices", vec![wider]),
+        ("read-and-write", vec![both]),
     ] {
         let ability = calls[0]["params"]["pressed"]
             .as_str()

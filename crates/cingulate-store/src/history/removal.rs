@@ -552,7 +552,11 @@ fn pressed_line(pressed: &str, unknown_hand: bool, words: &Words, change: Change
             "Keeping fewer choices for the ability",
             "by_ability_reduced",
         ),
+        (Removed, "plugin_only_read") => ("Choosing “Only read”", "by_plugin_only_read"),
         (Given { .. }, "plugin_on") => ("Switching the plugin on", "by_plugin_on"),
+        (Given { .. }, "plugin_read_and_write") => {
+            ("Choosing “Read and write”", "by_plugin_read_and_write")
+        }
         (Given { .. }, "server_added") => ("Adding the tool server", "by_server_added"),
         (Given { .. }, "rule_added") => ("Adding the rule", "by_rule_added"),
         (Given { .. }, "ability_on") => ("Switching the ability on", "by_ability_on"),

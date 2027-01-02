@@ -765,6 +765,7 @@ fn reported_removals_keep_the_facts_behind_their_new_words() {
         ),
         ("ability_off", "Switching the ability off"),
         ("ability_reduced", "Keeping fewer choices for the ability"),
+        ("plugin_only_read", "Choosing “Only read”"),
         ("ability_changed", "Changing the choices for abilities"),
         ("command_line", "A command (who ran it isn't known)"),
     ] {
@@ -805,6 +806,7 @@ fn reported_permissions_and_denials_can_be_read_in_english_from_their_words_alon
     let f = Scratch::new();
     for (i, pressed) in [
         "plugin_on",
+        "plugin_read_and_write",
         "server_added",
         "rule_added",
         "ability_on",
@@ -860,7 +862,7 @@ fn reported_permissions_and_denials_can_be_read_in_english_from_their_words_alon
             (module == "garden" && code == "send_mail").then(|| "Send mail".into())
         });
     }
-    assert_eq!(f.shown().len(), 7);
+    assert_eq!(f.shown().len(), 8);
 }
 
 #[test]

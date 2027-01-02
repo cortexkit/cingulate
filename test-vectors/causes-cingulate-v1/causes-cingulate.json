@@ -658,6 +658,16 @@
       "about": "The person switched the plugin on."
     },
     {
+      "code": "by_plugin_only_read",
+      "as": "value",
+      "about": "A permission ended when the person chose the level Only read for a Fonso and a plugin. Use the words that your own page shows for that level."
+    },
+    {
+      "code": "by_plugin_read_and_write",
+      "as": "value",
+      "about": "The person chose the level Read and write for a Fonso and a plugin. Use the words that your own page shows for that level."
+    },
+    {
       "code": "by_rule_added",
       "as": "value",
       "about": "The person added the rule."

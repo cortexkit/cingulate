@@ -110,6 +110,23 @@ async fn generate(readme: PathBuf) -> BTreeMap<String, Vec<u8>> {
         "ability-reduced",
         sample(abilities.clone(), vec![ability], false).await,
     );
+    let mut narrower = report(
+        "only-read",
+        "plugin_only_read",
+        "all_computers",
+        vec![row(
+            "mail-allow",
+            "agent-cedar",
+            "Cedar may change things with Mail after asking you",
+        )],
+    );
+    narrower["by"] = json!({"place":"this_computer"});
+    narrower["rows"][0]["words"] = json!({"scope_label":"as_written"});
+    write(
+        &mut files,
+        "only-read",
+        sample(plugins.clone(), vec![narrower], false).await,
+    );
     let mut deny = report(
         "denial-removed",
         "command_line",

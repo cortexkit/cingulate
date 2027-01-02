@@ -771,7 +771,7 @@ fn history_words_related_manifests_cover_exact_bytes() {
     let causes = "causes-cingulate-v1";
     pin(
         causes,
-        "a6431f676479aad5a2c8ef3b2fad6354444144d12cc3eff813765feb072f126e",
+        "5747caa5dfd8694ddc656c43439ee72f0c192a7e64c7e7d3980ba3960c628bdd",
     );
     coverage(causes, 17);
 }
@@ -781,15 +781,15 @@ fn history_report_manifests_cover_exact_bytes() {
     let given = "history-given-v1";
     pin(
         given,
-        "be7372078d85ef03bb7b16a4918f5ae9d9e1d0107954b728c98f57d2a791c6a7",
+        "ea311030a9dfcfba963195c352ecdd22f81baf74294febc061d3059d7ecf8ec3",
     );
-    coverage(given, 9);
+    coverage(given, 10);
     let removed = "history-removals-v1";
     pin(
         removed,
-        "35348f2254fda151f11d9c2b05cd96cb591752c77c4a793cc5ef4ab57f5b93ef",
+        "43543eb8faee5b3450cdbe2c0092b9e39c49e02701d9df4fc2ea864bed5b27c7",
     );
-    coverage(removed, 9);
+    coverage(removed, 10);
 }
 
 #[test]
